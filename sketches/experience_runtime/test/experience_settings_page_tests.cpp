@@ -78,6 +78,14 @@ void test_toggles_and_intervals() {
 	gotoRow(p, RowId::SceneAuto);
 	auto a = press(p, Dpad::Ok);
 	check(a.size() == 1 && a[0].kind == Action::Kind::SetSceneAuto && a[0].flag, "OK toggles scene auto-cycle (off -> on) immediately");
+	gotoRow(p, RowId::ModeAuto);
+	a = press(p, Dpad::Ok);
+	check(a.size() == 1 && a[0].kind == Action::Kind::SetModeAuto && !a[0].flag, "OK toggles mode auto-cycle (default on -> off)");
+	gotoRow(p, RowId::ModeInterval);
+	press(p, Dpad::Ok);
+	press(p, Dpad::Right, 1);
+	a = press(p, Dpad::Ok);
+	check(a.size() == 1 && a[0].kind == Action::Kind::SetModeInterval && a[0].seconds == 90.0f, "mode interval steps (60 s + 1 list step = 90 s) and commits");
 	gotoRow(p, RowId::MediaAuto);
 	a = press(p, Dpad::Ok);
 	check(a.size() == 1 && a[0].kind == Action::Kind::SetMediaAuto && !a[0].flag, "OK toggles media auto-cycle (on -> off)");

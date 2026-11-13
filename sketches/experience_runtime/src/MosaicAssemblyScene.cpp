@@ -47,6 +47,9 @@ void MosaicAssemblyScene::setup(const SceneServices& services) {
 	uint64_t seed = 20261114;
 	if (const char* s = env("EXPERIENCE_RUNTIME_MOSAIC_SEED")) seed = std::strtoull(s, nullptr, 10);
 	engine_.configure(kNativeWidth, kNativeHeight, pi_, seed);
+	// Mode cycling is scheduled by the runtime (installation modeAutoCycle -> SceneCommand::NextMode), not by
+	// the scene. The env var remains a development-only opt-in to the engine's own legacy timer.
+	engine_.setAutoCycle(false);
 	if (const char* a = env("EXPERIENCE_RUNTIME_MOSAIC_AUTOCYCLE")) engine_.setAutoCycle(std::strcmp(a, "0") != 0);
 	if (const char* m = env("EXPERIENCE_RUNTIME_MOSAIC_MODE")) {
 		for (int i = 0; i < mosaic::kModeCount; ++i) if (std::strcmp(mosaic::spec(ModeId(i)).key, m) == 0) { engine_.setMode(ModeId(i)); if (!env("EXPERIENCE_RUNTIME_MOSAIC_AUTOCYCLE")) engine_.setAutoCycle(false); }

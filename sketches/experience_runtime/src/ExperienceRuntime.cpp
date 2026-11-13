@@ -186,6 +186,10 @@ void ExperienceRuntime::performSettingsAction(const settingspage::Action& a) {
 			r.kind = installation::Request::Kind::SetSceneAutoCycle; r.flag = a.flag; break;
 		case K::SetSceneInterval:
 			r.kind = installation::Request::Kind::SetSceneAutoCycle; r.flag = s.sceneAutoCycle.enabled; r.durationSeconds = a.seconds; break;
+		case K::SetModeAuto:
+			r.kind = installation::Request::Kind::SetModeAutoCycle; r.flag = a.flag; break;
+		case K::SetModeInterval:
+			r.kind = installation::Request::Kind::SetModeAutoCycle; r.flag = s.modeAutoCycle.enabled; r.durationSeconds = a.seconds; break;
 		case K::SetMediaAuto:
 			r.kind = installation::Request::Kind::SetMediaAutoCycle; r.flag = a.flag; break;
 		case K::SetMediaInterval:
@@ -252,6 +256,10 @@ void ExperienceRuntime::loadInstallationSettings() {
 			s.sceneAutoCycle.enabled = flag(j["sceneAutoCycle"], "enabled", s.sceneAutoCycle.enabled);
 			s.sceneAutoCycle.durationSeconds = num(j["sceneAutoCycle"], "durationSeconds", s.sceneAutoCycle.durationSeconds);
 		}
+		if (j.contains("modeAutoCycle") && j["modeAutoCycle"].is_object()) {
+			s.modeAutoCycle.enabled = flag(j["modeAutoCycle"], "enabled", s.modeAutoCycle.enabled);
+			s.modeAutoCycle.durationSeconds = num(j["modeAutoCycle"], "durationSeconds", s.modeAutoCycle.durationSeconds);
+		}
 		if (j.contains("mediaAutoCycle") && j["mediaAutoCycle"].is_object()) {
 			s.mediaAutoCycle.enabled = flag(j["mediaAutoCycle"], "enabled", s.mediaAutoCycle.enabled);
 			s.mediaAutoCycle.durationSeconds = num(j["mediaAutoCycle"], "durationSeconds", s.mediaAutoCycle.durationSeconds);
@@ -286,7 +294,8 @@ void ExperienceRuntime::loadInstallationSettings() {
 	const installation::Settings& applied = installation_.settings();
 	ofLogNotice("Installation") << "applied: sceneAutoCycle " << (applied.sceneAutoCycle.enabled ? "on" : "off") << " "
 		<< applied.sceneAutoCycle.durationSeconds << " s, mediaAutoCycle " << (applied.mediaAutoCycle.enabled ? "on" : "off") << " "
-		<< applied.mediaAutoCycle.durationSeconds << " s, launchFullscreen " << (applied.launchFullscreen ? "on" : "off")
+		<< applied.mediaAutoCycle.durationSeconds << " s, modeAutoCycle " << (applied.modeAutoCycle.enabled ? "on" : "off") << " "
+		<< applied.modeAutoCycle.durationSeconds << " s, launchFullscreen " << (applied.launchFullscreen ? "on" : "off")
 		<< ", energy.target " << applied.energyTarget;
 	applyOrbitSettingsToHud();
 	installationLoaded_ = true;
@@ -319,6 +328,7 @@ void ExperienceRuntime::saveInstallationSettings() {
 	const installation::Settings& s = installation_.settings();
 	ofJson j;
 	j["sceneAutoCycle"] = {{"enabled", s.sceneAutoCycle.enabled}, {"durationSeconds", s.sceneAutoCycle.durationSeconds}};
+	j["modeAutoCycle"] = {{"enabled", s.modeAutoCycle.enabled}, {"durationSeconds", s.modeAutoCycle.durationSeconds}};
 	j["mediaAutoCycle"] = {{"enabled", s.mediaAutoCycle.enabled}, {"durationSeconds", s.mediaAutoCycle.durationSeconds}};
 	j["launchFullscreen"] = s.launchFullscreen;
 	j["energy"] = {{"target", s.energyTarget}};
@@ -352,6 +362,14 @@ void ExperienceRuntime::tickInstallation(float dt) {
 	installation_.setAutomationSuspended(settingsPage_.isOpen()); // Settings page open: scene auto-cycle paused
 	for (const auto& result : installation_.drainQueue()) {
 		if (!result.accepted) ofLogWarning("Installation") << "queued request rejected: " << result.code;
+		else interactionPending_ = true; // an accepted remote request is an interaction
+	}
+	// Any interaction (input, navigation, scene/mode/media change, parameter or setting change)
+	// restarts every autoplay period: scene + mode here, media's dwell in Shared Video.
+	if (interactionPending_) {
+		interactionPending_ = false;
+		installation_.noteInteraction();
+		runtimeServices_.video().restartAutomaticDwell();
 	}
 	if (installation_.takeFullscreenToggle()) {
 		ofToggleFullscreen();
@@ -363,6 +381,22 @@ void ExperienceRuntime::tickInstallation(float dt) {
 	if (installation_.tickSceneCycle(dt, sceneIdle)) {
 		ofLogNotice("Installation") << "scene auto-cycle -> NextScene";
 		handleRuntimeCommand(RuntimeCommand::NextScene);
+	}
+	// Mode auto-cycle: the runtime is the only mode scheduler (scenes no longer self-cycle).
+	// Fires NextMode on the active scene when it advertises one; a refused step is retried
+	// shortly (retryModeSoon) rather than waiting a full period.
+	{
+		const auto& cmds = sceneManager_.activeCapabilities().commands;
+		const bool modeAvailable = std::any_of(cmds.begin(), cmds.end(),
+			[](const SceneCommandDescriptor& d) { return d.command == SceneCommand::NextMode; });
+		if (installation_.tickModeCycle(dt, sceneIdle, modeAvailable)) {
+			if (sceneManager_.dispatchSceneCommand(SceneCommand::NextMode)) {
+				ofLogNotice("Installation") << "mode auto-cycle -> NextMode";
+			} else {
+				ofLogNotice("Installation") << "mode auto-cycle: NextMode refused, retrying shortly";
+				installation_.retryModeSoon();
+			}
+		}
 	}
 	// ENERGY: smoothed once per frame; Quadrant is the one mapped scene in
 	// v0.1 (re-applied every frame, so it survives activation resets).
@@ -1536,6 +1570,7 @@ void ExperienceRuntime::exit() {
 }
 
 void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
+	interactionPending_ = true; // encoder/D-pad input
 	// ENERGY adjustment borrows the same device-neutral encoder input: steps
 	// change ENERGY instead of focus, the click exits. Focus is untouched.
 	if (installation_.energyAdjusting()) {
@@ -1719,6 +1754,7 @@ bool ExperienceRuntime::exitImmersiveOnInput() {
 }
 
 void ExperienceRuntime::pointerPressed(float x, float y) {
+	interactionPending_ = true;
 	if (settingsPage_.isOpen()) return; // the page is keyboard/D-pad only; a press must not leak underneath
 	// RT-007: framebuffer -> canonical canvas through the inverse of the
 	// final presentation transform (no pointer-driven HUD control exists
@@ -1745,6 +1781,7 @@ void ExperienceRuntime::drawImmersiveScene() const {
 }
 
 void ExperienceRuntime::keyPressed(int key) {
+	interactionPending_ = true; // any key is an interaction: restart the autoplay periods
 	// IMMERSIVE: any key only exits (and is consumed).
 	if (exitImmersiveOnInput()) return;
 

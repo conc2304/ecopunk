@@ -95,6 +95,8 @@ public:
 	// Blueprint's composition-cycle start. Works whether or not the timer is on.
 	bool advanceAtBoundary();
 	bool automaticAdvanceEnabled() const { return policy_.automaticAdvanceEnabled(); }
+	// Restart the automatic-advance dwell (an interaction happened); see VideoSelectionPolicy::restartHold().
+	void restartAutomaticDwell() { policy_.restartHold(); }
 	// Installation Controls v0.1 — see VideoSelectionPolicy::setMinimumDwellSeconds().
 	void setMinimumDwellSeconds(float seconds) { policy_.setMinimumDwellSeconds(seconds); }
 	float minimumDwellSeconds() const { return policy_.minimumDwellSeconds(); }

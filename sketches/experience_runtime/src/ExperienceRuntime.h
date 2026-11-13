@@ -615,6 +615,9 @@ private:
 	void tickSkinSchedule(bool force);
 	static int localMinuteNow();
 	bool installationLoaded_ = false;
+	// Set by every input entry point (key, pointer, encoder/D-pad, accepted remote request); consumed
+	// once per frame in tickInstallation() to restart the scene/mode/media autoplay periods.
+	bool interactionPending_ = false;
 	// IMMERSIVE scene presentation (HUD hidden, scene cover-scaled to the
 	// current window). Runtime presentation state only.
 	bool immersive_ = false;

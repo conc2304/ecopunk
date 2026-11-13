@@ -237,6 +237,9 @@ void BlueprintSceneCore::update(float dt) {
 	if (!active_) return;
 
 	lfoBank_.update(dt);
+	// Mode changes are runtime-scheduled (NEXT MODE), so the classic composition must not re-roll its
+	// own mode at natural mode points: hold whichever mode it is in. Other grammars pin themselves.
+	if (grammar_ == Grammar::Classic) composition_.setForcedCycleMode(composition_.getCurrentMode());
 	composition_.update(dt); // drives GridState decay, trigger condition checks, LFO desat nudges
 	triggerBus_.update(dt); // ticks cooldown timers
 	if (editorialCollage_) {

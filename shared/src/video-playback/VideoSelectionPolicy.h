@@ -166,6 +166,9 @@ public:
 	// time spent disabled never turns into an overdue immediate advance.
 	void setAutomaticAdvanceEnabled(bool enabled);
 	bool automaticAdvanceEnabled() const { return config_.automaticAdvanceEnabled; }
+	// User interaction: restart the current dwell window (hold clock to zero) without
+	// changing the clip or the cadence. No-op effect while the timer is disabled.
+	void restartHold() { holdElapsedSeconds_ = 0.0f; }
 	// Runtime minimum-dwell update (Installation Controls v0.1:
 	// mediaAutoCycle.durationSeconds). Applies to the current dwell window:
 	// time already elapsed counts, so lowering it advances at most once at

@@ -87,6 +87,7 @@ void TemporalProductionScene::setup(const SceneServices& services) {
 
 	{ RT004_SCOPE("Temporal.setup.core");
 	core_.setup(&temporalVideoAdapter_.buffer(), kNativeWidth, kNativeHeight);
+	core_.setExternalModeCycle(true); // the runtime schedules NextMode (installation modeAutoCycle)
 	}
 	didSetup_ = true;
 }

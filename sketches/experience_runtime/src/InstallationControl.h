@@ -36,6 +36,9 @@ struct AutoCycle {
 struct Settings {
 	AutoCycle sceneAutoCycle{false, 120.0f}; // off by default: existing behavior
 	AutoCycle mediaAutoCycle{true, 30.0f};   // = Shared Video's existing automatic dwell
+	// Mode auto-cycle: the runtime (not the scenes) schedules NextMode on the active scene.
+	// Default ON, 60 s: preserves the self-cycling the mode-rich scenes used to do on their own.
+	AutoCycle modeAutoCycle{true, 60.0f};
 	bool launchFullscreen = false;
 	float energyTarget = 0.5f;
 	bool clock24Hour = true; // app-owned time display preference (Experience Settings page); never changes the OS clock
@@ -82,6 +85,8 @@ inline bool validBackgroundIndex(int i) { return i >= 0 && i < kMaxMinimalBackgr
 
 constexpr float kMinSceneCycleSeconds = 10.0f;
 constexpr float kMaxSceneCycleSeconds = 3600.0f;
+constexpr float kMinModeCycleSeconds = 10.0f;
+constexpr float kMaxModeCycleSeconds = 3600.0f;
 constexpr float kMinMediaCycleSeconds = 5.0f;
 constexpr float kMaxMediaCycleSeconds = 3600.0f;
 // A stalled frame contributes at most this much schedule time, so a long
@@ -91,6 +96,7 @@ constexpr float kEnergyStep = 0.05f;          // one encoder detent
 constexpr float kEnergySmoothingTau = 0.5f;   // seconds, exponential approach
 
 inline bool validSceneDuration(float s) { return std::isfinite(s) && s >= kMinSceneCycleSeconds && s <= kMaxSceneCycleSeconds; }
+inline bool validModeDuration(float s) { return std::isfinite(s) && s >= kMinModeCycleSeconds && s <= kMaxModeCycleSeconds; }
 inline bool validMediaDuration(float s) { return std::isfinite(s) && s >= kMinMediaCycleSeconds && s <= kMaxMediaCycleSeconds; }
 inline bool validEnergy(float e) { return std::isfinite(e) && e >= 0.0f && e <= 1.0f; }
 
@@ -98,6 +104,7 @@ struct Request {
 	enum class Kind {
 		SetSceneAutoCycle, // flag (+ optional duration)
 		SetMediaAutoCycle, // flag (+ optional duration)
+		SetModeAutoCycle,  // flag (+ optional duration)
 		SetLaunchFullscreen,
 		SetClock24Hour,    // flag
 		SetSystemMode,     // text = mode id
@@ -136,6 +143,9 @@ public:
 		s.mediaAutoCycle.enabled = candidate.mediaAutoCycle.enabled;
 		if (validMediaDuration(candidate.mediaAutoCycle.durationSeconds)) s.mediaAutoCycle.durationSeconds = candidate.mediaAutoCycle.durationSeconds;
 		else rejected.push_back("mediaAutoCycle.durationSeconds");
+		s.modeAutoCycle.enabled = candidate.modeAutoCycle.enabled;
+		if (validModeDuration(candidate.modeAutoCycle.durationSeconds)) s.modeAutoCycle.durationSeconds = candidate.modeAutoCycle.durationSeconds;
+		else rejected.push_back("modeAutoCycle.durationSeconds");
 		s.launchFullscreen = candidate.launchFullscreen;
 		s.clock24Hour = candidate.clock24Hour;
 		if (validSystemModeId(candidate.systemMode)) s.systemMode = candidate.systemMode;
@@ -160,6 +170,7 @@ public:
 		settings_ = s;
 		energySmoothed_ = settings_.energyTarget;
 		sceneElapsed_ = 0.0f;
+		modeElapsed_ = 0.0f;
 		return rejected;
 	}
 
@@ -177,6 +188,14 @@ public:
 				c.enabled = r.flag;
 				if (r.durationSeconds) c.durationSeconds = *r.durationSeconds;
 				if (scene) sceneElapsed_ = 0.0f; // a new policy starts a fresh period
+				settingsChanged_ = true;
+				return {true, "ok"};
+			}
+			case K::SetModeAutoCycle: {
+				if (r.durationSeconds && !validModeDuration(*r.durationSeconds)) return {false, "invalid_duration"};
+				settings_.modeAutoCycle.enabled = r.flag;
+				if (r.durationSeconds) settings_.modeAutoCycle.durationSeconds = *r.durationSeconds;
+				modeElapsed_ = 0.0f; // a new policy starts a fresh period
 				settingsChanged_ = true;
 				return {true, "ok"};
 			}
@@ -267,12 +286,32 @@ public:
 		return true;
 	}
 
+	// Mode auto-cycle: same discipline as the scene cycle (idle-only, capped
+	// step, fires once and restarts at zero). `modeAvailable` = the active scene
+	// advertises NextMode; with no such mode the period is held at zero.
+	bool tickModeCycle(float dt, bool sceneIdle, bool modeAvailable) {
+		if (automationSuspended_ || !settings_.modeAutoCycle.enabled || !sceneIdle || !modeAvailable) return false;
+		modeElapsed_ += std::clamp(dt, 0.0f, kMaxScheduleStepSeconds);
+		if (modeElapsed_ < settings_.modeAutoCycle.durationSeconds) return false;
+		modeElapsed_ = 0.0f;
+		return true;
+	}
+	// A completed mode change (manual or the cycle's own) restarts the mode period.
+	void noteModeChanged() { modeElapsed_ = 0.0f; }
+	// A fired NextMode the scene refused: try again in about a second instead of a full period.
+	void retryModeSoon() { modeElapsed_ = std::max(0.0f, settings_.modeAutoCycle.durationSeconds - 1.0f); }
+
+	// Any user interaction (input, navigation, scene/mode/media change, parameter or setting
+	// change) restarts every automation period, so autoplay never cuts in mid-interaction.
+	// Media's own dwell clock lives in Shared Video; the runtime restarts it alongside this call.
+	void noteInteraction() { sceneElapsed_ = 0.0f; modeElapsed_ = 0.0f; }
+
 	// Experience Settings page: while open, automatic scene cycling neither
 	// counts nor fires; saved preferences are untouched. Resuming starts a
 	// fresh period, so there is never a catch-up burst. (Shared Video's media
 	// timer is gated by ExperienceRuntime::applyMediaCadence with the same flag.)
 	void setAutomationSuspended(bool suspended) {
-		if (automationSuspended_ && !suspended) sceneElapsed_ = 0.0f;
+		if (automationSuspended_ && !suspended) { sceneElapsed_ = 0.0f; modeElapsed_ = 0.0f; }
 		automationSuspended_ = suspended;
 	}
 	bool automationSuspended() const { return automationSuspended_; }
@@ -303,10 +342,12 @@ public:
 	float energySmoothed() const { return energySmoothed_; }
 	bool energyAdjusting() const { return energyAdjusting_; }
 	float sceneCycleElapsed() const { return sceneElapsed_; }
+	float modeCycleElapsed() const { return modeElapsed_; }
 
 private:
 	Settings settings_;
 	float sceneElapsed_ = 0.0f;
+	float modeElapsed_ = 0.0f;
 	float energySmoothed_ = 0.5f;
 	bool energyAdjusting_ = false;
 	bool fullscreenToggleRequested_ = false;

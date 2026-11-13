@@ -42,6 +42,8 @@ enum class RowId {
 	ReturnTop,
 	SceneAuto,
 	SceneInterval,
+	ModeAuto,
+	ModeInterval,
 	MediaAuto,
 	MediaInterval,
 	SystemMode,
@@ -60,6 +62,8 @@ inline const char* rowKey(RowId r) {
 		case RowId::ReturnTop: return "settings.return_top";
 		case RowId::SceneAuto: return "settings.scene_auto";
 		case RowId::SceneInterval: return "settings.scene_interval";
+		case RowId::ModeAuto: return "settings.mode_auto";
+		case RowId::ModeInterval: return "settings.mode_interval";
 		case RowId::MediaAuto: return "settings.media_auto";
 		case RowId::MediaInterval: return "settings.media_interval";
 		case RowId::SystemMode: return "settings.system_mode";
@@ -74,7 +78,7 @@ inline const char* rowKey(RowId r) {
 	}
 	return "";
 }
-constexpr int kRowCount = 14;
+constexpr int kRowCount = 16;
 
 // Bounded selectable intervals (seconds). Every value is inside the
 // installation controller's validated range (scene 10..3600, media 5..3600).
@@ -82,6 +86,7 @@ inline const std::vector<float>& sceneIntervalSteps() {
 	static const std::vector<float> v = {10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800, 3600};
 	return v;
 }
+inline const std::vector<float>& modeIntervalSteps() { return sceneIntervalSteps(); } // same 10 s .. 60 min range
 inline const std::vector<float>& mediaIntervalSteps() {
 	static const std::vector<float> v = {5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1800, 3600};
 	return v;
@@ -134,7 +139,7 @@ struct Context {
 };
 
 struct Action {
-	enum class Kind { Close, SetSceneAuto, SetSceneInterval, SetMediaAuto, SetMediaInterval, SetClock24, ApplyClock, SetSystemMode, SetMinimalBackground, SetButtonLabels };
+	enum class Kind { Close, SetSceneAuto, SetSceneInterval, SetModeAuto, SetModeInterval, SetMediaAuto, SetMediaInterval, SetClock24, ApplyClock, SetSystemMode, SetMinimalBackground, SetButtonLabels };
 	Kind kind = Kind::Close;
 	bool flag = false;
 	float seconds = 0.0f;
@@ -317,6 +322,9 @@ private:
 			case RowId::SceneAuto: {
 				Action a; a.kind = Action::Kind::SetSceneAuto; a.flag = !ctx_.settings.sceneAutoCycle.enabled; out.push_back(a); break;
 			}
+			case RowId::ModeAuto: {
+				Action a; a.kind = Action::Kind::SetModeAuto; a.flag = !ctx_.settings.modeAutoCycle.enabled; out.push_back(a); break;
+			}
 			case RowId::MediaAuto: {
 				Action a; a.kind = Action::Kind::SetMediaAuto; a.flag = !ctx_.settings.mediaAutoCycle.enabled; out.push_back(a); break;
 			}
@@ -335,6 +343,7 @@ private:
 		slot_ = 0;
 		switch (row) {
 			case RowId::SceneInterval: pendingIdx_ = nearestStep(sceneIntervalSteps(), ctx_.settings.sceneAutoCycle.durationSeconds); break;
+			case RowId::ModeInterval: pendingIdx_ = nearestStep(modeIntervalSteps(), ctx_.settings.modeAutoCycle.durationSeconds); break;
 			case RowId::MediaInterval: pendingIdx_ = nearestStep(mediaIntervalSteps(), ctx_.settings.mediaAutoCycle.durationSeconds); break;
 			case RowId::Timezone: {
 				const std::string cur = stagedTz_ ? *stagedTz_ : ctx_.clock.timezone;
@@ -403,6 +412,8 @@ private:
 		switch (row) {
 			case RowId::SceneInterval:
 				pendingIdx_ = std::clamp(pendingIdx_ + dir, 0, int(sceneIntervalSteps().size()) - 1); break;
+			case RowId::ModeInterval:
+				pendingIdx_ = std::clamp(pendingIdx_ + dir, 0, int(modeIntervalSteps().size()) - 1); break;
 			case RowId::MediaInterval:
 				pendingIdx_ = std::clamp(pendingIdx_ + dir, 0, int(mediaIntervalSteps().size()) - 1); break;
 			case RowId::ButtonLabels: { const int n = int(buttonLabelOptions().size()); pendingIdx_ = ((pendingIdx_ + dir) % n + n) % n; break; }
@@ -470,6 +481,9 @@ private:
 			case RowId::SceneInterval: {
 				Action a; a.kind = Action::Kind::SetSceneInterval; a.seconds = sceneIntervalSteps()[size_t(pendingIdx_)]; out.push_back(a); break;
 			}
+			case RowId::ModeInterval: {
+				Action a; a.kind = Action::Kind::SetModeInterval; a.seconds = modeIntervalSteps()[size_t(pendingIdx_)]; out.push_back(a); break;
+			}
 			case RowId::MediaInterval: {
 				Action a; a.kind = Action::Kind::SetMediaInterval; a.seconds = mediaIntervalSteps()[size_t(pendingIdx_)]; out.push_back(a); break;
 			}
@@ -530,6 +544,14 @@ private:
 				break;
 			case RowId::SceneInterval:
 				r.label = "Scene interval"; r.value = intervalText(s.sceneAutoCycle.durationSeconds);
+				r.note = "OK to edit (10 s - 60 min). Saved on confirm.";
+				break;
+			case RowId::ModeAuto:
+				r.label = "Mode auto-cycle"; r.value = s.modeAutoCycle.enabled ? "ON" : "OFF";
+				r.note = "OK toggles. Saved immediately. Steps the current scene's NEXT MODE on a timer; OFF freezes the mode. Any interaction restarts it.";
+				break;
+			case RowId::ModeInterval:
+				r.label = "Mode interval"; r.value = intervalText(s.modeAutoCycle.durationSeconds);
 				r.note = "OK to edit (10 s - 60 min). Saved on confirm.";
 				break;
 			case RowId::MediaAuto:
@@ -601,6 +623,7 @@ private:
 		auto bracket = [&](bool on, const std::string& t) { return on ? "[" + t + "]" : t; };
 		switch (id) {
 			case RowId::SceneInterval: return "< " + bracket(slot_ == 0, intervalText(sceneIntervalSteps()[size_t(pendingIdx_)])) + " >" + cancel();
+			case RowId::ModeInterval: return "< " + bracket(slot_ == 0, intervalText(modeIntervalSteps()[size_t(pendingIdx_)])) + " >" + cancel();
 			case RowId::MediaInterval: return "< " + bracket(slot_ == 0, intervalText(mediaIntervalSteps()[size_t(pendingIdx_)])) + " >" + cancel();
 			case RowId::SystemMode:
 				return ctx_.modeOptions.empty() ? std::string()

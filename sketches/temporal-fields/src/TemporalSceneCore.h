@@ -127,6 +127,9 @@ public:
 	// those, in the exact order documented in TemporalProductionScene::
 	// update()'s own comment, before calling this).
 	void update(float dt);
+	// Host-driven pattern (mode) advance: when true the composition never auto-advances its pattern on
+	// its own timer (forceNextPattern() still works). Default false = standalone behaviour unchanged.
+	void setExternalModeCycle(bool external) { externalModeCycle_ = external; }
 
 	// No-op when inactive. Draws the real artwork only — background,
 	// composition (active pattern + any in-flight transition), ambient
@@ -193,4 +196,5 @@ private:
 
 	bool didSetup_ = false;
 	bool active_ = false;
+	bool externalModeCycle_ = false;
 };

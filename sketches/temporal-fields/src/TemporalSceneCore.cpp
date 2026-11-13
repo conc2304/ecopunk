@@ -99,7 +99,7 @@ void TemporalSceneCore::update(float dt) {
 	{ RT004_SCOPE("TemporalCore.params.update"); params_.update(dt); applyParameters(); }
 	{ RT004_SCOPE("TemporalCore.background.update"); backgroundLayer_.update(dt); }
 	// A running authored timeline holds one pattern for its own duration.
-	composition_.setAutoCycleSuspended(params_.isTimelineActive());
+	composition_.setAutoCycleSuspended(params_.isTimelineActive() || externalModeCycle_);
 	{ RT004_SCOPE("TemporalCore.composition.update"); composition_.update(dt); }
 }
 

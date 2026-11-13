@@ -228,7 +228,65 @@ static void test_orbit_observations() {
 	}
 }
 
+void test_mode_cycle_and_interaction() {
+	Controller c;
+	check(c.settings().modeAutoCycle.enabled && c.settings().modeAutoCycle.durationSeconds == 60.0f, "default: mode cycle on, 60 s");
+	Request r = req(Request::Kind::SetModeAutoCycle);
+	r.flag = true; r.durationSeconds = 5.0f;
+	check(!c.submit(r).accepted && c.settings().modeAutoCycle.durationSeconds == 60.0f, "mode duration below 10 s rejected");
+	r.durationSeconds = 10.0f;
+	check(c.submit(r).accepted && c.takeSettingsChanged(), "valid mode cycle applied and flagged for persistence");
+	Request sc = req(Request::Kind::SetSceneAutoCycle); sc.flag = false;
+	c.submit(sc);
+	check(c.settings().modeAutoCycle.enabled && !c.settings().sceneAutoCycle.enabled, "mode policy independent of scene policy");
+
+	int fires = 0;
+	for (int i = 0; i < 599; ++i) fires += c.tickModeCycle(1.0f / 60.0f, true, true);
+	check(fires == 0, "no mode step before 10 s");
+	fires += c.tickModeCycle(1.0f / 60.0f, true, true);
+	check(fires == 1, "exactly one mode step at 10 s");
+	for (int i = 0; i < 2000; ++i) fires += c.tickModeCycle(1.0f / 60.0f, true, false);
+	check(fires == 1 && c.modeCycleElapsed() == 0.0f, "scene without NextMode: period held, never fires");
+	for (int i = 0; i < 2000; ++i) fires += c.tickModeCycle(1.0f / 60.0f, false, true);
+	check(fires == 1, "scene not idle: never fires");
+
+	// Interaction restarts mode and scene periods.
+	Request on = req(Request::Kind::SetSceneAutoCycle); on.flag = true; on.durationSeconds = 10.0f;
+	c.submit(on);
+	for (int i = 0; i < 540; ++i) { c.tickModeCycle(1.0f / 60.0f, true, true); c.tickSceneCycle(1.0f / 60.0f, true); }
+	c.noteInteraction();
+	check(c.modeCycleElapsed() == 0.0f && c.sceneCycleElapsed() == 0.0f, "interaction restarts scene and mode periods");
+	int f2 = 0;
+	for (int i = 0; i < 300; ++i) f2 += c.tickModeCycle(1.0f / 60.0f, true, true) + c.tickSceneCycle(1.0f / 60.0f, true);
+	check(f2 == 0, "nothing fires 5 s after an interaction");
+
+	// Disabled = frozen; retry after a refused step is ~1 s.
+	Request off = req(Request::Kind::SetModeAutoCycle); off.flag = false;
+	c.submit(off);
+	int f3 = 0;
+	for (int i = 0; i < 4000; ++i) f3 += c.tickModeCycle(1.0f / 60.0f, true, true);
+	check(f3 == 0, "mode cycle OFF freezes the mode");
+	off.flag = true; c.submit(off);
+	c.retryModeSoon();
+	int f4 = 0;
+	for (int i = 0; i < 59; ++i) f4 += c.tickModeCycle(1.0f / 60.0f, true, true);
+	check(f4 == 0, "retry does not fire before ~1 s");
+	for (int i = 0; i < 3; ++i) f4 += c.tickModeCycle(1.0f / 60.0f, true, true);
+	check(f4 == 1, "retry fires after ~1 s");
+
+	// Suspension (Settings page) also restarts the mode period on resume.
+	c.setAutomationSuspended(true);
+	for (int i = 0; i < 3000; ++i) f4 += c.tickModeCycle(1.0f / 60.0f, true, true);
+	c.setAutomationSuspended(false);
+	check(f4 == 1 && c.modeCycleElapsed() == 0.0f, "suspended: no firing; resume starts a fresh mode period");
+
+	Controller d;
+	Settings bad; bad.modeAutoCycle.durationSeconds = 1.0f;
+	check(d.load(bad).size() == 1 && d.settings().modeAutoCycle.durationSeconds == 60.0f, "load rejects invalid mode duration, keeps default");
+}
+
 int main() {
+	test_mode_cycle_and_interaction();
 	test_orbit_observations();
 	test_automation_suspension();
 	test_defaults_and_load_validation();
