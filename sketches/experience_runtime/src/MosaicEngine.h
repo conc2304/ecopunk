@@ -34,7 +34,7 @@ constexpr int kCells = kCols * kRows;
 constexpr int kMaxTiles = 640;
 constexpr float kStep = 1.0f / 60.0f;
 
-enum class ModeId : int { MIRROR_QUARTET, KALEIDOSCOPE_FIELD, OPEN_SLOT_PUZZLE, CHROMATIC_OCCUPATION, DISSOLVING_GRID, ECHO_MATRIX, CHECKERBOARD_EXCHANGE,
+enum class ModeId : int { OPEN_SLOT_PUZZLE, MIRROR_QUARTET, KALEIDOSCOPE_FIELD, CHROMATIC_OCCUPATION, DISSOLVING_GRID, ECHO_MATRIX, CHECKERBOARD_EXCHANGE,
 	CELLULAR_GROWTH, HIERARCHICAL_MOSAIC, CHROMATIC_EXCAVATION, DOMINO_TRANSLATION, SYMMETRY_COLLAPSE, TRAVELING_APERTURE, BLOCK_SLIDE };
 enum class Bg : int { Video, Desat, Black, Solid };
 
@@ -43,9 +43,9 @@ struct ModeSpec { ModeId id; const char* key; const char* title; DialSpec dial[2
 
 inline const std::array<ModeSpec, kModeCount>& modeSpecs() {
 	static const std::array<ModeSpec, kModeCount> s = {{
+		{ModeId::OPEN_SLOT_PUZZLE, "OPEN_SLOT_PUZZLE", "Open-Slot Puzzle", {{"MOVERS", 0.4f, 1.f, 6.f, "tiles"}, {"VACANCY", 0.35f, 1.f, 10.f, "cells"}}, Bg::Black, false},
 		{ModeId::MIRROR_QUARTET, "MIRROR_QUARTET", "Mirror Quartet", {{"FIDELITY", 0.8f, 0.f, 1.f, "fid"}, {"DRIFT", 0.4f, 0.1f, 1.8f, "ev/s"}}, Bg::Black, true},
 		{ModeId::KALEIDOSCOPE_FIELD, "KALEIDOSCOPE_FIELD", "Kaleidoscope Field", {{"SIZE", 0.5f, 2.f, 6.f, "cells"}, {"ROTATE", 0.35f, 0.f, 0.6f, "st/s"}}, Bg::Solid, false},
-		{ModeId::OPEN_SLOT_PUZZLE, "OPEN_SLOT_PUZZLE", "Open-Slot Puzzle", {{"MOVERS", 0.4f, 1.f, 6.f, "tiles"}, {"VACANCY", 0.35f, 1.f, 10.f, "cells"}}, Bg::Black, false},
 		{ModeId::CHROMATIC_OCCUPATION, "CHROMATIC_OCCUPATION", "Chromatic Occupation", {{"COVERAGE", 0.5f, 0.10f, 0.85f, "frac"}, {"TURNOVER", 0.4f, 0.5f, 5.f, "ev/s"}}, Bg::Desat, false},
 		{ModeId::DISSOLVING_GRID, "DISSOLVING_GRID", "Dissolving Grid", {{"EROSION", 0.4f, 0.02f, 0.18f, "occ/s"}, {"MIN OCC", 0.4f, 0.10f, 0.80f, "frac"}}, Bg::Black, true},
 		{ModeId::ECHO_MATRIX, "ECHO_MATRIX", "Echo Matrix", {{"RADIUS", 0.5f, 2.f, 9.f, "cells"}, {"SPEED", 0.45f, 1.5f, 8.f, "cell/s"}}, Bg::Desat, false},
@@ -119,7 +119,7 @@ struct Telemetry {
 	int ghosts = 0;
 	float videoFrac = 0, solidFrac = 0;
 	std::string phase;
-	ModeId mode = ModeId::MIRROR_QUARTET;
+	ModeId mode = ModeId::OPEN_SLOT_PUZZLE;
 	Bg bg = Bg::Black;
 };
 
@@ -130,14 +130,14 @@ public:
 	void configure(int canvasW, int canvasH, bool pi, uint64_t seed_) {
 		W = float(canvasW); H = float(canvasH); cellPx = W / float(kCols); piProfile = pi; seed = seed_;
 		resetDials(); colorGrid.assign(size_t(kCells) * 3, 0.35f);
-		hardReset(ModeId::MIRROR_QUARTET);
+		hardReset(ModeId::OPEN_SLOT_PUZZLE);
 	}
 	void hardReset(ModeId m) {
 		tiles.clear(); ghosts.clear(); rng = Rng(seed); clock = 0; acc = 0; gen = 0; bag.clear(); cycleTimer = dwellFor(m);
 		rebuild(m, false);
 	}
 	void reseed(uint64_t s) { seed = s; rng = Rng(seed ^ (uint64_t(gen) * 0x51ED27ULL)); rebuild(mode_); }
-	void onMediaChanged() { if (mode_ == ModeId::BLOCK_SLIDE) return; rebuild(mode_); } // Block Slide never resets: crops are canvas-uv, so a new video just shows through the same blocks
+	void onMediaChanged() { if (mode_ == ModeId::BLOCK_SLIDE || mode_ == ModeId::OPEN_SLOT_PUZZLE) return; rebuild(mode_); } // Block Slide never resets: crops are canvas-uv, so a new video just shows through the same blocks
 	void setMode(ModeId m) { if (m == mode_ && !tiles.empty()) return; rebuild(m); cycleTimer = dwellFor(mode_); }
 	ModeId mode() const { return mode_; }
 	int generation() const { return gen; }
@@ -185,17 +185,18 @@ public:
 		return o;
 	}
 	float cellPixels() const { return cellPx; }
-	int movers() const { int n = 0; for (const auto& t : tiles) if (t.live && !t.dying && (t.pending || t.moving)) ++n; return n; }
+	int movers() const { if (mode_ == ModeId::OPEN_SLOT_PUZZLE) return pzMovingCount(); int n = 0; for (const auto& t : tiles) if (t.live && !t.dying && (t.pending || t.moving)) ++n; return n; }
 	int occupantAt(int cell) const { return occupant[size_t(cell)]; }
 	int reservedAt(int cell) const { return reserved[size_t(cell)]; }
 	int liveTileCount() const { int n = 0; for (const auto& t : tiles) if (t.live && !t.dying) ++n; return n; }
-	int vacantCellCount() const { int n = 0; for (int c = 0; c < kCells; ++c) if (occupant[size_t(c)] < 0 && reserved[size_t(c)] < 0) ++n; return n; }
+	int vacantCellCount() const { if (mode_ == ModeId::OPEN_SLOT_PUZZLE) return pzFreeCount(); int n = 0; for (int c = 0; c < kCells; ++c) if (occupant[size_t(c)] < 0 && reserved[size_t(c)] < 0) ++n; return n; }
 	bool movesInFlight() const { return movers() > 0; }
 
 	// Grid-state validator (seeded unit tests). Empty string = valid. Checks that every claim has exactly one owner,
 	// no cell is double-claimed, and no tile is lost: settled tiles stand in their cell; in-flight tiles own a reservation.
 	std::string validate() const {
 		if (mode_ == ModeId::BLOCK_SLIDE) return validateBlocks();
+		if (mode_ == ModeId::OPEN_SLOT_PUZZLE) return validatePuzzle();
 		char b[160];
 		int reservations = 0;
 		for (int c = 0; c < kCells; ++c) {
@@ -248,7 +249,7 @@ private:
 	uint64_t seed = 1; Rng rng{1};
 	float clock = 0, acc = 0, modeClock = 0;
 	int gen = 0, palIdx = 0;
-	ModeId mode_ = ModeId::MIRROR_QUARTET;
+	ModeId mode_ = ModeId::OPEN_SLOT_PUZZLE;
 	Bg bg_ = Bg::Black, bgPrev = Bg::Black; float bgFade = 1.f; int bgOverride = -1;
 	std::vector<Tile> tiles, ghosts; std::vector<int> freeList;
 	std::array<int, kCells> occupant{}, reserved{};
@@ -589,13 +590,120 @@ private:
 	}
 
 	// ================================ 03 OPEN-SLOT PUZZLE ===========================================================
+	// A real jigsaw-slide puzzle: the picture is cut into a 12x7 board of square pieces (1.25 cells = 100 px, 25% larger than a
+	// grid cell). Each piece carries the crop of the video that belongs at its HOME slot, glued to the tile, so when a piece slides
+	// the picture moves with it. The board STARTS scrambled (a long, wandering run of blank-slot moves was applied before the
+	// first frame), then the pieces slide back into place by replaying that run in reverse, a few at a time. When the picture is
+	// whole it rests, then the pieces are shuffled again (SCRAMBLING) and the puzzle is solved again. Never overlaps: a piece
+	// only moves ONE slot into an empty, unreserved slot, and a slot stays held until a fading piece is completely gone.
+	static constexpr int kPzCols = 12, kPzRows = 7, kPzSlots = kPzCols * kPzRows;
+	static constexpr float kPzSpan = 1.25f;
+	static float pzGx(int sx) { return 0.5f + kPzSpan * float(sx); }     // 12 x 1.25 = 15 cells wide, 0.5 margin each side
+	static float pzGy(int sy) { return 0.125f + kPzSpan * float(sy); }   // 7 x 1.25 = 8.75 cells tall, 0.125 margin
+	struct PzMove { int piece, from, to; };
+	struct Piece { int tile = -1, slot = -1, to = -1, curve = 0; float t = 1, dur = 0.4f; bool alive = false, dying = false, moving = false; };
+	std::array<Piece, kPzSlots> pz{}; std::array<int, kPzSlots> pzOcc{}, pzRes{}; std::vector<PzMove> pzStack; int pzPhase = 0, pzScramble = 0, pzDir = 0, pzLastBlank = -1;
 	Mask puzzleMask() const { return maskRounded(0.14f); }
-	void buildPuzzle() {
-		phaseName = "SLIDING"; const int V = std::lround(dialPhys(ModeId::OPEN_SLOT_PUZZLE, 1)); std::vector<int> cells = shuffled(allCells()); std::vector<char> hole(kCells, 0);
-		for (int i = 0; i < V; ++i) hole[size_t(cells[size_t(i)])] = 1;
-		for (int c = 0; c < kCells; ++c) if (!hole[size_t(c)]) addTile(c, videoHome(c), puzzleMask(), rng.range(0.f, 0.9f), 0.6f);
-		ms[0] = 1.f; ms[1] = rng.range(8.f, 14.f);
+	Content pzContent(int home) const { return videoAt((pzGx(home % kPzCols) + kPzSpan * 0.5f) / float(kCols), (pzGy(home / kPzCols) + kPzSpan * 0.5f) / float(kRows), 1.f, false, false); }
+	static bool pzNeighbor(int s, int d, int& n) { static const int dd[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; const int x = s % kPzCols + dd[d][0], y = s / kPzCols + dd[d][1]; if (x < 0 || y < 0 || x >= kPzCols || y >= kPzRows) return false; n = y * kPzCols + x; return true; }
+	bool pzSlotFree(int s) const { return pzOcc[size_t(s)] < 0 && pzRes[size_t(s)] < 0; }
+	int pzFreeCount() const { int n = 0; for (int s = 0; s < kPzSlots; ++s) if (pzSlotFree(s)) ++n; return n; }
+	int pzMovingCount() const { int n = 0; for (const Piece& p : pz) if (p.alive && p.moving) ++n; return n; }
+	int pzAtHome() const { int n = 0; for (int i = 0; i < kPzSlots; ++i) if (pz[size_t(i)].alive && !pz[size_t(i)].dying && !pz[size_t(i)].moving && pz[size_t(i)].slot == i) ++n; return n; }
+	int pzPieceCount() const { int n = 0; for (const Piece& p : pz) if (p.alive && !p.dying) ++n; return n; }
+	void pzPlace(int piece, int slot, float delay, float fade) {
+		Piece& p = pz[size_t(piece)]; p = Piece{}; p.alive = true; p.slot = slot; pzOcc[size_t(slot)] = piece;
+		p.tile = addTile(-1, pzContent(piece), puzzleMask(), delay, fade, kPzSpan, pzGx(slot % kPzCols), pzGy(slot / kPzCols));
+		if (p.tile < 0) { p.alive = false; pzOcc[size_t(slot)] = -1; }
 	}
+	void buildPuzzle() {
+		phaseName = "SOLVING"; occCells = false; occCellsMode = false; pz.fill(Piece{}); pzOcc.fill(-1); pzRes.fill(-1); pzStack.clear(); pzPhase = 0; pzScramble = 0; pzLastBlank = -1; pzDir = rng.irange(0, 3);
+		const int V = std::clamp(int(std::lround(dialPhys(ModeId::OPEN_SLOT_PUZZLE, 1))), 1, 10);
+		std::vector<int> order; for (int s = 0; s < kPzSlots; ++s) order.push_back(s); order = shuffled(order);
+		std::array<int, kPzSlots> brd{}; for (int s = 0; s < kPzSlots; ++s) brd[size_t(s)] = s; std::vector<int> blanks; for (int i = 0; i < V; ++i) { brd[size_t(order[size_t(i)])] = -1; blanks.push_back(order[size_t(i)]); }
+		// the starting disorder: long wandering runs of the blanks (straight runs shift whole rows/columns), recorded for the solve
+		int displaced = 0; for (int k = 0; k < 20000 && (int(pzStack.size()) < 160 || displaced * 100 < (kPzSlots - V) * 68); ++k) { int& bl = blanks[size_t(rng.irange(0, int(blanks.size()) - 1))]; int n = -1;
+			int d = rng.chance(0.7f) ? pzDir : rng.irange(0, 3); if (!pzNeighbor(bl, d, n)) { d = rng.irange(0, 3); if (!pzNeighbor(bl, d, n)) continue; } const int pc = brd[size_t(n)]; if (pc < 0) continue; pzDir = d;
+			brd[size_t(bl)] = pc; brd[size_t(n)] = -1; if (!pzStack.empty() && pzStack.back().piece == pc && pzStack.back().from == bl && pzStack.back().to == n) pzStack.pop_back(); else pzStack.push_back({pc, n, bl}); bl = n;
+			if (k % 8 == 0) { displaced = 0; for (int q = 0; q < kPzSlots; ++q) if (brd[size_t(q)] >= 0 && brd[size_t(q)] != q) ++displaced; } }
+		for (int s = 0; s < kPzSlots; ++s) if (brd[size_t(s)] >= 0) pzPlace(brd[size_t(s)], s, rng.range(0.f, 0.9f), 0.6f);
+		ms[0] = 1.1f; ms[1] = 0; ms[2] = 0.35f;
+	}
+	void pzStart(int piece, int to, float dur, int curve) { Piece& p = pz[size_t(piece)]; p.moving = true; p.to = to; p.t = 0; p.dur = dur; p.curve = curve; pzRes[size_t(to)] = piece; }
+	void stepPuzzle(float dt) {
+		const int maxMov = std::max(1, int(std::lround(dialPhys(ModeId::OPEN_SLOT_PUZZLE, 0)))), V = std::clamp(int(std::lround(dialPhys(ModeId::OPEN_SLOT_PUZZLE, 1))), 1, 10);
+		int inflight = 0, dying = 0;
+		for (int i = 0; i < kPzSlots; ++i) {
+			Piece& p = pz[size_t(i)]; if (!p.alive) continue;
+			if (p.dying) { if (p.tile < 0 || !tiles[size_t(p.tile)].live) { if (pzOcc[size_t(p.slot)] == i) pzOcc[size_t(p.slot)] = -1; p.alive = false; p.tile = -1; } else ++dying; continue; }
+			if (!p.moving) continue;
+			p.t += dt / p.dur; const float e = moveEase(p.curve, std::min(1.f, p.t));
+			if (p.tile >= 0) { tiles[size_t(p.tile)].gx = lerpf(pzGx(p.slot % kPzCols), pzGx(p.to % kPzCols), e); tiles[size_t(p.tile)].gy = lerpf(pzGy(p.slot / kPzCols), pzGy(p.to / kPzCols), e); }
+			if (p.t >= 1.f) { if (pzOcc[size_t(p.slot)] == i) pzOcc[size_t(p.slot)] = -1; pzRes[size_t(p.to)] = -1; pzOcc[size_t(p.to)] = i; p.slot = p.to; p.moving = false; p.t = 1; if (p.tile >= 0) { tiles[size_t(p.tile)].gx = pzGx(p.slot % kPzCols); tiles[size_t(p.tile)].gy = pzGy(p.slot / kPzCols); } }
+			else ++inflight;
+		}
+		// vacancy dial (live): remove one piece at a time to open gaps; restore pieces only while the picture is whole
+		ms[2] -= dt;
+		if (ms[2] <= 0) {
+			ms[2] = 0.35f; const int cur = kPzSlots - pzPieceCount(); // gaps, counted by pieces so in-flight reservations don't read as pieces
+			if (cur < V && dying == 0) { std::vector<int> c; for (int i = 0; i < kPzSlots; ++i) if (pz[size_t(i)].alive && !pz[size_t(i)].dying && !pz[size_t(i)].moving) c.push_back(i); if (!c.empty()) { const int i = c[size_t(rng.irange(0, int(c.size()) - 1))]; Piece& p = pz[size_t(i)]; p.dying = true; if (p.tile >= 0) { dieTile(p.tile); tiles[size_t(p.tile)].aRate = 2.2f; } } }
+			else if (cur > V && pzPhase == 1 && inflight == 0 && dying == 0) { for (int s : shuffled(pzFreeSlots())) if (!pz[size_t(s)].alive) { pzPlace(s, s, 0.f, 0.5f); break; } }
+		}
+		ms[0] -= dt;
+		if (pzPhase == 0) { // SOLVING: replay the recorded run backwards, a few pieces at a time
+			if (ms[0] <= 0 && inflight < maxMov) {
+				// drop ops whose piece was removed / is no longer where the run expects it
+				for (size_t k = pzStack.size(); k-- > 0;) { const PzMove& m = pzStack[k]; const Piece& q = pz[size_t(m.piece)]; if (!q.alive || q.dying) pzStack.erase(pzStack.begin() + long(k)); }
+				if (pzStack.empty()) { if (inflight == 0 && dying == 0) { pzPhase = 1; phaseName = "SOLVED"; ms[1] = rng.range(4.5f, 8.f); } }
+				else {
+					// start the first op (scanning down from the end of the run) that is runnable now and COMMUTES with every later op still waiting:
+					// different piece and disjoint slots, so replaying out of order leaves exactly the same board as the strict reverse
+					std::array<char, kPzSlots> hotSlot{}; std::array<char, kPzSlots> hotPiece{}; const size_t depth = std::min<size_t>(pzStack.size(), 40);
+					for (size_t k = pzStack.size(); k-- > pzStack.size() - depth;) {
+						const PzMove op = pzStack[k]; const Piece& p = pz[size_t(op.piece)];
+						const bool commutes = !hotPiece[size_t(op.piece)] && !hotSlot[size_t(op.from)] && !hotSlot[size_t(op.to)];
+						if (commutes && !p.moving && p.slot == op.to && pzSlotFree(op.from)) { pzStart(op.piece, op.from, rng.range(0.34f, 0.5f), rng.chance(0.25f) ? 2 : 0); pzStack.erase(pzStack.begin() + long(k)); ms[0] = rng.range(0.04f, 0.16f); break; }
+						hotPiece[size_t(op.piece)] = 1; hotSlot[size_t(op.from)] = 1; hotSlot[size_t(op.to)] = 1;
+					}
+				}
+			}
+		} else if (pzPhase == 1) { // SOLVED: rest, then shuffle again
+			ms[1] -= dt; if (ms[1] <= 0 && inflight == 0 && dying == 0) { pzPhase = 2; phaseName = "SCRAMBLING"; pzScramble = rng.irange(110, 150); pzStack.clear(); ms[0] = 0; }
+		} else { // SCRAMBLING: blank slots wander, recorded for the next solve
+			if (pzScramble > 0 && ms[0] <= 0 && inflight < maxMov && dying == 0) {
+				ms[0] = rng.range(0.04f, 0.14f); std::vector<int> fr = pzFreeSlots(); if (!fr.empty()) {
+					int b = fr[size_t(rng.irange(0, int(fr.size()) - 1))]; if (pzLastBlank >= 0 && pzSlotFree(pzLastBlank) && rng.chance(0.8f)) b = pzLastBlank; int n = -1; int d = rng.chance(0.7f) ? pzDir : rng.irange(0, 3); if (!pzNeighbor(b, d, n)) { d = rng.irange(0, 3); if (!pzNeighbor(b, d, n)) n = -1; }
+					const int pc = n >= 0 ? pzOcc[size_t(n)] : -1;
+					if (pc >= 0 && pz[size_t(pc)].alive && !pz[size_t(pc)].dying && !pz[size_t(pc)].moving && pzRes[size_t(n)] < 0) {
+						pzDir = d; pzLastBlank = n; pzStart(pc, b, rng.range(0.3f, 0.45f), rng.chance(0.25f) ? 2 : 0);
+						if (!pzStack.empty() && pzStack.back().piece == pc && pzStack.back().from == b && pzStack.back().to == n) pzStack.pop_back(); else pzStack.push_back({pc, n, b});
+						--pzScramble; } }
+			}
+			if (pzScramble <= 0 && inflight == 0 && dying == 0) { if (int(pzStack.size()) >= 80) { pzPhase = 0; phaseName = "SOLVING"; ms[0] = 0.4f; } else pzScramble = 60; }
+		}
+	}
+	std::vector<int> pzFreeSlots() const { std::vector<int> v; for (int s = 0; s < kPzSlots; ++s) if (pzSlotFree(s)) v.push_back(s); return v; }
+	std::string validatePuzzle() const {
+		char buf[160];
+		for (int s = 0; s < kPzSlots; ++s) {
+			const int o = pzOcc[size_t(s)], r = pzRes[size_t(s)];
+			if (o >= 0 && (!pz[size_t(o)].alive || pz[size_t(o)].slot != s)) { std::snprintf(buf, sizeof(buf), "slot %d claims piece %d that is elsewhere", s, o); return buf; }
+			if (r >= 0 && (!pz[size_t(r)].alive || !pz[size_t(r)].moving || pz[size_t(r)].to != s)) { std::snprintf(buf, sizeof(buf), "dangling reservation at slot %d", s); return buf; }
+		}
+		for (int i = 0; i < kPzSlots; ++i) { const Piece& p = pz[size_t(i)]; if (!p.alive) continue;
+			if (pzOcc[size_t(p.slot)] != i) { std::snprintf(buf, sizeof(buf), "piece %d lost slot %d", i, p.slot); return buf; }
+			if (p.moving) { const int d = std::abs(p.to % kPzCols - p.slot % kPzCols) + std::abs(p.to / kPzCols - p.slot / kPzCols); if (d != 1) { std::snprintf(buf, sizeof(buf), "piece %d move is not exactly one slot", i); return buf; } if (pzRes[size_t(p.to)] != i) { std::snprintf(buf, sizeof(buf), "piece %d mover has no reservation", i); return buf; } } }
+		for (int i = 0; i < kPzSlots; ++i) { const Piece& A = pz[size_t(i)]; if (!A.alive || A.tile < 0) continue; const Tile& ta = tiles[size_t(A.tile)]; if (!ta.live) continue;
+			for (int j = i + 1; j < kPzSlots; ++j) { const Piece& B = pz[size_t(j)]; if (!B.alive || B.tile < 0) continue; const Tile& tb = tiles[size_t(B.tile)]; if (!tb.live) continue;
+				if (std::fabs(ta.gx - tb.gx) >= kPzSpan || std::fabs(ta.gy - tb.gy) >= kPzSpan) continue;
+				const float ox = kPzSpan - std::fabs(ta.gx - tb.gx), oy = kPzSpan - std::fabs(ta.gy - tb.gy);
+				if (ox > 0.02f && oy > 0.02f) { std::snprintf(buf, sizeof(buf), "pieces %d and %d overlap (%.2f x %.2f cells)", i, j, ox, oy); return buf; } } }
+		return "";
+	}
+public:
+	struct PuzzleStats { int pieces = 0, atHome = 0, phase = 0, blanks = 0; };
+	PuzzleStats puzzleStats() const { PuzzleStats r; if (mode_ != ModeId::OPEN_SLOT_PUZZLE) return r; r.pieces = pzPieceCount(); r.atHome = pzAtHome(); r.phase = pzPhase; r.blanks = pzFreeCount(); return r; }
+private:
 	bool tryPushChain(int vacantCell, int dx, int dy, int maxLen, float stagger, int curve) {
 		const int vx = vacantCell % kCols, vy = vacantCell / kCols; std::vector<int> run; int x = vx - dx, y = vy - dy;
 		while ((int)run.size() < maxLen && inGrid(x, y)) { const int t = occupant[size_t(cidx(x, y))]; if (t < 0 || !tileFree(t)) break; run.push_back(t); x -= dx; y -= dy; }
@@ -603,25 +711,6 @@ private:
 		const int len = rng.irange(1, int(run.size())); int dest = vacantCell; int moved = 0;
 		for (int k = 0; k < len; ++k) { const int from = tiles[size_t(run[size_t(k)])].cell; if (!moveTile(run[size_t(k)], dest, rng.range(0.38f, 0.55f), stagger * float(k), curve)) break; dest = from; ++moved; }
 		return moved > 0;
-	}
-	void stepPuzzle(float dt) {
-		const int maxMovers = int(std::lround(dialPhys(ModeId::OPEN_SLOT_PUZZLE, 0))), V = int(std::lround(dialPhys(ModeId::OPEN_SLOT_PUZZLE, 1)));
-		ms[2] -= dt;
-		if (ms[2] <= 0) { // vacancy dial changed live: remove / restore tiles one at a time
-			ms[2] = 0.35f; const int cur = vacantCellCount();
-			if (cur < V) { std::vector<int> c = shuffled(allCells()); for (int cell : c) if (occupant[size_t(cell)] >= 0 && reserved[size_t(cell)] < 0 && tileFree(occupant[size_t(cell)])) { dieTile(occupant[size_t(cell)]); break; } }
-			else if (cur > V && movers() == 0) { std::vector<int> c = shuffled(allCells()); for (int cell : c) if (occupant[size_t(cell)] < 0 && reserved[size_t(cell)] < 0) { addTile(cell, videoHome(cell), puzzleMask(), 0.f, 0.5f); break; } }
-		}
-		ms[1] -= dt; if (ms[1] <= 0 && ms[3] <= 0) { ms[3] = rng.range(1.6f, 3.4f); ms[1] = ms[3] + rng.range(7.f, 13.f); } // restful pause
-		if (ms[3] > 0) { ms[3] -= dt; if (movers() == 0) return; }
-		ms[0] -= dt; if (ms[0] > 0 || movers() >= maxMovers || ms[3] > 0) return;
-		ms[0] = rng.range(0.12f, 0.45f) * (1.f + 0.15f * float(6 - maxMovers));
-		std::vector<int> holes; for (int c = 0; c < kCells; ++c) if (occupant[size_t(c)] < 0 && reserved[size_t(c)] < 0) holes.push_back(c);
-		if (holes.empty()) return; holes = shuffled(holes);
-		for (int h : holes) {
-			static const int dd[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; const int start = rng.irange(0, 3);
-			for (int k = 0; k < 4; ++k) { const int* d = dd[(start + k) % 4]; const int len = std::min(maxMovers - movers(), rng.chance(0.25f) ? rng.irange(2, 3) : 1); if (len < 1) return; if (tryPushChain(h, d[0], d[1], len, 0.14f, rng.chance(0.3f) ? 1 : 0)) return; }
-		}
 	}
 
 	// ================================ 04 CHROMATIC OCCUPATION =======================================================
