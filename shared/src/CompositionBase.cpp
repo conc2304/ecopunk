@@ -123,6 +123,16 @@ std::optional<float> CompositionBase::getPhaseProgress() const {
 	return std::min(1.0f, std::max(0.0f, phaseElapsed / duration));
 }
 
+std::optional<float> CompositionBase::getDissolveProgress() const {
+	if (phase != CyclePhase::DISSOLVE || dissolveSchedule.empty()) return std::nullopt;
+	size_t done = 0;
+	for (const auto & entry : dissolveSchedule) {
+		const Fragment::State st = entry.fragment->getState();
+		if (st == Fragment::State::DEAD || st == Fragment::State::GHOST) ++done;
+	}
+	return static_cast<float>(done) / static_cast<float>(dissolveSchedule.size());
+}
+
 void CompositionBase::update(float dt) {
 	onUpdate(dt);
 

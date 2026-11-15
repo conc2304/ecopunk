@@ -147,9 +147,82 @@ void drawBlobFieldCoverage(const ofRectangle& outer, const HudWidgetColors& colo
 	}
 }
 
+// -- blueprint.phase_field -----------------------------------------------------------------------
+// Blueprint Emergence: where the drawing is in its blank -> place -> build -> dissolve -> hold
+// cycle. Roles: value = phase progress (Ratio; every phase now has one - timer-based, and for
+// DISSOLVE the share of scheduled fragments that have finished fading), b = field fill (Ratio:
+// visible fragments / the composition's own cap; saturates at 100% once the drawing is full, so it
+// is secondary text, not the bar), c = zone balance (Ratio: share of fragments in zone A),
+// d = primary state identifier (resolved text, e.g. BUILDING).
+// Row 1: the state word (left); "FIELD nn%  A nn B nn" (right, parts omitted when missing).
+// Row 2: "PHASE nn%" + progress track; "--" and an empty track when the phase has no progress.
+void drawBlueprintPhaseField(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	const float pad = containerPad(outer);
+	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
+	const auto* progress = liveRole(input, "value");
+	const auto* fill = liveRole(input, "b");
+	const auto* balance = liveRole(input, "c");
+	const auto* state = input.findRole("d");
+	const bool haveState = state && state->shouldRender && !state->useAmbientFallback && state->value.dataClass != HudDataClass::Ambient && !state->formattedText.empty();
+
+	const float topY = captionBaselineY(b, wu(b, 10.0f));
+	float rightW = 0.0f;
+	{
+		std::string right;
+		char buf[24];
+		if (fill) {
+			std::snprintf(buf, sizeof(buf), "FIELD %d%%", static_cast<int>(std::lround(clamp01(fill->value.numberValue) * 100.0f)));
+			right = buf;
+		}
+		if (balance) {
+			const int a = static_cast<int>(std::lround(clamp01(balance->value.numberValue) * 100.0f));
+			std::snprintf(buf, sizeof(buf), "A %d  B %d", a, 100 - a);
+			right += (right.empty() ? "" : "   ");
+			right += buf;
+		}
+		if (!right.empty()) {
+			const auto& t = cache.truncateToWidth(right, b.width * 0.6f);
+			rightW = hudTextWidth(t.text, t.widthLocal);
+			ofSetColor(colors.caption);
+			drawText(t.text, b.getRight() - rightW, topY);
+		}
+	}
+	if (haveState) {
+		const auto& t = cache.truncateToWidth(state->formattedText, std::max(0.0f, b.width - rightW - 10.0f));
+		ofSetColor(colors.primary);
+		drawText(t.text, b.x, topY);
+	}
+
+	const float baseline = bottomBaselineY(b, wu(b, 6.0f));
+	std::string pct = "--";
+	if (progress) {
+		char buf[16];
+		std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(clamp01(progress->value.numberValue) * 100.0f)));
+		pct = buf;
+	}
+	const std::string cap = input.captionText.empty() ? std::string("PHASE") : input.captionText;
+	const float reserve = hudTextWidth(cap + " 100%", cache.truncateToWidth(cap + " 100%", b.width).widthLocal);
+	ofSetColor(progress ? colors.primary : colors.caption);
+	drawText(cache.truncateToWidth(cap + " " + pct, reserve + 1.0f).text, b.x, baseline);
+
+	const float trackX = b.x + reserve + 8.0f;
+	const float trackH = kBitmapCapHeight - 1.0f;
+	const float trackY = baseline - kBitmapCapHeight + 0.5f;
+	const float trackW = std::max(0.0f, b.getRight() - trackX);
+	ofNoFill();
+	ofSetColor(scaledAlpha(colors.muted, 0.8f));
+	ofDrawRectangle(trackX, trackY, trackW, trackH);
+	if (progress) {
+		ofFill();
+		ofSetColor(scaledAlpha(colors.primary, 0.75f));
+		ofDrawRectangle(trackX, trackY, trackW * clamp01(progress->value.numberValue), trackH);
+	}
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
+		{"blueprint.phase_field", &drawBlueprintPhaseField},
 		{"blob.field_coverage", &drawBlobFieldCoverage},
 	};
 	return table;

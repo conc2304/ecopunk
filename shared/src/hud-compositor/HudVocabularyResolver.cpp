@@ -68,7 +68,8 @@ std::unordered_map<std::string, std::string> buildCanonicalDefaults() {
 		{"scene.fragment.card.label", "TRAIL STATUS"},
 		{"scene.quadrant.channels.label", "QUADRANTS"},
 		{"scene.contour.metric.breakup_progress.label", "BREAKUP"},
-		{"scene.blueprint.metric.phase_progress.label", "CYCLE PROGRESS"},
+		{"scene.blueprint.metric.phase_progress.label", "PHASE PROGRESS"},
+		{"scene.blueprint.field.label", "PHASE"},
 
 		// -- Blob state IDs (probe §11.1 / Semantic Slot Model §18.1) ---
 		{"scene.blob.state.analyzing", "ANALYZING"},

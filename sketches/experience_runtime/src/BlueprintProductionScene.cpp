@@ -145,6 +145,10 @@ SceneSemanticData BlueprintProductionScene::buildSemanticData() const {
 	in.phase = state.currentPhase;
 	in.phaseElapsedSeconds = composition.getPhaseElapsed();
 	in.phaseProgress = composition.getPhaseProgress();
+	// DISSOLVE has no timer progress; its real progress is the share of scheduled fragments that have
+	// finished fading (CompositionBase::getDissolveProgress). Same slot, so the HUD shows a moving
+	// value for the whole phase instead of an empty bar.
+	if (!in.phaseProgress && state.currentPhase == static_cast<int>(CompositionBase::CyclePhase::DISSOLVE)) in.phaseProgress = composition.getDissolveProgress();
 	in.cycleModeId = cycleModeSemanticId(composition.getCurrentMode());
 	in.fragmentCount = state.fragmentCount;
 	in.zoneACount = state.zoneACount;

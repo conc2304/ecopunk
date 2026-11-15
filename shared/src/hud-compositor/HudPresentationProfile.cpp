@@ -483,13 +483,22 @@ ScenePresentationProfile buildOpticalLensProfile() {
 ScenePresentationProfile buildBlueprintProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "blueprint_emergence";
-	// Progress text + thin bar. Placeholder (not Hide): when phase_progress is absent the
-	// slot keeps "CYCLE PROGRESS" with an explicit "-" and an empty bar instead of vanishing.
-	auto b = makeBinding("blueprint.status.cycle", "universal.effect_summary",
-		HudWidgetType::ProgressBar, HudMissingPolicy::Placeholder, HudFormatKind::Percentage,
-		std::string("scene.blueprint.metric.phase_progress.label"));
+	// Scene-primary telemetry (region #4): the drawing's phase (BLANK / PLACING / BUILDING /
+	// DISSOLVING / HOLDING) with its progress bar - every phase has one, DISSOLVE's being the share of
+	// scheduled fragments that have finished fading - plus the field fill and zone balance as text.
+	// Replaces the universal badge and the old "CYCLE PROGRESS" bar (that value was per-phase, not
+	// per-cycle) in universal.effect_summary. Placeholder: missing progress draws "--" and an empty
+	// track, never a retained value.
+	auto b = makeBinding("blueprint.primary.phase_field", "universal.activity",
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+		std::string("scene.blueprint.field.label"));
+	b.variantId = "blueprint.phase_field";
 	b.addSource({"value", "scene.blueprint.metric.phase_progress", true});
+	b.addSource({"b", "scene.activity.overall", false});
+	b.addSource({"c", "scene.blueprint.metric.zone_balance", false});
+	b.addSource({"d", "scene.state.primary", false});
 	p.bindings.push_back(b);
+	p.supersedes.push_back("universal.primary_state.badge");
 	return p;
 }
 

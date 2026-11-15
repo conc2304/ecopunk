@@ -49,6 +49,10 @@ class CompositionBase {
 		// nullopt for DISSOLVE (ends on fragment/grid completion) and for any
 		// phase with no timer bound — never an estimate.
 		std::optional<float> getPhaseProgress() const;
+		// DISSOLVE only: share of the fragments scheduled for this dissolve that have finished fading
+		// (state DEAD or GHOST), 0..1. nullopt outside DISSOLVE or when nothing was scheduled. Additive,
+		// read-only; getPhaseProgress() keeps returning nullopt in DISSOLVE (no timer bounds it).
+		std::optional<float> getDissolveProgress() const;
 		int getCycleSeed() const { return cycleSeed; }
 		const std::vector<std::unique_ptr<Fragment>>& getFragments() const { return fragments; }
 

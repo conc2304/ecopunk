@@ -271,8 +271,8 @@ void testProfileAndRegions() {
 		CHECK(vitals == 5 && inPrimary == 5 && flexiblePrimary == 5, std::string("all five vitals in flexible.primary for ") + scene);
 		CHECK(orbitUpper == 1 && orbitLower == 1, std::string("one Orbit binding per trace region in ") + scene);
 		const bool twoLine = std::string(scene) == "fragment-trail";
-		// Temporal's and Blob's scene telemetry moved to region #4 (SceneTelemetry), so #5 keeps only the chips.
-		const bool primaryTelemetry = std::string(scene) == "temporal-fields" || std::string(scene) == "blob-region-prototype";
+		// Temporal's, Blob's and Blueprint's scene telemetry moved to region #4 (SceneTelemetry), so #5 keeps only the chips.
+		const bool primaryTelemetry = std::string(scene) == "temporal-fields" || std::string(scene) == "blob-region-prototype" || std::string(scene) == "blueprint_emergence";
 		CHECK(statusInSummary == (twoLine ? 3 : primaryTelemetry ? 1 : 2), std::string("effect_summary hosts chips + scene status binding(s) in ") + scene);
 	}
 	// Canonical geometry and numbering untouched (1280x720).
@@ -559,9 +559,9 @@ void testVisibilityAwareEffectSummary() {
 	auto quad = statusFrame("quadrant-crosshair", {idMetric("scene.quadrant.metric.channel_0_state", "scene.quadrant.state.online"), idMetric("scene.quadrant.metric.channel_1_state", "scene.quadrant.state.quiet"),
 		idMetric("scene.quadrant.metric.channel_2_state", "scene.quadrant.state.quiet"), idMetric("scene.quadrant.metric.channel_3_state", "scene.quadrant.state.standby")});
 	CHECK(slots("quad", quad) == 1, "Quadrant: the 2x2 grid owns the whole region");
-	// Blueprint: Placeholder keeps its slot when phase_progress is absent (explicit unavailable), and when present.
-	CHECK(slots("bp", statusFrame("blueprint_emergence", {})) == 1, "Blueprint: absent progress still occupies (placeholder, not hidden)");
-	CHECK(slots("bp", statusFrame("blueprint_emergence", {numberMetric("scene.blueprint.metric.phase_progress", T::Ratio, 0.62f)})) == 1, "Blueprint: present progress occupies one slot");
+	// (Blueprint's phase telemetry moved to region #4; effect_summary reserves nothing without effects.)
+	CHECK(slots("bp", statusFrame("blueprint_emergence", {})) == 0, "Blueprint: effect_summary reserves nothing (phase telemetry is in region #4)");
+	CHECK(slots("bp", statusFrame("blueprint_emergence", {numberMetric("scene.blueprint.metric.phase_progress", T::Ratio, 0.62f)})) == 0, "Blueprint: a published phase_progress no longer occupies effect_summary");
 	// Temporal: effect chips occupy the whole region only when a snapshot exists.
 	CHECK(slots("tf", statusFrame("temporal-fields", {}, true)) == 1, "Temporal: present-empty effects snapshot occupies (NONE ACTIVE)");
 	CHECK(slots("tf", statusFrame("temporal-fields", {}, false)) == 0, "Temporal: no snapshot -> chips hidden, no reservation");

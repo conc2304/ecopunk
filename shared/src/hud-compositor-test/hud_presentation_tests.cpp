@@ -1408,6 +1408,21 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		HUD_CHECK(bars == 1);
 	}
 
+	// Blueprint: phase-field variant in region #4, valid, with the four roles bound.
+	{
+		auto bp = compiler.compile("blueprint_emergence", registry);
+		HUD_CHECK(!bp.hasErrors());
+		HUD_CHECK(countIn(bp, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* pf = nullptr;
+		for (const auto& cb : bp.bindings) if (cb.binding.bindingId == "blueprint.primary.phase_field") pf = &cb;
+		HUD_CHECK(pf && pf->valid);
+		if (pf) {
+			HUD_CHECK_EQ_STR(pf->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(pf->binding.variantId, "blueprint.phase_field");
+			HUD_CHECK(pf->binding.sourceCount == 4);
+		}
+	}
+
 	// A scene that does not supersede keeps the badge.
 	auto quad = compiler.compile("quadrant-crosshair", registry);
 	HUD_CHECK(countIn(quad, "universal.primary_state.badge") == 1);
