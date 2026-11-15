@@ -28,14 +28,14 @@
 
 namespace mosaic {
 
-constexpr int kModeCount = 13;
+constexpr int kModeCount = 14;
 constexpr int kCols = 16, kRows = 9;
 constexpr int kCells = kCols * kRows;
 constexpr int kMaxTiles = 640;
 constexpr float kStep = 1.0f / 60.0f;
 
 enum class ModeId : int { MIRROR_QUARTET, KALEIDOSCOPE_FIELD, OPEN_SLOT_PUZZLE, CHROMATIC_OCCUPATION, DISSOLVING_GRID, ECHO_MATRIX, CHECKERBOARD_EXCHANGE,
-	CELLULAR_GROWTH, HIERARCHICAL_MOSAIC, CHROMATIC_EXCAVATION, DOMINO_TRANSLATION, SYMMETRY_COLLAPSE, TRAVELING_APERTURE };
+	CELLULAR_GROWTH, HIERARCHICAL_MOSAIC, CHROMATIC_EXCAVATION, DOMINO_TRANSLATION, SYMMETRY_COLLAPSE, TRAVELING_APERTURE, BLOCK_SLIDE };
 enum class Bg : int { Video, Desat, Black, Solid };
 
 struct DialSpec { const char* label; float def, lo, hi; const char* unit; };
@@ -56,6 +56,7 @@ inline const std::array<ModeSpec, kModeCount>& modeSpecs() {
 		{ModeId::DOMINO_TRANSLATION, "DOMINO_TRANSLATION", "Domino Translation", {{"CHAIN", 0.45f, 2.f, 8.f, "tiles"}, {"CADENCE", 0.45f, 0.3f, 3.f, "push/s"}}, Bg::Black, true},
 		{ModeId::SYMMETRY_COLLAPSE, "SYMMETRY_COLLAPSE", "Symmetry Collapse", {{"HOLD", 0.5f, 4.f, 30.f, "s"}, {"SPREAD", 0.45f, 0.f, 1.f, "spr"}}, Bg::Solid, true},
 		{ModeId::TRAVELING_APERTURE, "TRAVELING_APERTURE", "Traveling Aperture", {{"SIZE", 0.5f, 1.5f, 5.5f, "cells"}, {"TRAVEL", 0.4f, 0.5f, 6.f, "cell/s"}}, Bg::Solid, false},
+		{ModeId::BLOCK_SLIDE, "BLOCK_SLIDE", "Block Slide", {{"COLOR", 0.3f, 0.f, 0.9f, "frac"}, {"DENSITY", 0.45f, 0.15f, 0.70f, "cover"}}, Bg::Desat, false},
 	}};
 	return s;
 }
@@ -132,13 +133,15 @@ public:
 		hardReset(ModeId::MIRROR_QUARTET);
 	}
 	void hardReset(ModeId m) {
-		tiles.clear(); ghosts.clear(); rng = Rng(seed); clock = 0; acc = 0; gen = 0; bag.clear(); cycleTimer = rng.range(38.f, 62.f);
+		tiles.clear(); ghosts.clear(); rng = Rng(seed); clock = 0; acc = 0; gen = 0; bag.clear(); cycleTimer = dwellFor(m);
 		rebuild(m, false);
 	}
 	void reseed(uint64_t s) { seed = s; rng = Rng(seed ^ (uint64_t(gen) * 0x51ED27ULL)); rebuild(mode_); }
-	void onMediaChanged() { rebuild(mode_); }
-	void setMode(ModeId m) { if (m == mode_ && !tiles.empty()) return; rebuild(m); cycleTimer = rng.range(38.f, 62.f); }
+	void onMediaChanged() { if (mode_ == ModeId::BLOCK_SLIDE) return; rebuild(mode_); } // Block Slide never resets: crops are canvas-uv, so a new video just shows through the same blocks
+	void setMode(ModeId m) { if (m == mode_ && !tiles.empty()) return; rebuild(m); cycleTimer = dwellFor(mode_); }
 	ModeId mode() const { return mode_; }
+	int generation() const { return gen; }
+	int blockExpiryCount() const { return blockExpiries; }
 	uint64_t currentSeed() const { return seed; }
 	void setAutoCycle(bool on) { autoCycle = on; }
 	bool autoCycleEnabled() const { return autoCycle; }
@@ -192,6 +195,7 @@ public:
 	// Grid-state validator (seeded unit tests). Empty string = valid. Checks that every claim has exactly one owner,
 	// no cell is double-claimed, and no tile is lost: settled tiles stand in their cell; in-flight tiles own a reservation.
 	std::string validate() const {
+		if (mode_ == ModeId::BLOCK_SLIDE) return validateBlocks();
 		char b[160];
 		int reservations = 0;
 		for (int c = 0; c < kCells; ++c) {
@@ -213,6 +217,13 @@ public:
 		return "";
 	}
 
+	struct BlockStats { int blocks = 0, colorBlocks = 0, coverCells = 0, maxSpan = 0, minSpan = 99; float meanMisalign = 0; };
+	BlockStats blockStats() const {
+		BlockStats r; if (mode_ != ModeId::BLOCK_SLIDE) return r; float mis = 0;
+		for (const Block& b : blocks) { if (b.span == 0 || b.dying) continue; ++r.blocks; r.coverCells += b.span * b.span; r.maxSpan = std::max(r.maxSpan, b.span); r.minSpan = std::min(r.minSpan, b.span); if (b.color) ++r.colorBlocks;
+			mis += std::hypot((slotGx(b.x) + float(b.span) * 0.5f) / float(kCols) - b.u, ((slotGy(b.y) + float(b.span) * 0.5f) / float(kRows) - b.v) * 0.5625f); }
+		if (r.blocks) r.meanMisalign = mis / float(r.blocks); return r;
+	}
 	QuartetStats quartetStats() const {
 		QuartetStats s; if (mode_ != ModeId::MIRROR_QUARTET) return s;
 		for (size_t u = 0; u < units.size(); ++u) {
@@ -246,7 +257,9 @@ private:
 	bool autoCycle = true; std::vector<int> bag; float cycleTimer = 50.f;
 	std::vector<float> colorGrid;
 	Telemetry tel;
-	float ms[12] = {0}; int mi[12] = {0}; std::string phaseName;
+	float ms[12] = {0}; int mi[12] = {0}; std::string phaseName; int blockExpiries = 0;
+	// Block Slide is a long, calm dwell (5-8 min) so the tiles slide on and on; every other mode keeps ~40-60 s.
+	float dwellFor(ModeId m) { return m == ModeId::BLOCK_SLIDE ? rng.range(300.f, 480.f) : rng.range(38.f, 62.f); }
 
 	const float (*pal() const)[3] {
 		static const float P[4][5][3] = {
@@ -362,7 +375,7 @@ private:
 		palIdx = rng.irange(0, 3); occCells = true; occCellsMode = true;
 		bgPrev = bg_; bg_ = spec(m).bg; bgFade = (bgPrev == bg_) ? 1.f : 0.f;
 		tiles.reserve(256);
-		units.clear(); clusters.clear(); colonies.clear(); islands.clear(); patches.clear(); waves.clear(); nodes.clear(); freeNodes.clear();
+		blocks.clear(); units.clear(); clusters.clear(); colonies.clear(); islands.clear(); patches.clear(); waves.clear(); nodes.clear(); freeNodes.clear();
 		switch (m) {
 			case ModeId::MIRROR_QUARTET: buildQuartet(); break;
 			case ModeId::KALEIDOSCOPE_FIELD: buildKaleido(); break;
@@ -377,6 +390,7 @@ private:
 			case ModeId::DOMINO_TRANSLATION: buildDomino(); break;
 			case ModeId::SYMMETRY_COLLAPSE: buildSymmetry(); break;
 			case ModeId::TRAVELING_APERTURE: buildAperture(); break;
+			case ModeId::BLOCK_SLIDE: buildBlockSlide(); break;
 		}
 		computeRects(); computeTelemetry();
 	}
@@ -397,6 +411,7 @@ private:
 			case ModeId::DOMINO_TRANSLATION: stepDomino(dt); break;
 			case ModeId::SYMMETRY_COLLAPSE: stepSymmetry(dt); break;
 			case ModeId::TRAVELING_APERTURE: stepAperture(dt); break;
+			case ModeId::BLOCK_SLIDE: stepBlockSlide(dt); break;
 		}
 		for (size_t i = 0; i < tiles.size(); ++i) {
 			Tile& t = tiles[i]; if (!t.live) continue;
@@ -436,7 +451,7 @@ private:
 		if (bag.empty()) { for (int i = 0; i < kModeCount; ++i) bag.push_back(i); for (int i = kModeCount - 1; i > 0; --i) std::swap(bag[size_t(i)], bag[size_t(rng.irange(0, i))]); if (bag.back() == int(mode_)) std::swap(bag.front(), bag.back()); }
 		const int next = bag.back(); bag.pop_back();
 		if (next == int(mode_)) { cycleTimer = 1.f; return; }
-		rebuild(ModeId(next)); cycleTimer = rng.range(38.f, 62.f);
+		rebuild(ModeId(next)); cycleTimer = dwellFor(mode_);
 	}
 
 	// ---- shared neighbourhood helpers ----------------------------------------------------------------------
@@ -879,6 +894,105 @@ private:
 			Content ct = videoHome(c); if (rim) ct = videoAt((float(c % kCols) + 0.5f) / float(kCols), (float(c / kCols) + 0.5f) / float(kRows), 1.5f, (float(c % kCols) < ms[0]), false);
 			const int occT = occupant[size_t(c)]; if (st != es[size_t(c)] || occT < 0 || !sameMask(m, tiles[size_t(occT)].maskTo)) { es[size_t(c)] = st; applyCell(c, ct, m, 0.f, 0.25f); }
 		}
+	}
+
+	// ================================ 14 BLOCK SLIDE ===================================================================
+	// A true sliding-tile puzzle with BIG square blocks: the 16x9 grid holds a 5x3 board of 3x3-cell slots (centred, half a cell
+	// of margin each side). Every move is exactly ONE FULL BLOCK into an orthogonally adjacent EMPTY slot, so blocks can never overlap.
+	// Content is glued to the block (crop / colour never change while sliding), so the picture drifts out of alignment.
+	// A slot stays reserved until its tile is completely gone, so a fading block is never overlapped by a newcomer.
+	static constexpr int kBlockSpan = 3, kSlotCols = 5, kSlotRows = 3, kSlots = kSlotCols * kSlotRows;
+	static float slotGx(int sx) { return 0.5f + float(kBlockSpan * sx); }
+	static float slotGy(int sy) { return float(kBlockSpan * sy); }
+	struct Block { int tile = -1, x = 0, y = 0, span = 0, tx = 0, ty = 0, colorKind = 0; float t = 1, dur = 0.9f, u = 0.5f, v = 0.5f, zoom = 1.f;
+		bool moving = false, color = false, dying = false; };
+	std::vector<Block> blocks; std::array<int, kSlots> sOcc{}, sRes{};
+	bool slotFree(int sx, int sy) const { return sx >= 0 && sy >= 0 && sx < kSlotCols && sy < kSlotRows && sOcc[size_t(sy * kSlotCols + sx)] < 0 && sRes[size_t(sy * kSlotCols + sx)] < 0; }
+	Content blockContent(const Block& b, bool color) const {
+		if (!color) return videoAt(b.u, b.v, b.zoom, false, false);
+		Content c; if (b.colorKind == 2) c = solidAccent(); else if (b.colorKind == 1) c = solidAuthored(int(b.u * 7.f + b.v * 5.f)); else { c.type = CType::Solid; c.sampled = true; c.u = b.u; c.v = b.v; }
+		return c;
+	}
+	Mask blockMask(int) const { return maskSquare(); }
+	int freeSlotCount() const { int n = 0; for (int i = 0; i < kSlots; ++i) if (sOcc[size_t(i)] < 0 && sRes[size_t(i)] < 0) ++n; return n; }
+	bool addBlock(int span, bool color, float delay, float fade = 0.6f) {
+		std::vector<int> fr; for (int i = 0; i < kSlots; ++i) if (sOcc[size_t(i)] < 0 && sRes[size_t(i)] < 0) fr.push_back(i);
+		if (fr.empty()) return false; const int slot = fr[size_t(rng.irange(0, int(fr.size()) - 1))], sx = slot % kSlotCols, sy = slot / kSlotCols;
+		Block b; b.span = span; b.x = sx; b.y = sy; b.tx = sx; b.ty = sy; b.color = color; b.colorKind = rng.chance(0.15f) ? 2 : (rng.chance(0.45f) ? 0 : 1);
+		b.u = (slotGx(sx) + float(span) * 0.5f) / float(kCols); b.v = (slotGy(sy) + float(span) * 0.5f) / float(kRows); b.zoom = rng.range(1.0f, 1.5f);
+		const int idx = int(blocks.size()); b.tile = addTile(-1, blockContent(b, color), blockMask(idx), delay, fade, float(span), slotGx(sx), slotGy(sy)); if (b.tile < 0) return false;
+		sOcc[size_t(slot)] = idx; blocks.push_back(b); return true;
+	}
+	void buildBlockSlide() {
+		occCells = false; occCellsMode = false; phaseName = "SLIDING"; sOcc.fill(-1); sRes.fill(-1);
+		const float dens = dialPhys(ModeId::BLOCK_SLIDE, 1), cf = dialPhys(ModeId::BLOCK_SLIDE, 0); int cover = 0, guard = 0;
+		while (float(cover) < dens * float(kCells) - 3.f && guard++ < 40) { if (addBlock(kBlockSpan, rng.chance(cf), rng.range(0.f, 0.9f))) cover += kBlockSpan * kBlockSpan; }
+		ms[0] = 0.5f; ms[1] = 1.2f; ms[2] = rng.range(10.f, 25.f); ms[3] = 0.f; blockExpiries = 0;
+	}
+	void finishBlockMove(int bi) {
+		Block& b = blocks[size_t(bi)]; const int from = b.y * kSlotCols + b.x, to = b.ty * kSlotCols + b.tx;
+		if (sOcc[size_t(from)] == bi) sOcc[size_t(from)] = -1; if (sRes[size_t(to)] == bi) sRes[size_t(to)] = -1; sOcc[size_t(to)] = bi;
+		b.x = b.tx; b.y = b.ty; b.moving = false; b.t = 1;
+		if (b.tile >= 0) { tiles[size_t(b.tile)].gx = slotGx(b.x); tiles[size_t(b.tile)].gy = slotGy(b.y); }
+	}
+	// Fade the block out; its slot is released only when the tile has fully disappeared (no overlap with a newcomer).
+	void removeBlock(int bi, float fadeRate) { Block& b = blocks[size_t(bi)]; if (b.tile >= 0) { dieTile(b.tile); tiles[size_t(b.tile)].aRate = fadeRate; } b.dying = true; }
+	void stepBlockSlide(float dt) {
+		const float cf = dialPhys(ModeId::BLOCK_SLIDE, 0), dens = dialPhys(ModeId::BLOCK_SLIDE, 1);
+		int moving = 0;
+		for (size_t i = 0; i < blocks.size(); ++i) {
+			Block& b = blocks[i]; if (b.span == 0) continue;
+			if (b.dying) { if (b.tile < 0 || !tiles[size_t(b.tile)].live) { const int sl = b.y * kSlotCols + b.x; if (sOcc[size_t(sl)] == int(i)) sOcc[size_t(sl)] = -1; b.span = 0; b.tile = -1; } continue; }
+			if (b.moving) {
+				b.t += dt / b.dur; const float e = smooth01(b.t);
+				if (b.tile >= 0) { tiles[size_t(b.tile)].gx = lerpf(slotGx(b.x), slotGx(b.tx), e); tiles[size_t(b.tile)].gy = lerpf(slotGy(b.y), slotGy(b.ty), e); }
+				if (b.t >= 1.f) finishBlockMove(int(i)); else ++moving;
+			}
+		}
+		// density + colour quota (live dials): add / remove whole blocks, convert contents with a crossfade
+		ms[0] -= dt;
+		if (ms[0] <= 0) {
+			ms[0] = 0.45f; int cover = 0, n = 0, ncol = 0; for (const Block& b : blocks) if (b.span > 0 && !b.dying) { cover += b.span * b.span; ++n; if (b.color) ++ncol; }
+			const float target = dens * float(kCells);
+			if (float(cover) < target - 4.f) { if (ms[3] <= 0.f) addBlock(kBlockSpan, float(ncol) < cf * float(n + 1), 0.f, 1.3f); }
+			else if (float(cover) > target + 6.f) { std::vector<int> cand; for (size_t i = 0; i < blocks.size(); ++i) if (blocks[i].span > 0 && !blocks[i].dying && !blocks[i].moving) cand.push_back(int(i)); if (!cand.empty()) removeBlock(cand[size_t(rng.irange(0, int(cand.size()) - 1))], 2.2f); }
+			else {
+				const int wantCol = int(std::lround(cf * float(n)));
+				if (ncol != wantCol) { const bool toColor = ncol < wantCol; std::vector<int> cand; for (size_t i = 0; i < blocks.size(); ++i) if (blocks[i].span > 0 && !blocks[i].dying && blocks[i].color != toColor) cand.push_back(int(i));
+					if (!cand.empty()) { Block& b = blocks[size_t(cand[size_t(rng.irange(0, int(cand.size()) - 1))])]; b.color = toColor; if (b.tile >= 0) setContent(b.tile, blockContent(b, toColor), tiles[size_t(b.tile)].maskTo, 0.f, 0.6f); } }
+			}
+		}
+		// rare INDIVIDUAL expiry: one idle block fades out slowly; the density controller later fades a fresh one into a free slot
+		ms[3] -= dt; ms[2] -= dt;
+		if (ms[2] <= 0.f) {
+			ms[2] = rng.range(12.f, 28.f);
+			std::vector<int> cand; for (size_t i = 0; i < blocks.size(); ++i) if (blocks[i].span > 0 && !blocks[i].dying && !blocks[i].moving) cand.push_back(int(i));
+			if (cand.size() >= 3) { removeBlock(cand[size_t(rng.irange(0, int(cand.size()) - 1))], 0.8f); ++blockExpiries; ms[3] = rng.range(1.5f, 4.f); }
+		}
+		// slides: one full block into an adjacent empty slot, bounded movers, restful pauses
+		ms[1] -= dt;
+		if (ms[1] <= 0 && moving < 3) {
+			ms[1] = rng.range(0.4f, 1.2f); if (rng.chance(0.15f)) ms[1] += rng.range(2.f, 4.f);
+			std::vector<int> cand; for (size_t i = 0; i < blocks.size(); ++i) if (blocks[i].span > 0 && !blocks[i].dying && !blocks[i].moving) cand.push_back(int(i));
+			if (cand.empty()) return; const int bi = cand[size_t(rng.irange(0, int(cand.size()) - 1))]; Block& b = blocks[size_t(bi)];
+			static const int dd[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; const int d0 = rng.irange(0, 3);
+			for (int a = 0; a < 4; ++a) { const int* d = dd[(d0 + a) % 4]; const int tx = b.x + d[0], ty = b.y + d[1]; if (!slotFree(tx, ty)) continue;
+				sRes[size_t(ty * kSlotCols + tx)] = bi; b.tx = tx; b.ty = ty; b.moving = true; b.t = 0; b.dur = rng.range(0.8f, 1.2f); break; }
+		}
+	}
+	std::string validateBlocks() const {
+		char buf[160]; std::array<int, kSlots> own{}, rsv{}; own.fill(-1); rsv.fill(-1);
+		for (size_t i = 0; i < blocks.size(); ++i) {
+			const Block& b = blocks[i]; if (b.span == 0) continue;
+			const int s = b.y * kSlotCols + b.x; if (own[size_t(s)] >= 0) { std::snprintf(buf, sizeof(buf), "blocks %d and %zu share slot %d", own[size_t(s)], i, s); return buf; } own[size_t(s)] = int(i);
+			if (b.moving) { const int d = b.ty * kSlotCols + b.tx; if (std::abs(b.tx - b.x) + std::abs(b.ty - b.y) != 1) { std::snprintf(buf, sizeof(buf), "block %zu move is not exactly one slot", i); return buf; } if (rsv[size_t(d)] >= 0 || own[size_t(d)] >= 0) { std::snprintf(buf, sizeof(buf), "block %zu moves into a claimed slot %d", i, d); return buf; } rsv[size_t(d)] = int(i); }
+		}
+		for (int i = 0; i < kSlots; ++i) { if (sOcc[size_t(i)] != own[size_t(i)]) { std::snprintf(buf, sizeof(buf), "slot map out of sync at %d", i); return buf; } if (sRes[size_t(i)] != rsv[size_t(i)]) { std::snprintf(buf, sizeof(buf), "dangling slot reservation at %d", i); return buf; } }
+		for (size_t i = 0; i < blocks.size(); ++i) for (size_t j = i + 1; j < blocks.size(); ++j) { // geometric no-overlap check on what is actually drawn (incl. moving and fading tiles)
+			const Block& A = blocks[i]; const Block& B = blocks[j]; if (A.span == 0 || B.span == 0 || A.tile < 0 || B.tile < 0) continue; const Tile& ta = tiles[size_t(A.tile)]; const Tile& tb = tiles[size_t(B.tile)]; if (!ta.live || !tb.live) continue;
+			const float ox = std::min(ta.gx + ta.span, tb.gx + tb.span) - std::max(ta.gx, tb.gx), oy = std::min(ta.gy + ta.span, tb.gy + tb.span) - std::max(ta.gy, tb.gy);
+			if (ox > 0.02f && oy > 0.02f) { std::snprintf(buf, sizeof(buf), "tiles of blocks %zu and %zu overlap (%.2f x %.2f cells)", i, j, ox, oy); return buf; } }
+		return "";
 	}
 };
 

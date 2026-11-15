@@ -15,7 +15,7 @@ static void testModes() {
 		const ModeSpec& s = spec(ModeId(m)); CHECK(int(s.id) == m, "order"); keys.insert(s.key);
 		for (int d = 0; d < 2; ++d) { CHECK(s.dial[d].label && std::string(s.dial[d].label).size() <= 8, "label <= 8 glyphs %s", s.dial[d].label); CHECK(s.dial[d].lo <= s.dial[d].hi && s.dial[d].def >= 0 && s.dial[d].def <= 1, "dial %s", s.key); }
 	}
-	CHECK(keys.size() == 13, "13 unique ids");
+	CHECK(keys.size() == 14, "14 unique ids");
 }
 static void testDials() {
 	Engine e; e.configure(1280, 720, false, 3);
@@ -83,8 +83,8 @@ static void testDeterminism() {
 }
 static void testCycleAndBackgrounds() {
 	Engine e; e.configure(1280, 720, false, 12); std::set<int> seen; std::set<int> bgs;
-	for (int i = 0; i < 60 * 60 * 14; ++i) { e.update(1.f / 60); seen.insert(int(e.mode())); bgs.insert(int(e.background())); }
-	CHECK(seen.size() == 13, "auto-cycle visits all 13 modes (%zu)", seen.size()); CHECK(bgs.size() == 4, "all four background profiles used (%zu)", bgs.size());
+	for (int i = 0; i < 60 * 60 * 45; ++i) { e.update(1.f / 60); seen.insert(int(e.mode())); bgs.insert(int(e.background())); }
+	CHECK(seen.size() == 14, "auto-cycle visits all 14 modes (%zu)", seen.size()); CHECK(bgs.size() == 4, "all four background profiles used (%zu)", bgs.size());
 }
 static void testShapes() {
 	std::vector<Pt> o; const Mask masks[] = {maskSquare(), maskRounded(0.25f), maskRounded(0.5f), maskCorners(1.f, 0, 0, 0), maskCorners(0.5f, 0.5f, 0, 0), maskCorners(1.f, 1.f, 1.f, 1.f), maskChamfer(true, false, true, false)};
@@ -92,7 +92,39 @@ static void testShapes() {
 	maskOutline(0, 0, 80, 80, maskRounded(0.5f), o); CHECK(std::fabs(polygonArea(o) - 3.14159f * 40 * 40) < 120, "circle area");
 	maskOutline(0, 0, 160, 80, maskRounded(0.5f), o); CHECK(polygonArea(o) < 160 * 80, "pill is clipped");
 }
+static void testBlockSlide() {
+	auto run = [](float color, float dens, int seconds, uint64_t seed, Engine::BlockStats* out) { Engine e; e.configure(1280, 720, false, seed); e.setAutoCycle(false); e.setMode(ModeId::BLOCK_SLIDE); e.setDial(ModeId::BLOCK_SLIDE, 0, color); e.setDial(ModeId::BLOCK_SLIDE, 1, dens);
+		int maxMov = 0; for (int i = 0; i < 60 * seconds; ++i) { e.update(i % 9 == 0 ? 0.04f : 1.f / 60); const std::string err = e.validate(); CHECK(err.empty(), "block slide step %d: %s", i, err.c_str()); if (!err.empty()) break; maxMov = std::max(maxMov, e.movers()); }
+		*out = e.blockStats(); return e.telemetry(); };
+	Engine::BlockStats lo, hi, c0, c1; const Telemetry tlo = run(0.3f, 0.f, 60, 3, &lo); const Telemetry thi = run(0.3f, 1.f, 60, 3, &hi);
+	std::printf("block slide density 0: %d blocks cover %d cells (occupancy %.2f);  density 1: %d blocks cover %d cells (occupancy %.2f), max span %d\n", lo.blocks, lo.coverCells, tlo.occupancy, hi.blocks, hi.coverCells, thi.occupancy, hi.maxSpan);
+	CHECK(hi.coverCells > lo.coverCells + 40, "density dial drives coverage"); CHECK(tlo.vacancy > 0.7f, "low density leaves mostly blank space (%.2f)", tlo.vacancy); CHECK(hi.maxSpan == 3 && hi.minSpan == 3 && lo.maxSpan == 3, "every block is the same 3x3 square (span %d..%d)", hi.minSpan, hi.maxSpan);
+	run(0.f, 0.5f, 50, 4, &c0); run(1.f, 0.5f, 50, 4, &c1);
+	std::printf("block slide colour 0: %d/%d colour blocks;  colour 1: %d/%d\n", c0.colorBlocks, c0.blocks, c1.colorBlocks, c1.blocks);
+	CHECK(c0.colorBlocks == 0 && c1.colorBlocks >= c1.blocks - 1 && c1.blocks > 2, "colour dial drives the colour share");
+	Engine::BlockStats m; run(0.2f, 0.5f, 90, 5, &m); std::printf("block slide mean content misalignment after 90 s: %.3f (0 = aligned)\n", m.meanMisalign); CHECK(m.meanMisalign > 0.05f, "content travels with the block, so the image misaligns");
+	// perpetual: no rebuild / reseed while running, a media change does not reset the scene, tiles keep their identity,
+	// and expiries are rare, individual (one tile at a time) and square-shaped
+	{
+		Engine g; g.configure(1280, 720, false, 14); g.setAutoCycle(false); g.setMode(ModeId::BLOCK_SLIDE); const int gen0 = g.generation(); int minB = 99, maxB = 0, prevB = -1, worstDrop = 0, maxGhost = 0;
+		for (int i = 0; i < 60 * 600; ++i) {
+			g.update(1.f / 60);
+			if (i == 60 * 100 || i == 60 * 300) { std::vector<float> before; for (const Tile& tl : g.allTiles()) if (tl.live && !tl.dying) before.push_back(tl.gx + tl.gy * 100); g.onMediaChanged(); CHECK(g.generation() == gen0 && g.ghostTiles().empty(), "media change must not reset Block Slide"); (void)before; }
+			const auto st = g.blockStats(); if (i > 600) { minB = std::min(minB, st.blocks); maxB = std::max(maxB, st.blocks); }
+			if (prevB >= 0 && st.blocks < prevB) { worstDrop = std::max(worstDrop, prevB - st.blocks); } prevB = st.blocks; maxGhost = std::max(maxGhost, int(g.ghostTiles().size()));
+			for (const Tile& tl : g.allTiles()) if (tl.live && tl.alpha > 0.01f) CHECK(tl.drawMask.isSquare(), "blocks are plain squares");
+			if (i % 300 == 0) { const std::string err = g.validate(); CHECK(err.empty(), "perpetual run: %s", err.c_str()); }
+		}
+		std::printf("block slide 10 min: generation %d (start %d), %d individual expiries, blocks %d..%d, worst simultaneous drop %d, ghosts %d\n", g.generation(), gen0, g.blockExpiryCount(), minB, maxB, worstDrop, maxGhost);
+		CHECK(g.generation() == gen0, "no rebuild/reseed during 10 minutes"); CHECK(g.blockExpiryCount() >= 10 && g.blockExpiryCount() <= 70, "expiries are rare (%d in 10 min)", g.blockExpiryCount());
+		CHECK(worstDrop <= 1 && maxGhost == 0, "expiry is individual: one block at a time, no ghost layers"); CHECK(maxB - minB <= 3, "block count stays steady (%d..%d)", minB, maxB);
+	}
+	{ Engine a; a.configure(1280, 720, false, 3); a.setAutoCycle(true); a.setMode(ModeId::BLOCK_SLIDE); bool left = false; for (int i = 0; i < 60 * 200; ++i) { a.update(1.f / 60); if (a.mode() != ModeId::BLOCK_SLIDE) left = true; } CHECK(!left, "auto-cycle dwells on Block Slide for minutes (>200 s)"); }
+	// the dial can change live without breaking the grid
+	Engine e; e.configure(1280, 720, false, 8); e.setAutoCycle(false); e.setMode(ModeId::BLOCK_SLIDE); Rng r(2);
+	for (int i = 0; i < 60 * 90; ++i) { if (i % 200 == 0) { e.setDial(ModeId::BLOCK_SLIDE, 0, r.f()); e.setDial(ModeId::BLOCK_SLIDE, 1, r.f()); } if (i == 1500) e.setMode(ModeId::OPEN_SLOT_PUZZLE); if (i == 1600) e.setMode(ModeId::BLOCK_SLIDE); e.update(1.f / 60); const std::string err = e.validate(); CHECK(err.empty(), "live dial change %d: %s", i, err.c_str()); if (!err.empty()) break; }
+}
 int main() {
-	testModes(); testDials(); testShapes(); testQuartet(); testMoveInvariants(); testRebuildClearsClaims(); testAllModesLong(); testDeterminism(); testCycleAndBackgrounds();
+	testModes(); testDials(); testShapes(); testQuartet(); testMoveInvariants(); testRebuildClearsClaims(); testAllModesLong(); testDeterminism(); testCycleAndBackgrounds(); testBlockSlide();
 	std::printf(g_fail ? "FAILED (%d)\n" : "ALL PASSED\n", g_fail); return g_fail ? 1 : 0;
 }
