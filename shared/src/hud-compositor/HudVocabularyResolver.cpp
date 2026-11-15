@@ -61,6 +61,7 @@ std::unordered_map<std::string, std::string> buildCanonicalDefaults() {
 		// -- Scene-specific flexible-card/ring/channel-strip captions ----
 		{"scene.blob.card.label", "REGION FIELD"},
 		{"scene.blob.fragments.label", "FRAGMENTS"},
+		{"scene.blob.coverage.label", "COVERAGE"},
 		{"scene.fragment.preset.label", "PRESET"},
 		{"scene.temporal.metric.field_activity.label", "FIELD ACTIVITY"},
 		{"scene.temporal.depth.label", "TEMPORAL DEPTH"},

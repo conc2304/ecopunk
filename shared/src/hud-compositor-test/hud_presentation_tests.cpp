@@ -402,7 +402,11 @@ void test_invalid_flexible_does_not_remove_universal() {
 
 	HUD_CHECK(!unknownSceneCompiled.hasErrors());
 	HUD_CHECK(unknownSceneCompiled.bindings.size() == universalPlusOverlayCount);
-	HUD_CHECK(validCompiled.bindings.size() > universalPlusOverlayCount); // has flexible content too
+	// Has flexible content too. Blob's scene-primary binding supersedes one universal binding, so the
+	// count alone no longer proves it; check the scene binding is present.
+	bool hasSceneBinding = false;
+	for (const auto& cb : validCompiled.bindings) hasSceneBinding = hasSceneBinding || cb.binding.bindingId == "blob.primary.field";
+	HUD_CHECK(hasSceneBinding);
 }
 
 // ---------------------------------------------------------------------
@@ -950,7 +954,12 @@ void test_content_relocation_bindings() {
 	HUD_CHECK(regionOf("universal.scene_title.label") == "universal.scene_title");
 	HUD_CHECK(regionOf("universal.mode.line") == "universal.media_title");
 	HUD_CHECK(regionOf("universal.media_title.label") == "universal.primary_state");
-	HUD_CHECK(regionOf("universal.primary_state.badge") == "universal.activity");
+	{ // scenes that do not supersede it keep the universal primary-state badge in region #4
+		auto quad = compiler.compile("quadrant-crosshair", registry);
+		std::string badgeRegion = "(absent)";
+		for (const auto& c : quad.bindings) if (c.binding.bindingId == "universal.primary_state.badge") badgeRegion = c.binding.regionId;
+		HUD_CHECK(badgeRegion == "universal.activity");
+	}
 	// Orbit Console v0.1 reallocation: gauge -> #6, chips -> #5 (shared with the scene status),
 	// Orbit over #7/#8, System Performance (5 vitals) in flexible.primary (#15).
 	HUD_CHECK(regionOf("universal.activity.bar") == "universal.timing");
@@ -971,7 +980,7 @@ void test_content_relocation_bindings() {
 	HUD_CHECK(regionOf("universal.orbit.lower") == "universal.secondary_trace");
 	HUD_CHECK(regionOf("universal.vitals.fps") == "flexible.primary");
 	HUD_CHECK(regionOf("universal.vitals.rss") == "flexible.primary");
-	HUD_CHECK(regionOf("blob.status.regions") == "universal.effect_summary");
+	HUD_CHECK(regionOf("blob.primary.field") == "universal.activity"); // Blob scene-primary telemetry (region #4)
 	HUD_CHECK(regionOf("universal.timing.value") == "flexible.secondary_a");
 	HUD_CHECK(regionOf("universal.clock.value") == "flexible.secondary_b");
 	HUD_CHECK(regionOf("overlay.transition.bar") == "overlay.health");
@@ -1400,8 +1409,10 @@ void test_scene_primary_telemetry_supersedes_badge() {
 	}
 
 	// A scene that does not supersede keeps the badge.
+	auto quad = compiler.compile("quadrant-crosshair", registry);
+	HUD_CHECK(countIn(quad, "universal.primary_state.badge") == 1);
 	auto blob = compiler.compile("blob-region-prototype", registry);
-	HUD_CHECK(countIn(blob, "universal.primary_state.badge") == 1);
+	HUD_CHECK(!blob.hasErrors() && countIn(blob, "universal.primary_state.badge") == 0 && countIn(blob, "blob.primary.field") == 1);
 }
 
 int main() {

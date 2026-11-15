@@ -270,9 +270,9 @@ void testProfileAndRegions() {
 		}
 		CHECK(vitals == 5 && inPrimary == 5 && flexiblePrimary == 5, std::string("all five vitals in flexible.primary for ") + scene);
 		CHECK(orbitUpper == 1 && orbitLower == 1, std::string("one Orbit binding per trace region in ") + scene);
-		const bool twoLine = std::string(scene) == "blob-region-prototype" || std::string(scene) == "fragment-trail";
-		// Temporal's scene telemetry moved to region #4 (SceneTelemetry), so #5 keeps only the chips.
-		const bool primaryTelemetry = std::string(scene) == "temporal-fields";
+		const bool twoLine = std::string(scene) == "fragment-trail";
+		// Temporal's and Blob's scene telemetry moved to region #4 (SceneTelemetry), so #5 keeps only the chips.
+		const bool primaryTelemetry = std::string(scene) == "temporal-fields" || std::string(scene) == "blob-region-prototype";
 		CHECK(statusInSummary == (twoLine ? 3 : primaryTelemetry ? 1 : 2), std::string("effect_summary hosts chips + scene status binding(s) in ") + scene);
 	}
 	// Canonical geometry and numbering untouched (1280x720).
@@ -420,7 +420,7 @@ void testStatusColumnVariants() {
 		return "(absent)";
 	};
 	CHECK(variantOf("fragment-trail", "fragment.status.count") == "inline.col" && variantOf("fragment-trail", "fragment.status.preset") == "inline.col", "Fragment status lines share the aligned value column");
-	CHECK(variantOf("blob-region-prototype", "blob.status.regions") == "inline.col" && variantOf("blob-region-prototype", "blob.status.fragments") == "inline.col", "Blob status lines share the aligned value column");
+	CHECK(variantOf("blob-region-prototype", "blob.primary.field") == "blob.field_coverage" && variantOf("blob-region-prototype", "blob.status.regions") == "(absent)", "Blob scene telemetry is the region #4 coverage variant; the old #5 count rows are gone");
 	CHECK(variantOf("quadrant-crosshair", "quadrant.status.channels") == "grid", "Quadrant keeps the 2x2 grid");
 }
 
@@ -548,12 +548,9 @@ void testInteractionStyle() {
 
 void testVisibilityAwareEffectSummary() {
 	using T = HudMetricValueType;
-	// Blob: chips hidden (no effects snapshot) -> two status lines share the region.
+	// Blob: its telemetry lives in region #4, so effect_summary reserves nothing without effects.
 	auto blob2 = statusFrame("blob-region-prototype", {numberMetric("scene.blob.metric.region_count", T::Count, 7), numberMetric("scene.blob.metric.fragment_count", T::Count, 12)});
-	CHECK(slots("blob", blob2) == 2, "Blob: region + fragments lines, hidden chips reserve nothing");
-	auto blob1 = statusFrame("blob-region-prototype", {numberMetric("scene.blob.metric.region_count", T::Count, 7)});
-	CHECK(slots("blob", blob1) == 1, "Blob: a missing fragment_count frees its slice (one line gets the full height)");
-	CHECK(slots("blob", statusFrame("blob-region-prototype", {})) == 0, "Blob: no metrics and no effects -> nothing reserved");
+	CHECK(slots("blob", blob2) == 0, "Blob: effect_summary reserves nothing (counts moved to region #4)");
 	// Fragment: count + preset.
 	auto frag = statusFrame("fragment-trail", {numberMetric("scene.fragment.metric.fragment_count", T::Count, 17), idMetric("scene.fragment.metric.movement_preset", "scene.fragment.metric.movement_preset.hunt")});
 	CHECK(slots("frag", frag) == 2, "Fragment: count + preset lines");
@@ -569,8 +566,8 @@ void testVisibilityAwareEffectSummary() {
 	CHECK(slots("tf", statusFrame("temporal-fields", {}, true)) == 1, "Temporal: present-empty effects snapshot occupies (NONE ACTIVE)");
 	CHECK(slots("tf", statusFrame("temporal-fields", {}, false)) == 0, "Temporal: no snapshot -> chips hidden, no reservation");
 	// Loading dims but still renders: occupancy must hold.
-	auto loading = statusFrame("blob-region-prototype", {numberMetric("scene.blob.metric.region_count", T::Count, 7), numberMetric("scene.blob.metric.fragment_count", T::Count, 12)}, false, SceneHealth::Loading);
-	CHECK(slots("blob", loading) == 2, "Loading: dimmed values keep their slots");
+	auto loading = statusFrame("fragment-trail", {numberMetric("scene.fragment.metric.fragment_count", T::Count, 17), idMetric("scene.fragment.metric.movement_preset", "scene.fragment.metric.movement_preset.hunt")}, false, SceneHealth::Loading);
+	CHECK(slots("frag", loading) == 2, "Loading: dimmed values keep their slots");
 	// Untouched regions keep their allocation in every case.
 	for (const auto* f : {&blob2, &quad, &loading}) {
 		CHECK(slots("x", *f, "flexible.primary") == 5, "#15 still five vitals slots");

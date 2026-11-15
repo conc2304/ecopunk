@@ -592,8 +592,13 @@ std::optional<HudResolvedValue> HudRealFrameResolver::resolveSceneMetric(const s
 			if (!metric.valueId) return HudResolvedValue::missing(HudSourceValueType::Identifier, metric.dataClass);
 			return HudResolvedValue::identifier(*metric.valueId, metric.dataClass);
 		}
-		if (!metric.value) return HudResolvedValue::missing(valueType, metric.dataClass);
-		return HudResolvedValue::number(valueType, *metric.value, metric.dataClass);
+		// A Ratio metric may carry its 0..1 reading in `normalizedValue` instead of `value` (Blob's
+		// occupied_area does); both are the same published reading, so fall back to it. Never for
+		// other value types, and never invented: absent in both forms stays missing.
+		std::optional<float> reading = metric.value;
+		if (!reading && valueType == HudSourceValueType::Ratio) reading = metric.normalizedValue;
+		if (!reading) return HudResolvedValue::missing(valueType, metric.dataClass);
+		return HudResolvedValue::number(valueType, *reading, metric.dataClass);
 	}
 	return HudResolvedValue::missing(HudSourceValueType::Scalar, HudDataClass::Literal);
 }

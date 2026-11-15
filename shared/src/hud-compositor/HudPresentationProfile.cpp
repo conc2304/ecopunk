@@ -253,21 +253,20 @@ ScenePresentationProfile buildOverlayTransitionProfile() {
 ScenePresentationProfile buildBlobProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "blob-region-prototype";
-	// Orbit Console v0.1 reallocation: scene status lives in universal.effect_summary
-	// (compact, one line); flexible.primary now hosts System Performance.
-	auto b = makeBinding("blob.status.regions", "universal.effect_summary",
-		HudWidgetType::NumericValue, HudMissingPolicy::Hide,
-		HudFormatKind::Automatic, std::string("scene.blob.card.label"));
-	b.variantId = "inline.col";
-	b.addSource({"value", "scene.blob.metric.region_count", true});
+	// Scene-primary telemetry (region #4): coverage of the tracked regions, region/fragment counts and
+	// the live detector state (analyzing / fragmenting / stable). Replaces the universal primary-state
+	// badge and the two count rows that used to sit in universal.effect_summary (now parameters-only).
+	// Placeholder: a missing coverage reading draws "--", never a retained value.
+	auto b = makeBinding("blob.primary.field", "universal.activity",
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+		std::string("scene.blob.coverage.label"));
+	b.variantId = "blob.field_coverage";
+	b.addSource({"value", "scene.blob.metric.occupied_area", true});
+	b.addSource({"b", "scene.blob.metric.fragment_count", false});
+	b.addSource({"c", "scene.blob.metric.region_count", false});
+	b.addSource({"d", "scene.state.primary", false});
 	p.bindings.push_back(b);
-	// Second line (Option B: two visibility-aware slots in universal.effect_summary).
-	auto frag = makeBinding("blob.status.fragments", "universal.effect_summary",
-		HudWidgetType::NumericValue, HudMissingPolicy::Hide,
-		HudFormatKind::Automatic, std::string("scene.blob.fragments.label"));
-	frag.variantId = "inline.col";
-	frag.addSource({"value", "scene.blob.metric.fragment_count", true});
-	p.bindings.push_back(frag);
+	p.supersedes.push_back("universal.primary_state.badge");
 	return p;
 }
 

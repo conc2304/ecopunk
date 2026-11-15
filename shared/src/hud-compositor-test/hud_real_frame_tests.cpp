@@ -143,6 +143,37 @@ void test_real_metric_lookup() {
 	HUD_CHECK(!unknown.has_value()); // not canonical, not metric-shaped -> genuinely unknown
 }
 
+// A Ratio metric published only in `normalizedValue` (Blob occupied_area) resolves; a metric with
+// neither form stays missing; a non-Ratio metric never borrows normalizedValue.
+void test_real_ratio_metric_normalized_fallback() {
+	HudRealFrameResolver resolver;
+	HudFrameData frame = makeMinimalRealFrame();
+	SceneSemanticData semantic;
+	SceneMetric ratio;
+	ratio.metricId = "scene.blob.metric.occupied_area";
+	ratio.valueType = HudMetricValueType::Ratio;
+	ratio.dataClass = HudDataClass::Derived;
+	ratio.normalizedValue = 0.125f;
+	semantic.metrics.push_back(ratio);
+	SceneMetric empty;
+	empty.metricId = "scene.blob.metric.empty_ratio";
+	empty.valueType = HudMetricValueType::Ratio;
+	semantic.metrics.push_back(empty);
+	SceneMetric count;
+	count.metricId = "scene.blob.metric.some_count";
+	count.valueType = HudMetricValueType::Count;
+	count.normalizedValue = 0.5f;
+	semantic.metrics.push_back(count);
+	frame.scene.semantic = semantic;
+
+	auto r = resolver.resolve("scene.blob.metric.occupied_area", frame);
+	HUD_CHECK(r && r->present && std::abs(r->numberValue - 0.125f) < 1e-6);
+	auto e = resolver.resolve("scene.blob.metric.empty_ratio", frame);
+	HUD_CHECK(e && !e->present);
+	auto c = resolver.resolve("scene.blob.metric.some_count", frame);
+	HUD_CHECK(c && !c->present);
+}
+
 void test_real_media_file_label() {
 	HudRealFrameResolver resolver;
 	HudFrameData frame = makeMinimalRealFrame();
@@ -1068,6 +1099,7 @@ int main() {
 	test_real_visual_activity_resolution();
 	test_visual_activity_ballistics();
 	test_real_metric_lookup();
+	test_real_ratio_metric_normalized_fallback();
 	test_real_media_file_label();
 	test_real_media_title_fallback_chain();
 	test_real_media_title_skips_unresolvable_title_id();

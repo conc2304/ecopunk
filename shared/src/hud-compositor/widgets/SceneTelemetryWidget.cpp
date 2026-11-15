@@ -80,9 +80,77 @@ void drawTemporalDepthSpan(const ofRectangle& outer, const HudWidgetColors& colo
 	}
 }
 
+// -- blob.field_coverage ------------------------------------------------------------------------
+// Specimen Track (Blob): what the detector is doing right now. Roles:
+//   value = occupied_area (Ratio 0..1, fraction of the frame the tracked regions cover),
+//   b = fragment_count, c = region_count (Counts), d = primary state identifier (already resolved
+//   to display text, e.g. ANALYZING / FRAGMENTING / STABLE - a state that really changes).
+// Row 1: the state word (left) and "n REGIONS  m FRAGS" (right). Row 2: "COVERAGE nn%" and a
+// coverage track. Zero regions is a real reading (empty track, 0%), not "--"; "--" is only for a
+// missing coverage value.
+void drawBlobFieldCoverage(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	const float pad = containerPad(outer);
+	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
+	const auto* area = liveRole(input, "value");
+	const auto* frags = liveRole(input, "b");
+	const auto* regions = liveRole(input, "c");
+	const auto* state = input.findRole("d");
+	const bool haveState = state && state->shouldRender && !state->useAmbientFallback && state->value.dataClass != HudDataClass::Ambient && !state->formattedText.empty();
+
+	const float topY = captionBaselineY(b, wu(b, 10.0f));
+	float rightW = 0.0f;
+	if (regions || frags) {
+		char buf[48];
+		const int nr = regions ? static_cast<int>(std::lround(regions->value.numberValue)) : 0;
+		const int nf = frags ? static_cast<int>(std::lround(frags->value.numberValue)) : 0;
+		const char* rWord = nr == 1 ? "REGION" : "REGIONS";
+		const char* fWord = nf == 1 ? "FRAG" : "FRAGS";
+		if (regions && frags) std::snprintf(buf, sizeof(buf), "%d %s  %d %s", nr, rWord, nf, fWord);
+		else if (regions) std::snprintf(buf, sizeof(buf), "%d %s", nr, rWord);
+		else std::snprintf(buf, sizeof(buf), "%d %s", nf, fWord);
+		const auto& t = cache.truncateToWidth(buf, b.width * 0.6f);
+		rightW = hudTextWidth(t.text, t.widthLocal);
+		ofSetColor(colors.caption);
+		drawText(t.text, b.getRight() - rightW, topY);
+	}
+	if (haveState) {
+		const auto& t = cache.truncateToWidth(state->formattedText, std::max(0.0f, b.width - rightW - 10.0f));
+		ofSetColor(colors.primary); // primary, not accent: the accent is too pale on the light skins
+		drawText(t.text, b.x, topY);
+	}
+
+	const float baseline = bottomBaselineY(b, wu(b, 6.0f));
+	std::string pct = "--";
+	if (area) {
+		char buf[16];
+		std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(clamp01(area->value.numberValue) * 100.0f)));
+		pct = buf;
+	}
+	const std::string label = (input.captionText.empty() ? std::string("COVERAGE") : input.captionText) + " " + pct;
+	// Reserve the width of the longest label ("COVERAGE 100%") so the track does not resize as the text changes.
+	const std::string widest = (input.captionText.empty() ? std::string("COVERAGE") : input.captionText) + " 100%";
+	const float reserve = hudTextWidth(widest, cache.truncateToWidth(widest, b.width).widthLocal);
+	ofSetColor(area ? colors.primary : colors.caption);
+	drawText(cache.truncateToWidth(label, reserve + 1.0f).text, b.x, baseline);
+
+	const float trackX = b.x + reserve + 8.0f;
+	const float trackH = kBitmapCapHeight - 1.0f;
+	const float trackY = baseline - kBitmapCapHeight + 0.5f;
+	const float trackW = std::max(0.0f, b.getRight() - trackX);
+	ofNoFill();
+	ofSetColor(scaledAlpha(colors.muted, 0.8f));
+	ofDrawRectangle(trackX, trackY, trackW, trackH);
+	if (area) {
+		ofFill();
+		ofSetColor(scaledAlpha(colors.primary, 0.75f));
+		ofDrawRectangle(trackX, trackY, trackW * clamp01(area->value.numberValue), trackH);
+	}
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
+		{"blob.field_coverage", &drawBlobFieldCoverage},
 	};
 	return table;
 }
