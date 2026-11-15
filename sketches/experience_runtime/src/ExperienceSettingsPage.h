@@ -80,6 +80,29 @@ inline const char* rowKey(RowId r) {
 }
 constexpr int kRowCount = 16;
 
+// Tabs: Left/Right (when not editing) switch between them. Each tab shows only its own rows
+// (plus the two Return rows, which every tab carries), so the page never outgrows its frame.
+enum class Tab { Automation, Display, DateTime };
+constexpr int kTabCount = 3;
+inline const char* tabName(Tab t) {
+	switch (t) {
+		case Tab::Automation: return "AUTOMATION";
+		case Tab::Display: return "DISPLAY";
+		case Tab::DateTime: return "DATE & TIME";
+	}
+	return "";
+}
+inline bool isReturnRow(RowId r) { return r == RowId::ReturnTop || r == RowId::ReturnBottom; }
+// The tab a (non-Return) row lives on; Return rows report Automation but appear on every tab.
+inline Tab tabOf(RowId r) {
+	switch (r) {
+		case RowId::SystemMode: case RowId::MinimalBackground: case RowId::ButtonLabels: case RowId::ClockFormat: return Tab::Display;
+		case RowId::Timezone: case RowId::TimeSync: case RowId::DateTime: case RowId::ApplyClock: return Tab::DateTime;
+		default: return Tab::Automation;
+	}
+}
+inline bool rowInTab(RowId r, Tab t) { return isReturnRow(r) || tabOf(r) == t; }
+
 // Bounded selectable intervals (seconds). Every value is inside the
 // installation controller's validated range (scene 10..3600, media 5..3600).
 inline const std::vector<float>& sceneIntervalSteps() {
@@ -175,6 +198,7 @@ public:
 		stagedTz_.reset();
 		stagedNtp_.reset();
 		stagedDt_.reset();
+		tab_ = Tab::Automation;
 		focus_ = HudFocusNavigator(slotIds());
 		refreshFocus();
 		focus_.step(+1); // first step engages: first enabled row (Return to Experience)
@@ -182,6 +206,7 @@ public:
 	}
 	void close() { open_ = false; editing_ = false; confirming_ = false; }
 
+	Tab tab() const { return tab_; }
 	bool editing() const { return editing_; }
 	bool confirming() const { return confirming_; }
 	std::optional<RowId> focusedRow() const {
@@ -228,8 +253,8 @@ public:
 		switch (d) {
 			case Dpad::Up: focus_.step(-1); break;
 			case Dpad::Down: focus_.step(+1); break;
-			case Dpad::Left:
-			case Dpad::Right: break; // adjusting only happens while editing
+			case Dpad::Left: switchTab(-1); break; // value adjusting only happens while editing
+			case Dpad::Right: switchTab(+1); break;
 			case Dpad::Back: out.push_back(closeAction()); break;
 			case Dpad::Ok: activate(out); break;
 		}
@@ -241,6 +266,7 @@ public:
 		const auto focused = focusedRow();
 		for (int i = 0; i < kRowCount; ++i) {
 			const RowId id = RowId(i);
+			if (!rowInTab(id, tab_)) continue; // rows() lists the current tab only
 			RowView r = describe(id);
 			r.focused = focused && *focused == id;
 			r.editing = r.focused && editing_;
@@ -258,7 +284,7 @@ public:
 	std::string hint() const {
 		if (confirming_) return "OK: confirm apply     any other button: cancel";
 		if (editing_) return "Left/Right: change     Up/Down: next field / CANCEL     OK: confirm";
-		return "Up/Down: move     OK: select/toggle/edit     Esc: return to experience";
+		return "Up/Down: move     Left/Right: tab     OK: select/toggle/edit     Esc: return to experience";
 	}
 	std::string editSlotName() const { return editing_ ? slotName() : std::string(); }
 
@@ -266,6 +292,7 @@ private:
 	Context ctx_;
 	bool open_ = false;
 	HudFocusNavigator focus_;
+	Tab tab_ = Tab::Automation;
 	bool editing_ = false;
 	bool confirming_ = false;
 	int slot_ = 0;
@@ -303,8 +330,22 @@ private:
 	bool currentNtpOn() const { return ctx_.clock.ntp == systemclock::NtpState::On; }
 	bool effectiveNtpOn() const { return stagedNtp_ ? *stagedNtp_ : currentNtpOn(); }
 
+	// Switch tab (wraps). Focus lands on the first real row of the new tab (not on Return), staged clock
+	// edits are kept, and rows of other tabs are Hidden so Up/Down never reach them.
+	void switchTab(int dir) {
+		tab_ = Tab(((int(tab_) + dir) % kTabCount + kTabCount) % kTabCount);
+		focus_ = HudFocusNavigator(slotIds());
+		refreshFocus();
+		focus_.step(+1); // engage: Return (top)
+		focus_.step(+1); // then the tab's first real row
+		refreshFocus();
+	}
+
 	void refreshFocus() {
 		focus_.refresh([&](const std::string& id) {
+			for (int i = 0; i < kRowCount; ++i) {
+				if (id == rowKey(RowId(i)) && !rowInTab(RowId(i), tab_)) return HudControlAvailability::Hidden;
+			}
 			return (id == rowKey(RowId::ApplyClock) && !applyBlockedReason().empty())
 					|| (id == rowKey(RowId::MinimalBackground) && (!minimalActive() || activeBackgrounds().empty()))
 				? HudControlAvailability::Disabled

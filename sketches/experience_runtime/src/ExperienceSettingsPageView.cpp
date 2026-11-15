@@ -41,14 +41,37 @@ void drawExperienceSettingsPage(const settingspage::Page& page) {
 	text("EXPERIENCE SETTINGS", 40, 30, 2.0f);
 	text("Local time  " + settingspage::clockLine(ctx.clock, ctx.settings.clock24Hour) + "   "
 		+ (ctx.clock.timezone.empty() ? std::string("(timezone unknown)") : ctx.clock.timezone), 40, 62);
-	text("The experience keeps running behind this page; automatic scene/media cycling is PAUSED until you return.", 40, 82, 1.2f);
+	text("The experience keeps running behind this page; automatic scene/mode/media cycling is PAUSED until you return.", 40, 82, 1.2f);
 
-	float y = 108.0f;
-	const auto rows = page.rows();
+	// Tab bar: the active tab is boxed and marked; Left/Right switch (see the hint line).
+	{
+		float tx = 40.0f;
+		for (int i = 0; i < settingspage::kTabCount; ++i) {
+			const bool active = i == int(page.tab());
+			const std::string label = std::string(active ? "[ " : "  ") + settingspage::tabName(settingspage::Tab(i)) + (active ? " ]" : "  ");
+			if (active) {
+				ofFill();
+				ofSetColor(38, 56, 38, 255);
+				ofDrawRectangle(tx - 6, 104, label.size() * 8.0f * 1.5f + 12, 26);
+				ofNoFill();
+				ofSetLineWidth(2.0f);
+				ofSetColor(255, 245, 200);
+				ofDrawRectangle(tx - 6, 104, label.size() * 8.0f * 1.5f + 12, 26);
+			}
+			ofSetColor(active ? 255 : 170, active ? 245 : 166, active ? 200 : 146);
+			text(label, tx, 108, 1.5f);
+			tx += label.size() * 8.0f * 1.5f + 28.0f;
+		}
+		if (page.tab() == settingspage::Tab::DateTime) {
+			ofSetColor(190, 184, 160);
+			text("source: " + (ctx.clock.source.empty() ? std::string("none") : ctx.clock.source), 900, 110, 1.2f);
+		}
+	}
+
+	float y = 150.0f;
+	const auto rows = page.rows(); // the current tab's rows only
 	const settingspage::RowView* focusedRow = nullptr;
 	for (const auto& r : rows) {
-		if (r.id == RowId::SceneAuto) { ofSetColor(235, 230, 205); text("--- EXPERIENCE AUTOMATION", 40, y, 1.3f); y += 26.0f; }
-		if (r.id == RowId::ClockFormat) { y += 4.0f; ofSetColor(235, 230, 205); text("--- DATE & TIME  (source: " + (ctx.clock.source.empty() ? std::string("none") : ctx.clock.source) + ")", 40, y, 1.3f); y += 26.0f; }
 		if (r.id == RowId::ReturnBottom) y += 4.0f;
 
 		const float h = kRowH - 6.0f;

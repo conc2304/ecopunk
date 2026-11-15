@@ -4,6 +4,7 @@
 #include "SystemClockService.h"
 
 #include <iostream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -51,7 +52,58 @@ std::vector<Action> press(Page& p, Dpad d, int times = 1) {
 }
 
 void gotoRow(Page& p, RowId row) {
+	if (!settingspage::isReturnRow(row) && !p.editing()) {
+		for (int i = 0; i < settingspage::kTabCount && p.tab() != settingspage::tabOf(row); ++i) p.handle(Dpad::Right); // rows live on tabs
+	}
 	for (int i = 0; i < kRowCount && p.focusedRow() != row; ++i) p.handle(Dpad::Down);
+}
+
+void test_tabs() {
+	using settingspage::Tab;
+	Page p;
+	p.open(makeContext(false));
+	check(p.tab() == Tab::Automation, "opens on the AUTOMATION tab");
+	auto listed = [&](Page& pg) { std::vector<RowId> v; for (const auto& r : pg.rows()) v.push_back(r.id); return v; };
+	auto has = [&](Page& pg, RowId id) { for (auto x : listed(pg)) if (x == id) return true; return false; };
+	check(has(p, RowId::SceneAuto) && has(p, RowId::ModeInterval) && has(p, RowId::MediaInterval) && !has(p, RowId::SystemMode) && !has(p, RowId::Timezone),
+		"AUTOMATION lists scene/mode/media rows only");
+	check(has(p, RowId::ReturnTop) && has(p, RowId::ReturnBottom), "Return rows appear on every tab");
+	check(listed(p).size() == 8, "AUTOMATION has 8 rows (2 Return + 6)");
+
+	p.handle(Dpad::Right);
+	check(p.tab() == Tab::Display && p.focusedRow() == RowId::SystemMode, "Right -> DISPLAY, focus on its first real row");
+	check(has(p, RowId::ClockFormat) && has(p, RowId::ButtonLabels) && !has(p, RowId::SceneAuto) && listed(p).size() == 6, "DISPLAY lists its 4 rows + 2 Return");
+	p.handle(Dpad::Right);
+	check(p.tab() == Tab::DateTime && p.focusedRow() == RowId::Timezone, "Right -> DATE & TIME, focus on Timezone");
+	check(has(p, RowId::ApplyClock) && listed(p).size() == 6, "DATE & TIME lists its 4 rows + 2 Return");
+	p.handle(Dpad::Right);
+	check(p.tab() == Tab::Automation, "Right wraps back to AUTOMATION");
+	p.handle(Dpad::Left);
+	check(p.tab() == Tab::DateTime, "Left wraps to DATE & TIME");
+
+	// Up/Down never leave the tab: wrap through its rows only.
+	std::set<RowId> seen;
+	for (int i = 0; i < 20; ++i) { p.handle(Dpad::Down); if (auto f = p.focusedRow()) seen.insert(*f); }
+	check(seen.size() == 6 && seen.count(RowId::Timezone) && seen.count(RowId::ReturnTop) && !seen.count(RowId::SceneAuto), "Up/Down stay inside the current tab");
+
+	// Left/Right still adjust values while editing (no tab switch).
+	Page q;
+	q.open(makeContext(false));
+	gotoRow(q, RowId::SceneInterval);
+	press(q, Dpad::Ok);
+	press(q, Dpad::Right, 2);
+	check(q.editing() && q.tab() == Tab::Automation, "while editing, Right adjusts the value and never switches tab");
+
+	// Staged clock edits survive switching tabs.
+	Page w;
+	w.open(makeContext(true));
+	gotoRow(w, RowId::TimeSync);
+	press(w, Dpad::Ok);
+	press(w, Dpad::Right);
+	press(w, Dpad::Ok);
+	const bool staged = w.hasStagedChanges();
+	w.handle(Dpad::Right); w.handle(Dpad::Right); w.handle(Dpad::Right);
+	check(staged && w.hasStagedChanges(), "staged clock edits survive tab switches");
 }
 
 void test_focus_traversal() {
@@ -361,6 +413,7 @@ void test_clock_service() {
 } // namespace
 
 int main() {
+	test_tabs();
 	test_focus_traversal();
 	test_toggles_and_intervals();
 	test_clock_staging_and_apply();
