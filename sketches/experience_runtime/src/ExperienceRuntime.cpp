@@ -41,7 +41,7 @@ ExperienceRuntime::ExperienceRuntime()
 
 void ExperienceRuntime::installProductionScenes(const std::string& startupSceneId, ProductionRoster roster) {
 	if (!productionScenesInstalled_) {
-		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, SharedEffectsGallery, PhosphorContours, ShredReconstruction, RawVideo (always last).
+		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, SharedEffectsGallery (second to last), RawVideo (always last).
 		sceneManager_.registerProductionScene(&blobScene_); // no canonical effect producer -> effects = nullopt
 		sceneManager_.registerProductionScene(
 			&temporalScene_, [this] { return temporalScene_.currentEffectActivitySnapshot(); });
@@ -62,10 +62,7 @@ void ExperienceRuntime::installProductionScenes(const std::string& startupSceneI
 			// Sixth scene, normal run only (harness rosters unchanged). No canonical
 			// effect producer -> effects = nullopt; timer-driven Shared Video cadence.
 			sceneManager_.registerProductionScene(&crtPhosphorScene_);
-			// Seventh scene: Shared Effects Gallery. Canonical effect activity = the active mode's effect.
-			sceneManager_.registerProductionScene(
-				&sharedEffectsGalleryScene_, [this] { return sharedEffectsGalleryScene_.currentEffectActivitySnapshot(); });
-			// Eighth scene: Phosphor Contours (approved into the default Production roster by the user). No canonical
+			// Phosphor Contours (approved into the default Production roster by the user). No canonical
 			// effect producer -> effects = nullopt; timer-driven Shared Video cadence.
 			sceneManager_.registerProductionScene(&phosphorContoursScene_);
 			// Shred Reconstruction. Canonical effect activity = the (<=2) visible non-default effects; timer-driven
@@ -73,13 +70,16 @@ void ExperienceRuntime::installProductionScenes(const std::string& startupSceneI
 			sceneManager_.registerProductionScene(
 				&shredReconstructionScene_, [this] { return shredReconstructionScene_.currentEffectActivitySnapshot(); });
 			// Mosaic Assembly (registered unconditionally). No canonical effect producer (no non-default effects) -> effects
-			// = nullopt; timer-driven Shared Video cadence. Sits above Raw Video, which stays last in the ring.
+			// = nullopt; timer-driven Shared Video cadence. Sits above the gallery and Raw Video, which stay second-to-last and last in the ring.
 			sceneManager_.registerProductionScene(&mosaicAssemblyScene_);
+			// ---- ROSTER RULE: Shared Effects Gallery then Raw Video are ALWAYS the LAST TWO scenes ---------------
+			// They are the most basic scenes, so they close the ring (product direction). Add any NEW scene ABOVE
+			// this line, never after it. Enforced by the "last two scenes" check in PhosphorContoursHarness.
+			// Gallery canonical effect activity = the active mode's effect.
+			sceneManager_.registerProductionScene(
+				&sharedEffectsGalleryScene_, [this] { return sharedEffectsGalleryScene_.currentEffectActivitySnapshot(); });
 
-			// ---- RAW VIDEO MUST STAY THE LAST SCENE OF THE PRODUCTION ROSTER ----------------------------------
-			// Registration order is the NextScene ring order, and product direction is that Raw Video always comes
-			// last (the ring still wraps: NEXT from it returns to Blob). Add any NEW scene ABOVE this line, never
-			// after it. Enforced by the "raw-video is the last scene" check in PhosphorContoursHarness.
+			// Raw Video: the very last scene (the ring still wraps: NEXT from it returns to Blob). See the ROSTER RULE above.
 			// No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
 			sceneManager_.registerProductionScene(&rawVideoScene_);
 		}

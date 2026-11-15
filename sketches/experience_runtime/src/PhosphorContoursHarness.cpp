@@ -20,9 +20,11 @@ PhosphorContoursHarness::PhosphorContoursHarness(ExperienceRuntime& runtime) : r
 	std::filesystem::create_directories(ofToDataPath(kCaptureDir, true));
 	if (const char* m = std::getenv("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_HARNESS_MEDIA")) seekMedia_ = m;
 	const auto ids = runtime_.sceneManagerForTesting().registeredSceneIdsForTesting();
-	check("production roster: phosphor-contours is the 8th scene after the gallery", ids.size() >= 8 && ids[7] == kPhcId, "count=" + ofToString(ids.size()));
+	check("production roster: phosphor-contours is the 7th scene (after CRT Phosphor)", ids.size() >= 7 && ids[6] == kPhcId, "count=" + ofToString(ids.size()));
 	// Raw Video is ALWAYS the last scene of the Production roster (convention in ExperienceRuntime::installProductionScenes).
 	check("production roster: raw-video is the last scene", !ids.empty() && ids.back() == RawVideoScene::kSceneId, ids.empty() ? "empty" : "last=" + ids.back());
+	check("production roster: shared-effects-gallery is second to last (gallery + raw-video always close the ring)",
+		ids.size() >= 2 && ids[ids.size() - 2] == SharedEffectsGalleryScene::kSceneId, ids.size() < 2 ? "too few scenes" : "second-to-last=" + ids[ids.size() - 2]);
 }
 
 void PhosphorContoursHarness::check(const std::string& name, bool passed, const std::string& detail) {
