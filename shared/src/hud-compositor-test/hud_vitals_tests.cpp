@@ -272,7 +272,7 @@ void testProfileAndRegions() {
 		CHECK(orbitUpper == 1 && orbitLower == 1, std::string("one Orbit binding per trace region in ") + scene);
 		const bool twoLine = false; // no scene keeps two status lines in effect_summary any more
 		// Temporal's, Blob's, Blueprint's and Fragment's scene telemetry moved to region #4 (SceneTelemetry), so #5 keeps only the chips.
-		const bool primaryTelemetry = std::string(scene) == "temporal-fields" || std::string(scene) == "blob-region-prototype" || std::string(scene) == "blueprint_emergence" || std::string(scene) == "fragment-trail";
+		const bool primaryTelemetry = std::string(scene) == "temporal-fields" || std::string(scene) == "blob-region-prototype" || std::string(scene) == "blueprint_emergence" || std::string(scene) == "fragment-trail" || std::string(scene) == "quadrant-crosshair";
 		CHECK(statusInSummary == (twoLine ? 3 : primaryTelemetry ? 1 : 2), std::string("effect_summary hosts chips + scene status binding(s) in ") + scene);
 	}
 	// Canonical geometry and numbering untouched (1280x720).
@@ -421,7 +421,7 @@ void testStatusColumnVariants() {
 	};
 	CHECK(variantOf("fragment-trail", "fragment.primary.energy") == "fragment.trail_energy" && variantOf("fragment-trail", "fragment.status.count") == "(absent)", "Fragment scene telemetry is the region #4 energy variant; the old #5 rows are gone");
 	CHECK(variantOf("blob-region-prototype", "blob.primary.field") == "blob.field_coverage" && variantOf("blob-region-prototype", "blob.status.regions") == "(absent)", "Blob scene telemetry is the region #4 coverage variant; the old #5 count rows are gone");
-	CHECK(variantOf("quadrant-crosshair", "quadrant.status.channels") == "grid", "Quadrant keeps the 2x2 grid");
+	CHECK(variantOf("quadrant-crosshair", "quadrant.primary.channels") == "quadrant.channels" && variantOf("quadrant-crosshair", "quadrant.status.channels") == "(absent)", "Quadrant scene telemetry is the region #4 channels variant; the #5 grid is gone");
 }
 
 
@@ -554,20 +554,19 @@ void testVisibilityAwareEffectSummary() {
 	// Fragment: its telemetry lives in region #4, so effect_summary reserves nothing without effects.
 	auto frag = statusFrame("fragment-trail", {numberMetric("scene.fragment.metric.fragment_count", T::Count, 17)});
 	CHECK(slots("frag", frag) == 0, "Fragment: effect_summary reserves nothing (telemetry moved to region #4)");
-	// Quadrant: one 2x2 grid binding when any channel exists.
+	// Quadrant: its telemetry lives in region #4, so effect_summary reserves nothing without effects.
 	auto quad = statusFrame("quadrant-crosshair", {idMetric("scene.quadrant.metric.channel_0_state", "scene.quadrant.state.online"), idMetric("scene.quadrant.metric.channel_1_state", "scene.quadrant.state.quiet"),
 		idMetric("scene.quadrant.metric.channel_2_state", "scene.quadrant.state.quiet"), idMetric("scene.quadrant.metric.channel_3_state", "scene.quadrant.state.standby")});
-	CHECK(slots("quad", quad) == 1, "Quadrant: the 2x2 grid owns the whole region");
+	CHECK(slots("quad", quad) == 0, "Quadrant: effect_summary reserves nothing (telemetry moved to region #4)");
 	// (Blueprint's phase telemetry moved to region #4; effect_summary reserves nothing without effects.)
 	CHECK(slots("bp", statusFrame("blueprint_emergence", {})) == 0, "Blueprint: effect_summary reserves nothing (phase telemetry is in region #4)");
 	CHECK(slots("bp", statusFrame("blueprint_emergence", {numberMetric("scene.blueprint.metric.phase_progress", T::Ratio, 0.62f)})) == 0, "Blueprint: a published phase_progress no longer occupies effect_summary");
 	// Temporal: effect chips occupy the whole region only when a snapshot exists.
 	CHECK(slots("tf", statusFrame("temporal-fields", {}, true)) == 1, "Temporal: present-empty effects snapshot occupies (NONE ACTIVE)");
 	CHECK(slots("tf", statusFrame("temporal-fields", {}, false)) == 0, "Temporal: no snapshot -> chips hidden, no reservation");
-	// Loading dims but still renders: occupancy must hold.
-	auto loading = statusFrame("quadrant-crosshair", {idMetric("scene.quadrant.metric.channel_0_state", "scene.quadrant.state.online"), idMetric("scene.quadrant.metric.channel_1_state", "scene.quadrant.state.quiet"),
-		idMetric("scene.quadrant.metric.channel_2_state", "scene.quadrant.state.quiet"), idMetric("scene.quadrant.metric.channel_3_state", "scene.quadrant.state.standby")}, false, SceneHealth::Loading);
-	CHECK(slots("quad", loading) == 1, "Loading: dimmed values keep their slots");
+	// Loading: no scene status rows remain in effect_summary for any non-selector scene.
+	auto loading = statusFrame("quadrant-crosshair", {idMetric("scene.quadrant.metric.channel_0_effect", "edge_glow")}, false, SceneHealth::Loading);
+	CHECK(slots("quad", loading) == 0, "Loading: a loading scene reserves nothing in effect_summary");
 	// Untouched regions keep their allocation in every case.
 	for (const auto* f : {&blob2, &quad, &loading}) {
 		CHECK(slots("x", *f, "flexible.primary") == 5, "#15 still five vitals slots");

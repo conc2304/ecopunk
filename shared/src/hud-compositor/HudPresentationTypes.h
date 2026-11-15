@@ -70,7 +70,10 @@ struct HudSlotBinding {
 	// silently dropping a source, so a binding author's mistake is
 	// visible as a compile-time profile issue (see HudProfileCompiler),
 	// not a silently-missing widget input.
-	static constexpr size_t kMaxSources = 4;
+	// 8 (was 4): the SceneTelemetry widget (region #4) lets a profile-selected variant read up to eight
+	// signals (Quadrant: four channel effects + expansion state/progress/target + motion). Every other
+	// widget type still binds at most 4 roles, enforced by its HudWidgetContract.
+	static constexpr size_t kMaxSources = 8;
 
 	std::string bindingId;
 	std::string regionId;

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 #include <cstdio>
 #include <unordered_map>
 
@@ -278,9 +279,76 @@ void drawFragmentTrailEnergy(const ofRectangle& outer, const HudWidgetColors& co
 	}
 }
 
+// -- quadrant.channels ---------------------------------------------------------------------------
+// Field Survey (Quadrant): what each of the four quadrants is doing and whether one is expanding.
+// Roles: value/b/c/d = the active shader of quadrant 1..4 (Identifier; absent while a quadrant is
+// idle), e = expansion state (Identifier: idle / travel_out / hold / travel_back), f = expansion
+// progress (Ratio, travel-out and hold only), g = the expanding quadrant's active shader (the
+// scene's secondary state, used to find the expanding cell), h = motion energy (Ratio).
+// Row 1: four cells "n NAME" (the expanding cell in the primary colour, the rest in the caption
+// colour). Row 2: a track - expansion progress while expanding, otherwise motion energy.
+std::string prettyEffectName(std::string id) {
+	for (char& ch : id) ch = ch == '_' ? ' ' : static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+	return id;
+}
+
+void drawQuadrantChannels(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	const float pad = containerPad(outer);
+	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
+	static const char* const kCellRoles[4] = {"value", "b", "c", "d"};
+
+	const auto* stateRole = input.findRole("e");
+	const std::string expState = (stateRole && stateRole->shouldRender && !stateRole->useAmbientFallback) ? stateRole->value.textValue : std::string();
+	const bool expanding = expState == "travel_out" || expState == "hold";
+	const bool contracting = expState == "travel_back";
+	const auto* progress = liveRole(input, "f");
+	const auto* motion = liveRole(input, "h");
+	const auto* target = input.findRole("g");
+	const std::string targetName = (target && target->shouldRender && !target->useAmbientFallback) ? target->value.textValue : std::string();
+
+	const float topY = captionBaselineY(b, wu(b, 10.0f));
+	const float cellW = b.width / 4.0f;
+	for (int i = 0; i < 4; ++i) {
+		const auto* r = input.findRole(kCellRoles[i]);
+		const bool has = r && r->shouldRender && !r->useAmbientFallback && r->value.dataClass != HudDataClass::Ambient && !r->formattedText.empty();
+		const bool isTarget = has && expanding && !targetName.empty() && r->value.textValue == targetName;
+		std::string text = std::to_string(i + 1) + " " + (has ? prettyEffectName(r->value.textValue) : std::string("--"));
+		const float x = b.x + cellW * static_cast<float>(i);
+		ofSetColor(isTarget ? colors.primary : (has ? colors.caption : scaledAlpha(colors.caption, 0.6f)));
+		drawText(cache.truncateToWidth(text, cellW - 6.0f).text, x, topY);
+	}
+
+	const float baseline = bottomBaselineY(b, wu(b, 6.0f));
+	const bool showProgress = expanding && progress;
+	// While contracting there is no published progress (travel-back is internal to the scene), so show
+	// the label alone: a motion % beside "CONTRACTING" would read as contraction progress.
+	const auto* level = showProgress ? progress : (contracting ? nullptr : motion);
+	std::string label = expanding ? "EXPANDING" : contracting ? "CONTRACTING" : "MOTION";
+	char buf[16];
+	std::snprintf(buf, sizeof(buf), " %d%%", level ? static_cast<int>(std::lround(clamp01(level->value.numberValue) * 100.0f)) : 0);
+	const std::string widest = "CONTRACTING 100%";
+	const float reserve = hudTextWidth(widest, cache.truncateToWidth(widest, b.width).widthLocal);
+	ofSetColor(level ? colors.primary : colors.caption);
+	drawText(cache.truncateToWidth(label + (level ? std::string(buf) : (contracting ? std::string() : std::string(" --"))), reserve + 1.0f).text, b.x, baseline);
+
+	const float trackX = b.x + reserve + 8.0f;
+	const float trackH = kBitmapCapHeight - 1.0f;
+	const float trackY = baseline - kBitmapCapHeight + 0.5f;
+	const float trackW = std::max(0.0f, b.getRight() - trackX);
+	ofNoFill();
+	ofSetColor(scaledAlpha(colors.muted, 0.8f));
+	ofDrawRectangle(trackX, trackY, trackW, trackH);
+	if (level) {
+		ofFill();
+		ofSetColor(scaledAlpha(showProgress ? colors.accent : colors.primary, 0.75f));
+		ofDrawRectangle(trackX, trackY, trackW * clamp01(level->value.numberValue), trackH);
+	}
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
+		{"quadrant.channels", &drawQuadrantChannels},
 		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},
 		{"blob.field_coverage", &drawBlobFieldCoverage},

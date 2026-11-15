@@ -143,11 +143,15 @@ const std::unordered_map<HudWidgetType, HudWidgetContract>& contractTable() {
 			HudWidgetType::SceneTelemetry,
 			// Generic numbered roles; the profile-selected variant defines what each one means
 			// (see SceneTelemetryWidget.cpp). Only "value" is required so a one-signal variant
-			// validates; up to HudSlotBinding::kMaxSources (4) signals.
+			// validates; up to HudSlotBinding::kMaxSources (8) signals.
 			{ {"value", true, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
 			  {"b", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
 			  {"c", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
-			  {"d", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}} },
+			  {"d", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
+			  {"e", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
+			  {"f", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
+			  {"g", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
+			  {"h", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}} },
 			false
 		};
 

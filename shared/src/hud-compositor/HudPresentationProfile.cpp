@@ -324,15 +324,23 @@ ScenePresentationProfile buildFragmentProfile() {
 ScenePresentationProfile buildQuadrantProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "quadrant-crosshair";
-	auto b = makeBinding("quadrant.status.channels", "universal.effect_summary",
-		HudWidgetType::ChannelStrip, HudMissingPolicy::Hide,
-		HudFormatKind::Automatic, std::string("scene.quadrant.channels.label"));
-	b.variantId = "grid"; // 2x2 channel states, full #5 height
-	b.addSource({"channel0", "scene.quadrant.metric.channel_0_state", true});
-	b.addSource({"channel1", "scene.quadrant.metric.channel_1_state", false});
-	b.addSource({"channel2", "scene.quadrant.metric.channel_2_state", false});
-	b.addSource({"channel3", "scene.quadrant.metric.channel_3_state", false});
+	// Scene-primary telemetry (region #4): the active shader of each quadrant, the expansion
+	// (state + progress, with the expanding cell highlighted) and motion energy. Replaces the universal
+	// badge and the ChannelStrip grid in universal.effect_summary, whose "ONLINE" cells carried no
+	// information. Uses only the scene's existing semantic IDs. Placeholder: missing motion draws "--".
+	auto b = makeBinding("quadrant.primary.channels", "universal.activity",
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+	b.variantId = "quadrant.channels";
+	b.addSource({"value", "scene.quadrant.metric.channel_0_effect", false});
+	b.addSource({"b", "scene.quadrant.metric.channel_1_effect", false});
+	b.addSource({"c", "scene.quadrant.metric.channel_2_effect", false});
+	b.addSource({"d", "scene.quadrant.metric.channel_3_effect", false});
+	b.addSource({"e", "scene.quadrant.metric.expansion_state", false});
+	b.addSource({"f", "scene.quadrant.metric.expansion_progress", false});
+	b.addSource({"g", "scene.state.secondary", false});
+	b.addSource({"h", "scene.activity.motion", false});
 	p.bindings.push_back(b);
+	p.supersedes.push_back("universal.primary_state.badge");
 	return p;
 }
 
