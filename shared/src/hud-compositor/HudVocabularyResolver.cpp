@@ -63,6 +63,7 @@ std::unordered_map<std::string, std::string> buildCanonicalDefaults() {
 		{"scene.blob.fragments.label", "FRAGMENTS"},
 		{"scene.blob.coverage.label", "COVERAGE"},
 		{"scene.fragment.preset.label", "PRESET"},
+		{"scene.fragment.pool.label", "POOL"},
 		{"scene.temporal.metric.field_activity.label", "FIELD ACTIVITY"},
 		{"scene.temporal.depth.label", "TEMPORAL DEPTH"},
 		{"scene.fragment.card.label", "TRAIL STATUS"},

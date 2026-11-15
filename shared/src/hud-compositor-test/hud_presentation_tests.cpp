@@ -1423,6 +1423,21 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
+	// Fragment: energy variant in region #4, valid, three roles bound.
+	{
+		auto fr = compiler.compile("fragment-trail", registry);
+		HUD_CHECK(!fr.hasErrors());
+		HUD_CHECK(countIn(fr, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* fe = nullptr;
+		for (const auto& cb : fr.bindings) if (cb.binding.bindingId == "fragment.primary.energy") fe = &cb;
+		HUD_CHECK(fe && fe->valid);
+		if (fe) {
+			HUD_CHECK_EQ_STR(fe->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(fe->binding.variantId, "fragment.trail_energy");
+			HUD_CHECK(fe->binding.sourceCount == 3 && fe->binding.sources[0].sourceId == "scene.activity.density");
+		}
+	}
+
 	// A scene that does not supersede keeps the badge.
 	auto quad = compiler.compile("quadrant-crosshair", registry);
 	HUD_CHECK(countIn(quad, "universal.primary_state.badge") == 1);

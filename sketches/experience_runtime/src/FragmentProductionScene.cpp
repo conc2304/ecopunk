@@ -7,6 +7,17 @@
 
 namespace {
 
+// Human-readable mode name for the mode line (the stable id stays the machine form).
+const char* contentModeDisplayName(fragmenttrail::FTContentMode mode) {
+	switch (mode) {
+		case fragmenttrail::FTContentMode::TIME_SLICE: return "Time Slice";
+		case fragmenttrail::FTContentMode::EFFECT_VARIED: return "Effect Varied";
+		case fragmenttrail::FTContentMode::EFFECT_PARAM_VARIANT: return "Effect Param Variant";
+		case fragmenttrail::FTContentMode::BACKDROP_EFFECT: return "Backdrop Effect";
+	}
+	return "";
+}
+
 std::string contentModeSemanticId(fragmenttrail::FTContentMode mode) {
 	switch (mode) {
 		case fragmenttrail::FTContentMode::TIME_SLICE: return "time_slice";
@@ -188,7 +199,7 @@ SceneHudStatus FragmentProductionScene::hudStatus() const {
 		const fragmenttrail::FTModeController& modes = core_.modeController();
 		SceneModeStatus mode;
 		mode.modeId = contentModeSemanticId(modes.getCurrentMode());
-		mode.displayName = mode.modeId;
+		mode.displayName = contentModeDisplayName(modes.getCurrentMode());
 		mode.index = modes.currentModeIndex();
 		mode.count = fragmenttrail::FTModeController::kModeCount;
 		status.modeName = mode.displayName;
@@ -203,7 +214,10 @@ SceneSemanticData FragmentProductionScene::buildSemanticData() const {
 	in.crosshairPreset = core_.crosshair().getCurrentPreset();
 	in.presetElapsedSeconds = core_.presetElapsedSeconds();
 	in.fragmentCount = core_.pool().getFragmentCount();
-	in.maxFragments = params.getMaxFragments();
+	// The pool really holds maxFragments x kTrailCount fragments (two crosshair trails each fill up to
+	// maxFragments; FTFragmentPool.cpp trims at that product). Using the panel value alone made the
+	// ratio exceed 1 and saturate at 100% for most of a run.
+	in.maxFragments = params.getMaxFragments() * fragmenttrail::FTFragmentPool::kTrailCount;
 	in.crosshairEnergy01 = core_.crosshairEnergy01();
 	in.trailLifetimeSeconds = params.getSustainSeconds() + params.getDecaySeconds();
 	in.spawnsPerSecond = spawnsPerSecond_;

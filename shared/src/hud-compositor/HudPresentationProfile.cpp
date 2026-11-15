@@ -304,19 +304,20 @@ ScenePresentationProfile buildTemporalProfile() {
 ScenePresentationProfile buildFragmentProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "fragment-trail";
-	auto b = makeBinding("fragment.status.count", "universal.effect_summary",
-		HudWidgetType::NumericValue, HudMissingPolicy::Hide,
-		HudFormatKind::Automatic, std::string("scene.fragment.card.label"));
-	b.variantId = "inline.col";
-	b.addSource({"value", "scene.fragment.metric.fragment_count", true});
+	// Scene-primary telemetry (region #4): trail pool fill (bar), live fragment count and measured
+	// spawn rate. Replaces the universal badge and the two rows in universal.effect_summary (count +
+	// movement preset; the preset is pinned to one value in production, so it was a constant).
+	// Placeholder: missing fill draws "--", never a retained value. (Crosshair energy is pegged near
+	// 100% in production, so it is not the bar.)
+	auto b = makeBinding("fragment.primary.energy", "universal.activity",
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+		std::string("scene.fragment.pool.label"));
+	b.variantId = "fragment.trail_energy";
+	b.addSource({"value", "scene.activity.density", true});
+	b.addSource({"b", "scene.fragment.metric.fragment_count", false});
+	b.addSource({"c", "scene.fragment.metric.spawn_cadence", false});
 	p.bindings.push_back(b);
-	// Second line: the movement preset (identifier -> vocabulary, e.g. HUNT).
-	auto preset = makeBinding("fragment.status.preset", "universal.effect_summary",
-		HudWidgetType::NumericValue, HudMissingPolicy::Hide,
-		HudFormatKind::Automatic, std::string("scene.fragment.preset.label"));
-	preset.variantId = "inline.col";
-	preset.addSource({"value", "scene.fragment.metric.movement_preset", true});
-	p.bindings.push_back(preset);
+	p.supersedes.push_back("universal.primary_state.badge");
 	return p;
 }
 

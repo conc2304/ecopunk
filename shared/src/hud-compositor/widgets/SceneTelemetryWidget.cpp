@@ -219,9 +219,69 @@ void drawBlueprintPhaseField(const ofRectangle& outer, const HudWidgetColors& co
 	}
 }
 
+// -- fragment.trail_energy -----------------------------------------------------------------------
+// Drift Trace (Fragment): how full the trail is and how fast it is being fed. Roles:
+// value = pool fill (Ratio 0..1: live fragments / the pool's cap), b = live fragment count (Count),
+// c = measured spawn rate (Scalar, spawns/second).
+// Row 1: "n FRAGMENTS" (left) and "SPAWN x.x/s" (right). Row 2: "POOL nn%" + fill track.
+// Neither the movement preset (pinned to one value in production) nor the crosshair energy (pegged
+// near 100% while hunting) is shown: both would read as constants.
+void drawFragmentTrailEnergy(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	const float pad = containerPad(outer);
+	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
+	const auto* energy = liveRole(input, "value"); // pool fill
+	const auto* frags = liveRole(input, "b");
+	const auto* spawn = liveRole(input, "c");
+
+	const float topY = captionBaselineY(b, wu(b, 10.0f));
+	float rightW = 0.0f;
+	if (spawn) {
+		char buf[24];
+		std::snprintf(buf, sizeof(buf), "SPAWN %.1f/s", std::max(0.0f, spawn->value.numberValue));
+		const auto& t = cache.truncateToWidth(buf, b.width * 0.5f);
+		rightW = hudTextWidth(t.text, t.widthLocal);
+		ofSetColor(colors.caption);
+		drawText(t.text, b.getRight() - rightW, topY);
+	}
+	if (frags) {
+		const int n = static_cast<int>(std::lround(frags->value.numberValue));
+		char buf[24];
+		std::snprintf(buf, sizeof(buf), "%d %s", n, n == 1 ? "FRAGMENT" : "FRAGMENTS");
+		const auto& t = cache.truncateToWidth(buf, std::max(0.0f, b.width - rightW - 10.0f));
+		ofSetColor(colors.primary);
+		drawText(t.text, b.x, topY);
+	}
+
+	const float baseline = bottomBaselineY(b, wu(b, 6.0f));
+	std::string pct = "--";
+	if (energy) {
+		char buf[16];
+		std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(clamp01(energy->value.numberValue) * 100.0f)));
+		pct = buf;
+	}
+	const std::string cap = input.captionText.empty() ? std::string("POOL") : input.captionText;
+	const float reserve = hudTextWidth(cap + " 100%", cache.truncateToWidth(cap + " 100%", b.width).widthLocal);
+	ofSetColor(energy ? colors.primary : colors.caption);
+	drawText(cache.truncateToWidth(cap + " " + pct, reserve + 1.0f).text, b.x, baseline);
+
+	const float trackX = b.x + reserve + 8.0f;
+	const float trackH = kBitmapCapHeight - 1.0f;
+	const float trackY = baseline - kBitmapCapHeight + 0.5f;
+	const float trackW = std::max(0.0f, b.getRight() - trackX);
+	ofNoFill();
+	ofSetColor(scaledAlpha(colors.muted, 0.8f));
+	ofDrawRectangle(trackX, trackY, trackW, trackH);
+	if (energy) {
+		ofFill();
+		ofSetColor(scaledAlpha(colors.primary, 0.75f));
+		ofDrawRectangle(trackX, trackY, trackW * clamp01(energy->value.numberValue), trackH);
+	}
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
+		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},
 		{"blob.field_coverage", &drawBlobFieldCoverage},
 	};
