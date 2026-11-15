@@ -271,7 +271,9 @@ void testProfileAndRegions() {
 		CHECK(vitals == 5 && inPrimary == 5 && flexiblePrimary == 5, std::string("all five vitals in flexible.primary for ") + scene);
 		CHECK(orbitUpper == 1 && orbitLower == 1, std::string("one Orbit binding per trace region in ") + scene);
 		const bool twoLine = std::string(scene) == "blob-region-prototype" || std::string(scene) == "fragment-trail";
-		CHECK(statusInSummary == (twoLine ? 3 : 2), std::string("effect_summary hosts chips + scene status binding(s) in ") + scene);
+		// Temporal's scene telemetry moved to region #4 (SceneTelemetry), so #5 keeps only the chips.
+		const bool primaryTelemetry = std::string(scene) == "temporal-fields";
+		CHECK(statusInSummary == (twoLine ? 3 : primaryTelemetry ? 1 : 2), std::string("effect_summary hosts chips + scene status binding(s) in ") + scene);
 	}
 	// Canonical geometry and numbering untouched (1280x720).
 	const auto* r7 = catalog.find("universal.activity_trace");

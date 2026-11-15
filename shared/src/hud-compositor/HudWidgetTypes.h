@@ -48,6 +48,7 @@ enum class HudWidgetType : uint8_t {
 	ChannelStrip,
 	AmbientField,
 	Timeline,           // binding contract fully defined; rendering deferred (see TimelineWidget.h)
+	SceneTelemetry,     // scene-primary telemetry (universal.activity); profile-selected variants, see SceneTelemetryWidget.h
 	BindingPlaceholder  // tooling-only — Validation Studio, never production
 };
 

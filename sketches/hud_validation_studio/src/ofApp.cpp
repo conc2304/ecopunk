@@ -21,6 +21,7 @@ const char* widgetTypeName(HudWidgetType t) {
 		case HudWidgetType::ChannelStrip: return "ChannelStrip";
 		case HudWidgetType::AmbientField: return "AmbientField";
 		case HudWidgetType::Timeline: return "Timeline";
+		case HudWidgetType::SceneTelemetry: return "SceneTelemetry";
 		case HudWidgetType::BindingPlaceholder: return "BindingPlaceholder";
 	}
 	return "?";

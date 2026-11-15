@@ -1,6 +1,8 @@
 #include "TemporalProductionScene.h"
 #include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 #include "TemporalSemanticMapping.h"
+
+#include <algorithm>
 #include "TFSettings.h"
 #include <cstdlib>
 #include <string>
@@ -265,6 +267,19 @@ SceneSemanticData TemporalProductionScene::buildSemanticData() const {
 	in.historyFrameCount = core_.historyFrameCount();
 	in.historyCapacityFrames = core_.historyCapacityFrames();
 	in.playheadCount = core_.numPlayheads();
+	if (in.historyFrameCount > 0 && in.playheadCount > 0) {
+		float lo = 1.0f, hi = 0.0f, sum = 0.0f;
+		for (int i = 0; i < in.playheadCount; ++i) {
+			const float o = core_.playheadOffset(i);
+			lo = std::min(lo, o);
+			hi = std::max(hi, o);
+			sum += o;
+		}
+		in.hasPlayheadOffsets = true;
+		in.playheadNear = lo;
+		in.playheadFar = hi;
+		in.playheadMean = sum / static_cast<float>(in.playheadCount);
+	}
 	in.activeSeconds = activeSeconds_;
 	in.generation = generation_;
 	return temporalsemantics::compute(in);

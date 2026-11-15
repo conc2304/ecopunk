@@ -46,7 +46,11 @@ HudRegionCatalog::HudRegionCatalog() {
 		{0.66f, 0.16f, 0.32f, 0.06f}, {W::Label, W::StatusBadge}, 1, false));
 
 	regions_.push_back(makeRegion("universal.activity", HudRegionRole::Universal,
-		{0.66f, 0.23f, 0.32f, 0.06f}, {W::NumericValue, W::ProgressBar, W::StatusBadge}, 1, false));
+		{0.66f, 0.23f, 0.32f, 0.06f}, {W::NumericValue, W::ProgressBar, W::StatusBadge, W::SceneTelemetry}, 1, false));
+	// Region #4 (scene_primary_state): SceneTelemetry added to the accepted widgets (Blueprint v3
+	// reference: this region is the scene-primary state/telemetry slot). Geometry, ID and
+	// maxBindings are unchanged. A scene profile that binds a SceneTelemetry variant here
+	// supersedes the universal primary-state badge (ScenePresentationProfile::supersedes).
 
 	// maxBindings=2 (Architecture-Closure Session, DEC-015): the chips
 	// binding (effects.active, dominance-derived) plus a StatusBadge

@@ -151,6 +151,11 @@ public:
 	int historyFrameCount() const { return buffer_ != nullptr ? buffer_->getHistoryFrameCount() : 0; }
 	int historyCapacityFrames() const { return buffer_ != nullptr ? buffer_->getHistoryCapacityFrames() : 0; }
 	int numPlayheads() const { return buffer_ != nullptr ? buffer_->getNumPlayheads() : 0; }
+	// Normalized offset (0 = live frame, 1 = as far back as the history allows) a playhead is
+	// currently sampling from; 0 when there is no buffer or the index is out of range.
+	float playheadOffset(int i) const {
+		return (buffer_ != nullptr && i >= 0 && i < buffer_->getNumPlayheads()) ? buffer_->getPlayheadOffset(i) : 0.0f;
+	}
 
 	// The real, currently-owned effect owner's canonical activity — see
 	// TFBackgroundLayer::effectActivityStatus() -> TFEffectPicker::

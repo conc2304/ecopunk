@@ -134,7 +134,12 @@ void HudProfileCompiler::validateAndAppend(const std::string& sceneId, const Hud
 
 HudCompiledProfile HudProfileCompiler::compile(const std::string& sceneId, const HudPresentationProfileRegistry& registry) const {
 	std::vector<HudSlotBinding> bindings;
-	for (const auto& b : registry.universalProfile().bindings) bindings.push_back(b);
+	const auto* flexibleProfile = registry.flexibleProfileForScene(sceneId);
+	for (const auto& b : registry.universalProfile().bindings) {
+		// A scene profile may supersede specific universal bindings (data-only list).
+		if (flexibleProfile && std::find(flexibleProfile->supersedes.begin(), flexibleProfile->supersedes.end(), b.bindingId) != flexibleProfile->supersedes.end()) continue;
+		bindings.push_back(b);
+	}
 	for (const auto& b : registry.overlayHealthProfile().bindings) bindings.push_back(b);
 	for (const auto& b : registry.overlayTransitionProfile().bindings) bindings.push_back(b);
 

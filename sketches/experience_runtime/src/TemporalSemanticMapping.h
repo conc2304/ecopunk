@@ -59,6 +59,14 @@ struct Inputs {
 	// configured/active playhead count, never a hard-coded "6".
 	int playheadCount = 0;
 
+	// Playhead sampling depth, normalized 0 (live) .. 1 (oldest buffered), from
+	// TimeOffsetVideoBuffer::getPlayheadOffset(i) over all playheads. hasPlayheadOffsets is false
+	// when there is no history yet (no frames buffered) - the metrics are then ABSENT, not zero.
+	bool hasPlayheadOffsets = false;
+	float playheadNear = 0.0f;
+	float playheadFar = 0.0f;
+	float playheadMean = 0.0f;
+
 	float activeSeconds = 0.0f; // TemporalProductionScene's own real elapsed-active timer
 	uint64_t generation = 0;    // TemporalProductionScene's own real activation counter
 };

@@ -286,12 +286,19 @@ ScenePresentationProfile buildContourProfile() {
 ScenePresentationProfile buildTemporalProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "temporal-fields";
-	auto b = makeBinding("temporal.status.field", "universal.effect_summary",
-		HudWidgetType::NumericValue, HudMissingPolicy::Hide, HudFormatKind::Automatic,
-		std::string("scene.temporal.metric.field_activity.label"));
-	b.variantId = "inline";
-	b.addSource({"value", "scene.temporal.metric.field_activity", true});
+	// Scene-primary telemetry (region #4): where the playheads sample the buffered history.
+	// Replaces the universal primary-state badge (a bare "RUNNING" is not a useful state) and
+	// retires the never-published field_activity binding. Placeholder: before the history has
+	// frames the widget draws an empty track and "--", never a retained value.
+	auto b = makeBinding("temporal.primary.depth", "universal.activity",
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+		std::string("scene.temporal.depth.label"));
+	b.variantId = "temporal.depth_span";
+	b.addSource({"value", "scene.temporal.metric.playhead_near", true});
+	b.addSource({"b", "scene.temporal.metric.playhead_far", false});
+	b.addSource({"c", "scene.temporal.metric.playhead_mean", false});
 	p.bindings.push_back(b);
+	p.supersedes.push_back("universal.primary_state.badge");
 	return p;
 }
 

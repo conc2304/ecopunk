@@ -11,6 +11,7 @@
 // Build/run: make -C test -f Makefile.tests test
 
 #include <iostream>
+#include <limits>
 #include <string>
 
 #include "../src/TemporalSemanticMapping.h"
@@ -172,7 +173,57 @@ void test_no_fabricated_metrics() {
 	SEM_CHECK(!data.activity.transition.has_value());
 }
 
+// -- scene.temporal.metric.playhead_near/far/mean -----------------------------
+
+void test_playhead_spread_absent_without_history() {
+	Inputs in;
+	in.hasPlayheadOffsets = false; // no frames buffered yet
+	SceneSemanticData data = compute(in);
+	SEM_CHECK(findMetric(data, "scene.temporal.metric.playhead_near") == nullptr);
+	SEM_CHECK(findMetric(data, "scene.temporal.metric.playhead_far") == nullptr);
+	SEM_CHECK(findMetric(data, "scene.temporal.metric.playhead_mean") == nullptr);
+}
+
+void test_playhead_spread_published_derived_ratio() {
+	Inputs in;
+	in.hasPlayheadOffsets = true;
+	in.playheadNear = 0.10f;
+	in.playheadFar = 0.80f;
+	in.playheadMean = 0.40f;
+	SceneSemanticData data = compute(in);
+	const SceneMetric* n = findMetric(data, "scene.temporal.metric.playhead_near");
+	const SceneMetric* f = findMetric(data, "scene.temporal.metric.playhead_far");
+	const SceneMetric* m = findMetric(data, "scene.temporal.metric.playhead_mean");
+	SEM_CHECK(n && f && m);
+	SEM_CHECK(n->valueType == HudMetricValueType::Ratio && n->dataClass == HudDataClass::Derived);
+	SEM_CHECK(n->value.has_value() && *n->value == 0.10f);
+	SEM_CHECK(f->value.has_value() && *f->value == 0.80f);
+	SEM_CHECK(m->value.has_value() && *m->value == 0.40f);
+}
+
+void test_playhead_spread_clamped_and_nonfinite_dropped() {
+	Inputs in;
+	in.hasPlayheadOffsets = true;
+	in.playheadNear = -0.5f;
+	in.playheadFar = 1.7f;
+	in.playheadMean = 0.5f;
+	SceneSemanticData data = compute(in);
+	SEM_CHECK(*findMetric(data, "scene.temporal.metric.playhead_near")->value == 0.0f);
+	SEM_CHECK(*findMetric(data, "scene.temporal.metric.playhead_far")->value == 1.0f);
+
+	Inputs bad;
+	bad.hasPlayheadOffsets = true;
+	bad.playheadNear = 0.0f;
+	bad.playheadFar = std::numeric_limits<float>::quiet_NaN();
+	bad.playheadMean = 0.5f;
+	SceneSemanticData d2 = compute(bad);
+	SEM_CHECK(findMetric(d2, "scene.temporal.metric.playhead_near") == nullptr); // dropped, not clamped to a plausible value
+}
+
 int main() {
+	test_playhead_spread_absent_without_history();
+	test_playhead_spread_published_derived_ratio();
+	test_playhead_spread_clamped_and_nonfinite_dropped();
 	test_running_state();
 	test_transitioning_state();
 	test_timing_fields_forwarded_literally();

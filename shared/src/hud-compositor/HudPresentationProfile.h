@@ -48,6 +48,11 @@ struct ScenePresentationProfile {
 	std::string profileId; // a sceneId for flexible profiles; "universal"/"overlay.health"/"overlay.transition" otherwise
 	std::vector<HudSlotBinding> bindings;
 	std::vector<HudInteractiveRegionDecl> interactiveRegions; // empty for every scene except those that opt in
+	// Data-only: binding IDs of UNIVERSAL bindings this scene profile replaces (e.g.
+	// "universal.primary_state.badge" when the scene binds a SceneTelemetry variant in the same
+	// region). HudProfileCompiler drops the named universal bindings for this scene only; the
+	// universal profile itself is unchanged and no scene ID is consulted.
+	std::vector<std::string> supersedes;
 };
 
 class HudPresentationProfileRegistry {

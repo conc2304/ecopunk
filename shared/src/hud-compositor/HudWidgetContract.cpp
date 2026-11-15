@@ -139,6 +139,18 @@ const std::unordered_map<HudWidgetType, HudWidgetContract>& contractTable() {
 			false
 		};
 
+		m[HudWidgetType::SceneTelemetry] = {
+			HudWidgetType::SceneTelemetry,
+			// Generic numbered roles; the profile-selected variant defines what each one means
+			// (see SceneTelemetryWidget.cpp). Only "value" is required so a one-signal variant
+			// validates; up to HudSlotBinding::kMaxSources (4) signals.
+			{ {"value", true, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
+			  {"b", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
+			  {"c", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}},
+			  {"d", false, {T::Scalar, T::Count, T::Ratio, T::DurationSeconds, T::Text, T::Identifier}} },
+			false
+		};
+
 		m[HudWidgetType::BindingPlaceholder] = {
 			HudWidgetType::BindingPlaceholder,
 			{}, // tooling-only; no required sources, accepts anything or nothing

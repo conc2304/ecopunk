@@ -22,6 +22,7 @@
 // fixed values — never wall-clock sleeps — so results are fully
 // deterministic.
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <sstream>
@@ -855,7 +856,11 @@ void test_no_scene_id_leaks_into_compiled_bindings() {
 	// them during compilation (only resolvedLabelText, a vocabulary
 	// OUTPUT, is allowed to differ per scene, and only via the compiler's
 	// single sceneId parameter, never inside the binding shape itself).
+	// A scene profile may declare (data-only) that it supersedes a universal binding; that binding
+	// is then intentionally absent for that scene (checked in test_scene_primary_telemetry_supersedes_badge).
+	const auto* temporalProfile = registry.flexibleProfileForScene("temporal-fields");
 	for (const auto& universalBinding : registry.universalProfile().bindings) {
+		if (temporalProfile && std::find(temporalProfile->supersedes.begin(), temporalProfile->supersedes.end(), universalBinding.bindingId) != temporalProfile->supersedes.end()) continue;
 		auto findIn = [&](const HudCompiledProfile& profile) -> const HudCompiledBinding* {
 			for (const auto& cb : profile.bindings) {
 				if (cb.binding.bindingId == universalBinding.bindingId) return &cb;
@@ -1350,6 +1355,55 @@ void test_navigation_bindings_compile() {
 	}
 }
 
+// Scene-primary telemetry (region #4): a scene that binds a SceneTelemetry variant in
+// universal.activity supersedes the universal primary-state badge for that scene only; every other
+// scene keeps the badge; the compiled profile has no errors and no occupancy conflict.
+void test_scene_primary_telemetry_supersedes_badge() {
+	HudRegionCatalog regions;
+	HudVocabularyResolver vocab;
+	HudPresentationProfileRegistry registry;
+	HudProfileCompiler compiler(regions, vocab);
+
+	auto countIn = [&](const HudCompiledProfile& p, const char* id) {
+		int n = 0;
+		for (const auto& cb : p.bindings) if (cb.binding.bindingId == id) ++n;
+		return n;
+	};
+
+	auto temporal = compiler.compile("temporal-fields", registry);
+	HUD_CHECK(!temporal.hasErrors());
+	HUD_CHECK(countIn(temporal, "universal.primary_state.badge") == 0);
+	HUD_CHECK(countIn(temporal, "temporal.primary.depth") == 1);
+	const HudCompiledBinding* depth = nullptr;
+	for (const auto& cb : temporal.bindings) if (cb.binding.bindingId == "temporal.primary.depth") depth = &cb;
+	HUD_CHECK(depth && depth->valid);
+	if (depth) {
+		HUD_CHECK_EQ_STR(depth->binding.regionId, "universal.activity");
+		HUD_CHECK(depth->binding.widgetType == HudWidgetType::SceneTelemetry);
+		HUD_CHECK_EQ_STR(depth->binding.variantId, "temporal.depth_span");
+		HUD_CHECK_EQ_STR(depth->resolvedLabelText, "TEMPORAL DEPTH");
+	}
+
+	// The protected activity meter (universal.timing) is untouched for every scene.
+	for (const char* sceneId : {"temporal-fields", "blob-region-prototype"}) {
+		auto c = compiler.compile(sceneId, registry);
+		int bars = 0;
+		for (const auto& cb : c.bindings) {
+			if (cb.binding.bindingId == "universal.activity.bar") {
+				++bars;
+				HUD_CHECK_EQ_STR(cb.binding.regionId, "universal.timing");
+				HUD_CHECK(cb.binding.sourceCount == 1 && cb.binding.sources[0].sourceId == "scene.visual.activity");
+				HUD_CHECK(cb.valid);
+			}
+		}
+		HUD_CHECK(bars == 1);
+	}
+
+	// A scene that does not supersede keeps the badge.
+	auto blob = compiler.compile("blob-region-prototype", registry);
+	HUD_CHECK(countIn(blob, "universal.primary_state.badge") == 1);
+}
+
 int main() {
 	test_navigation_bindings_compile();
 	test_clock_midnight_and_date_rollover();
@@ -1380,6 +1434,7 @@ int main() {
 	test_history_reset_on_scene_epoch();
 	test_deterministic_fake_output();
 	test_no_scene_id_leaks_into_compiled_bindings();
+	test_scene_primary_telemetry_supersedes_badge();
 	test_region_bounds_within_canvas_and_no_same_role_overlap();
 	test_flexible_secondary_regions_exact_bounds_and_no_overlap();
 	test_content_relocation_bindings();
