@@ -12,6 +12,7 @@
 #include "RawVideoScene.h"
 #include "ShredReconstructionScene.h"
 #include "MosaicAssemblyScene.h"
+#include "OpticalLensScene.h"
 #include "SharedEffectsGalleryScene.h"
 #include "HudCompositorBridge.h"
 #include "HudFrameData.h"
@@ -182,6 +183,8 @@ public:
 	// only chooses it as the STARTUP scene, exactly like the other scenes' opt-in startup selectors; it gates nothing.
 	void installMosaicAssemblyProductionScene() { installProductionScenes(MosaicAssemblyScene::kSceneId, ProductionRoster::Production); }
 	MosaicAssemblyScene& mosaicSceneForTesting() { return mosaicAssemblyScene_; }
+	// Optical Lens: registered unconditionally in the Production roster (after Mosaic, above the Gallery/Raw tail). No enabling flag.
+	OpticalLensScene& opticalLensSceneForTesting() { return opticalLensScene_; }
 
 	BlueprintProductionScene& blueprintSceneForTesting() { return blueprintScene_; }
 	// Read-only: the one canonical VideoPlaybackService (resume-window verification).
@@ -544,6 +547,7 @@ private:
 	RawVideoScene rawVideoScene_;
 	ShredReconstructionScene shredReconstructionScene_;
 	MosaicAssemblyScene mosaicAssemblyScene_;
+	OpticalLensScene opticalLensScene_;
 	SharedEffectsGalleryScene sharedEffectsGalleryScene_;
 
 	bool productionScenesInstalled_ = false;

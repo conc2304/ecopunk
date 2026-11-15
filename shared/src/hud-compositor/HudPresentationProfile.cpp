@@ -454,6 +454,26 @@ ScenePresentationProfile buildMosaicProfile() {
 	return p;
 }
 
+// Optical Lens: two selector rows = the ACTIVE mode's two dials, same interactive selector group and data-driven
+// metric binding as Mosaic Assembly / Shred Reconstruction. No new geometry or scene-specific shared-HUD branch.
+ScenePresentationProfile buildOpticalLensProfile() {
+	ScenePresentationProfile p;
+	p.profileId = "optical-lens";
+	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
+		auto b = makeBinding(bindingId, "universal.effect_summary",
+			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);
+		b.variantId = "selector";
+		b.addSource({"text", value, true});
+		b.addSource({"suffix", pos, false});
+		b.addSource({"caption", label, false});
+		p.bindings.push_back(b);
+	};
+	row("optical.control.0", "scene.optical.metric.c0_label", "scene.optical.metric.c0_value", "scene.optical.metric.c0_pos");
+	row("optical.control.1", "scene.optical.metric.c1_label", "scene.optical.metric.c1_value", "scene.optical.metric.c1_pos");
+	p.interactiveRegions.push_back({"universal.effect_summary", HudInteractionKind::SelectorGroup, 2});
+	return p;
+}
+
 ScenePresentationProfile buildBlueprintProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "blueprint_emergence";
@@ -486,6 +506,7 @@ HudPresentationProfileRegistry::HudPresentationProfileRegistry() {
 	flexibleProfiles_.push_back(buildRawVideoProfile());
 	flexibleProfiles_.push_back(buildShredProfile());
 	flexibleProfiles_.push_back(buildMosaicProfile());
+	flexibleProfiles_.push_back(buildOpticalLensProfile());
 }
 
 const ScenePresentationProfile* HudPresentationProfileRegistry::flexibleProfileForScene(const std::string& sceneId) const {

@@ -1,0 +1,145 @@
+#include "OpticalLensScene.h"
+
+#include "ofMain.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace {
+int detentOf(float n) { return std::clamp(int(std::lround(n * float(OpticalLensScene::kDetents - 1))), 0, OpticalLensScene::kDetents - 1); }
+
+SceneMetric identifierMetric(const std::string& id, const std::string& value) {
+	SceneMetric m; m.metricId = id; m.valueType = HudMetricValueType::Identifier; m.dataClass = HudDataClass::Literal; m.valueId = value; return m;
+}
+SceneMetric scalarMetric(const std::string& id, float v) {
+	SceneMetric m; m.metricId = id; m.valueType = HudMetricValueType::Scalar; m.dataClass = HudDataClass::Literal; m.value = v; m.normalizedValue = std::clamp(v, 0.f, 1.f); return m;
+}
+std::string dialText(int comp, int d, float dialValue) {
+	const float phys = LensDirector::dialPhysical(comp, d, dialValue);
+	const char* u = LensDirector::dialUnit(comp, d);
+	char b[48];
+	if (phys == std::floor(phys)) std::snprintf(b, sizeof(b), "%.0f", phys); else std::snprintf(b, sizeof(b), "%.2f", phys);
+	std::string s = b;
+	if (*u) { s += " "; s += u; }
+	return s;
+}
+const char* modeKey(int c) {
+	static const char* k[LensDirector::kCompositions] = { "portrait_capsule", "specimen_lens", "drift_field", "rising_bubbles", "metaballs", "pill_rows", "bounce" };
+	return k[LensDirector::wrap(c)];
+}
+const char* modeTitle(int c) {
+	static const char* k[LensDirector::kCompositions] = { "PORTRAIT CAPSULE", "SPECIMEN LENS", "DRIFT FIELD", "RISING BUBBLES", "METABALLS", "PILL ROWS", "BOUNCE" };
+	return k[LensDirector::wrap(c)];
+}
+} // namespace
+
+OpticalLensScene::OpticalLensScene(VideoPlaybackService& video) : video_(video) {}
+
+void OpticalLensScene::setup(const SceneServices& services) {
+	(void)services;
+	shaderOk_ = renderer_.setup();
+	director_.setAspect(float(kNativeWidth) / float(kNativeHeight));
+	director_.init(seed_, 0);
+	director_.setAutoCycle(false); // mode cycling is the runtime's (NextMode), never the scene's
+	didSetup_ = true; didShutdown_ = false;
+}
+
+void OpticalLensScene::activate() {
+	if (!didSetup_ || didShutdown_) return;
+	active_ = true; time_ = 0.f; ++generation_;
+	director_.setComposition(director_.composition(), true); // fresh deterministic layout on every (re)activation; dials persist
+	director_.update(0.f);
+}
+void OpticalLensScene::deactivate() { active_ = false; }
+
+void OpticalLensScene::update(float dt) {
+	if (!active_) return;
+	dt = std::clamp(dt, 0.f, 0.1f);
+	time_ += dt;
+	director_.update(dt);
+	const float kTwoPi = 6.2831853f, rates[4] = {0.35f, 0.27f, 0.05f, 0.11f};
+	for (int i = 0; i < 4; i++) phases_[i] = std::fmod(phases_[i] + rates[i] * dt, kTwoPi);
+}
+
+void OpticalLensScene::drawToCurrentTarget() {
+	if (!didSetup_ || didShutdown_) return;
+	const ofTexture* tex = video_.currentTexture();
+	haveFrame_ = tex && tex->isAllocated() && tex->getWidth() > 0 && tex->getHeight() > 0;
+	ofDisableAlphaBlending();
+	if (!haveFrame_ || !shaderOk_) { ofSetColor(0); ofDrawRectangle(0, 0, kNativeWidth, kNativeHeight); ofSetColor(255); return; }
+	ofSetColor(255);
+	params_.merge = director_.merge(); params_.mergeBlend = director_.mergeBlend(); params_.mergeDepth = director_.mergeDepth();
+	renderer_.draw(*tex, director_.lenses(), director_.count(), params_, float(kNativeWidth), float(kNativeHeight), phases_);
+}
+
+SceneHudStatus OpticalLensScene::hudStatus() const {
+	SceneHudStatus status; status.schemaVersion = 1; status.sceneId = kSceneId; status.displayName = displayName();
+	if (didShutdown_) { status.health = SceneHealth::Failed; status.message = std::string("shut down"); }
+	else if (!didSetup_ || !active_) status.health = SceneHealth::Loading;
+	else if (!shaderOk_) { status.health = SceneHealth::Degraded; status.message = std::string("Lens shader unavailable"); }
+	else if (!haveFrame_) { status.health = SceneHealth::Degraded; status.message = std::string("No video frame"); }
+	else status.health = SceneHealth::Ready;
+	{ VideoPlaybackStatus vs = video_.status(); if (vs.fallbackDisplayTitle) status.mediaName = vs.fallbackDisplayTitle; else if (vs.titleId) status.mediaName = vs.titleId; }
+	const int comp = director_.composition();
+	if (didSetup_ && !didShutdown_) {
+		SceneModeStatus mode; mode.modeId = modeKey(comp); mode.displayName = modeTitle(comp); mode.index = comp; mode.count = LensDirector::kCompositions;
+		status.mode = mode; status.modeName = mode.displayName;
+	}
+	if (didSetup_ && active_ && !didShutdown_) {
+		SceneSemanticData data; data.state.primaryStateId = "scene.optical.state.online"; data.timing.activeSeconds = time_; data.timing.generation = generation_;
+		for (int d = 0; d < 2; ++d) {
+			const std::string k = "scene.optical.metric.c" + std::to_string(d) + "_";
+			const float v = director_.dial(comp, d);
+			data.metrics.push_back(identifierMetric(k + "label", LensDirector::dialLabel(comp, d)));
+			data.metrics.push_back(identifierMetric(k + "value", dialText(comp, d, v)));
+			data.metrics.push_back(identifierMetric(k + "pos", std::to_string(detentOf(v) + 1) + "/" + std::to_string(kDetents)));
+		}
+		const int lenses = director_.activeCount();
+		data.metrics.push_back(identifierMetric("scene.optical.metric.mode", modeKey(comp)));
+		data.metrics.push_back(scalarMetric("scene.optical.metric.lenses", float(lenses)));
+		status.activeItemCount = lenses;
+		status.semantic = data;
+	}
+	status.paused = false;
+	return status;
+}
+
+SceneCapabilities OpticalLensScene::capabilities() const {
+	SceneCapabilities caps;
+	auto cmd = [&caps](SceneCommand c, const char* label, const char* shortLabel) { SceneCommandDescriptor d; d.command = c; d.label = label; d.shortLabel = shortLabel; caps.commands.push_back(d); };
+	cmd(SceneCommand::NextMedia, "Next", "NEXT"); cmd(SceneCommand::PreviousMedia, "Previous", "PREV");
+	cmd(SceneCommand::Regenerate, "Reseed", "RESEED"); cmd(SceneCommand::NextMode, "Next mode", "NEXT MODE");
+	for (int d = 0; d < 2; ++d) { SceneOptionAxis a; a.id = "dial" + std::to_string(d); a.label = LensDirector::dialLabel(director_.composition(), d); a.count = kDetents; caps.optionAxes.push_back(a); }
+	return caps; // exactly the active mode's two dials; Reset honoured, not advertised
+}
+
+bool OpticalLensScene::executeCommand(SceneCommand command) {
+	if (!didSetup_ || didShutdown_) return false;
+	switch (command) {
+		case SceneCommand::NextMedia: return video_.next();
+		case SceneCommand::PreviousMedia: return video_.previous();
+		case SceneCommand::Regenerate: ++generation_; seed_ = seed_ * 1664525u + 1013904223u + uint32_t(generation_); director_.reseed(seed_); return true;
+		case SceneCommand::NextMode: director_.next(); return true;
+		case SceneCommand::Reset: reset(); return true;
+		default: return false;
+	}
+}
+
+bool OpticalLensScene::stepOption(int axisIndex, int delta) {
+	if (!didSetup_ || didShutdown_ || axisIndex < 0 || axisIndex > 1) return false;
+	const int comp = director_.composition();
+	const int i = std::clamp(detentOf(director_.dial(comp, axisIndex)) + (delta > 0 ? 1 : -1), 0, kDetents - 1);
+	director_.setDial(comp, axisIndex, float(i) / float(kDetents - 1));
+	return true;
+}
+
+void OpticalLensScene::reset() {
+	seed_ = kDefaultSeed;
+	director_.setSeed(seed_);
+	director_.resetDials();
+	director_.setComposition(director_.composition(), true);
+	time_ = 0.f;
+}
+
+void OpticalLensScene::shutdown() { active_ = false; didShutdown_ = true; renderer_.exit(); }

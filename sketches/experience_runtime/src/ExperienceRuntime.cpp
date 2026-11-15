@@ -29,6 +29,7 @@ ExperienceRuntime::ExperienceRuntime()
 	, rawVideoScene_(runtimeServices_.video())
 	, shredReconstructionScene_(runtimeServices_.video())
 	, mosaicAssemblyScene_(runtimeServices_.video())
+	, opticalLensScene_(runtimeServices_.video())
 	, sharedEffectsGalleryScene_(runtimeServices_.video()) {
 	regionOptionSink_ = [this](int row, int delta) { return sceneManager_.dispatchSceneOption(row, delta); };
 	// See ExperienceRuntime.h's constructor comment and blobScene_'s own
@@ -41,7 +42,7 @@ ExperienceRuntime::ExperienceRuntime()
 
 void ExperienceRuntime::installProductionScenes(const std::string& startupSceneId, ProductionRoster roster) {
 	if (!productionScenesInstalled_) {
-		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, SharedEffectsGallery (second to last), RawVideo (always last).
+		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, OpticalLens, SharedEffectsGallery (second to last), RawVideo (always last).
 		sceneManager_.registerProductionScene(&blobScene_); // no canonical effect producer -> effects = nullopt
 		sceneManager_.registerProductionScene(
 			&temporalScene_, [this] { return temporalScene_.currentEffectActivitySnapshot(); });
@@ -72,6 +73,8 @@ void ExperienceRuntime::installProductionScenes(const std::string& startupSceneI
 			// Mosaic Assembly (registered unconditionally). No canonical effect producer (no non-default effects) -> effects
 			// = nullopt; timer-driven Shared Video cadence. Sits above the gallery and Raw Video, which stay second-to-last and last in the ring.
 			sceneManager_.registerProductionScene(&mosaicAssemblyScene_);
+			// Optical Lens (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
+			sceneManager_.registerProductionScene(&opticalLensScene_);
 			// ---- ROSTER RULE: Shared Effects Gallery then Raw Video are ALWAYS the LAST TWO scenes ---------------
 			// They are the most basic scenes, so they close the ring (product direction). Add any NEW scene ABOVE
 			// this line, never after it. Enforced by the "last two scenes" check in PhosphorContoursHarness.
