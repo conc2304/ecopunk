@@ -434,6 +434,19 @@ ScenePresentationProfile buildRawVideoProfile() {
 ScenePresentationProfile buildShredProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "shred-reconstruction";
+	// Scene-primary telemetry (region #4): the mode's phase word, active fragment count and composition
+	// coherence. Replaces the universal badge's raw "scene.shred.state.online". Placeholder: "--" if missing.
+	{
+		auto t = makeBinding("shred.primary.coherence", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+			std::string("scene.shred.coherence.label"));
+		t.variantId = "shred.coherence";
+		t.addSource({"value", "scene.shred.metric.coherence", true});
+		t.addSource({"b", "scene.shred.metric.fragments", false});
+		t.addSource({"c", "scene.shred.metric.phase", false});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
 	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
 		auto b = makeBinding(bindingId, "universal.effect_summary",
 			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);

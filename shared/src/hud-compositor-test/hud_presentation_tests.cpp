@@ -1458,6 +1458,26 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
+	// Shred: coherence variant in region #4 (dials stay in #5).
+	{
+		auto sh = compiler.compile("shred-reconstruction", registry);
+		HUD_CHECK(!sh.hasErrors());
+		HUD_CHECK(countIn(sh, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* sb = nullptr;
+		int dialRows = 0;
+		for (const auto& cb : sh.bindings) {
+			if (cb.binding.bindingId == "shred.primary.coherence") sb = &cb;
+			if (cb.binding.regionId == "universal.effect_summary" && cb.binding.variantId == "selector") ++dialRows;
+		}
+		HUD_CHECK(sb && sb->valid);
+		HUD_CHECK(dialRows == 2);
+		if (sb) {
+			HUD_CHECK_EQ_STR(sb->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(sb->binding.variantId, "shred.coherence");
+			HUD_CHECK(sb->binding.sourceCount == 3);
+		}
+	}
+
 	// A scene that does not supersede keeps the badge.
 	auto crt = compiler.compile("crt-phosphor", registry);
 	HUD_CHECK(countIn(crt, "universal.primary_state.badge") == 1);

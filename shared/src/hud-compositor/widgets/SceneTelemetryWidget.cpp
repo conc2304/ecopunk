@@ -358,7 +358,8 @@ void drawQuadrantChannels(const ofRectangle& outer, const HudWidgetColors& color
 // share of the grid covered by tiles), b = movers (Scalar: tiles moving or about to move), c = the
 // mode's current phase word (Identifier, e.g. SOLVING / EXCAVATING / SLIDING - it changes as the
 // mode plays). Row 1: the phase (left) and "n MOVING" (right). Row 2: "COVERED nn%" + occupancy track.
-void drawMosaicGridState(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+void drawPhaseCountBar(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache,
+					   const char* countFmt, const char* defaultCaption) {
 	const float pad = containerPad(outer);
 	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
 	const auto* occ = liveRole(input, "value");
@@ -370,7 +371,7 @@ void drawMosaicGridState(const ofRectangle& outer, const HudWidgetColors& colors
 	float rightW = 0.0f;
 	if (movers) {
 		char buf[24];
-		std::snprintf(buf, sizeof(buf), "%d MOVING", static_cast<int>(std::lround(std::max(0.0f, movers->value.numberValue))));
+		std::snprintf(buf, sizeof(buf), countFmt, static_cast<int>(std::lround(std::max(0.0f, movers->value.numberValue))));
 		const auto& t = cache.truncateToWidth(buf, b.width * 0.4f);
 		rightW = hudTextWidth(t.text, t.widthLocal);
 		ofSetColor(colors.caption);
@@ -389,7 +390,7 @@ void drawMosaicGridState(const ofRectangle& outer, const HudWidgetColors& colors
 		std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(clamp01(occ->value.numberValue) * 100.0f)));
 		pct = buf;
 	}
-	const std::string cap = input.captionText.empty() ? std::string("COVERED") : input.captionText;
+	const std::string cap = input.captionText.empty() ? std::string(defaultCaption) : input.captionText;
 	const float reserve = hudTextWidth(cap + " 100%", cache.truncateToWidth(cap + " 100%", b.width).widthLocal);
 	ofSetColor(occ ? colors.primary : colors.caption);
 	drawText(cache.truncateToWidth(cap + " " + pct, reserve + 1.0f).text, b.x, baseline);
@@ -408,10 +409,22 @@ void drawMosaicGridState(const ofRectangle& outer, const HudWidgetColors& colors
 	}
 }
 
+void drawMosaicGridState(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	drawPhaseCountBar(outer, colors, input, cache, "%d MOVING", "COVERED");
+}
+
+// -- shred.coherence -----------------------------------------------------------------------------
+// Shred Reconstruction: value = composition coherence (0..1), b = active fragment count, c = the mode's
+// current phase word (CHAOS / SORTING / NEAR IMAGE / INTERRUPTION ...). Same layout as the Mosaic grid.
+void drawShredCoherence(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	drawPhaseCountBar(outer, colors, input, cache, "%d FRAGS", "COHERENCE");
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
 		{"mosaic.grid_state", &drawMosaicGridState},
+		{"shred.coherence", &drawShredCoherence},
 		{"quadrant.channels", &drawQuadrantChannels},
 		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},
