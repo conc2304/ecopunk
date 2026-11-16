@@ -78,6 +78,12 @@ private:
 	int mediaChangesSeen_ = 0;
 	float activeSeconds_ = 0.0f;
 	uint64_t generation_ = 0;
+	// Scene & Pattern Navigation: 0..4 = crosshair motion presets (DRIFT..ORBIT), 5 = LINEWORK (line-art
+	// shader deck), 6 = RELAY (one travelling quadrant). The last two keep the crosshair on the calm DRIFT
+	// preset, so they differ by what the quadrants play, not by how the crosshair moves.
+	static constexpr int kExtraModes = 2;
+	int modeIndex_ = 0;
+	void applyMode(int index);
 	std::string lastPrimaryStateId_;
 	float stateElapsedSeconds_ = 0.0f;
 

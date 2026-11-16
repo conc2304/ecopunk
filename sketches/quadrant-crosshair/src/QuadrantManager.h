@@ -13,6 +13,17 @@ namespace quadrantcrosshair {
 
 class QuadrantManager {
 public:
+    // Composition style - what the quadrants play and how they relate, independent of where the
+    // crosshair is. All/Independent is the original behaviour (the standalone sketch never changes it).
+    //   Linework: the shader deck is restricted to line-art effects.
+    //   Relay:    one baton - a single quadrant at a time takes a shader, handing on to the next
+    //             quadrant (0,1,3,2: clockwise) every few seconds; trigger re-deals are ignored.
+    enum class Theme { All, Linework };
+    enum class Behavior { Independent, Relay };
+    void setStyle(Theme theme, Behavior behavior);
+    Theme theme() const { return theme_; }
+    Behavior behavior() const { return behavior_; }
+
     void setup(ShaderLibrary* lib);
     // Fresh composition without reallocating the quadrants' FBOs: idle
     // slots, cleared erosion, re-shuffled decks, staggered silences, new
@@ -56,6 +67,13 @@ private:
         "ridgeline"
     };
 
+    // Full pool (above) vs the themed subset; shaderPool is whichever is active.
+    const std::vector<std::string> fullPool = shaderPool;
+    Theme    theme_    = Theme::All;
+    Behavior behavior_ = Behavior::Independent;
+    int      relayHead  = 0;     // next quadrant to take the baton
+    float    relayTimer = 0.f;   // seconds until the baton passes
+
     enum class CyclePhase { PLAYING, SILENCING, READY };
 
     struct CycleState {
@@ -96,7 +114,8 @@ private:
     std::vector<int>           selectQuads(int primary);
     void                       scheduleEffect(const std::vector<int>& quads, const TriggerEvent& e);
     void                       applyTriggerToQuad(int quadId, const TriggerEvent& e);
-    void                    kickRandomShader(int quadId);
+    // fade/dwell < 0 -> the normal random fade 15-30 s / dwell 54-72 s.
+    void                    kickRandomShader(int quadId, float fadeSecs = -1.f, float dwellSecs = -1.f);
     std::string             pickNextShader(int quadId);
     float                   computeSilenceDuration(int quadId);
     std::pair<float,float>  chooseDitherParams();

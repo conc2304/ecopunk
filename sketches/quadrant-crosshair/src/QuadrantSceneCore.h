@@ -75,6 +75,8 @@ public:
 	bool didSetup() const { return didSetup_; }
 	bool isActive() const { return active_; }
 
+	// Composition style (deck theme + inter-quadrant behaviour), independent of the crosshair preset.
+	void setCompositionStyle(QuadrantManager::Theme t, QuadrantManager::Behavior b) { quadrants_.setStyle(t, b); }
 	ShaderLibrary& shaderLibrary() { return shaders_; } // standalone DebugMode shares it
 	CrosshairSystem& crosshair() { return crosshair_; }
 	ExpansionDirector& expansionDirector() { return expansionDirector_; }

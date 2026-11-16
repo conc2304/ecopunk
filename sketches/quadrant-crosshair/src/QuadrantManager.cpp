@@ -18,6 +18,12 @@ void QuadrantManager::setup(ShaderLibrary* lib) {
 
 void QuadrantManager::resetComposition() {
     for (auto& q : quads) q.resetState();
+    // A fresh composition always starts in the original style.
+    theme_      = Theme::All;
+    behavior_   = Behavior::Independent;
+    shaderPool  = fullPool;
+    relayHead   = 0;
+    relayTimer  = 0.f;
     pending.clear();
     velHighActive    = false;
     contracting      = false;
@@ -45,6 +51,31 @@ void QuadrantManager::resetComposition() {
         cycleStates[i].phase      = CyclePhase::SILENCING;
         cycleStates[i].silenceAcc = 0.f;
         cycleStates[i].silenceDur = staggerBase[i] + ofRandom(0.f, 5.f);
+    }
+}
+
+// Switch the composition style. Active shaders fade out, the decks are rebuilt from the new pool and the
+// quadrants re-enter the cycle staggered, so a mode change is visible within a few seconds.
+void QuadrantManager::setStyle(Theme theme, Behavior behavior) {
+    static const std::vector<std::string> lineworkPool = {
+        "edge_glow", "ink_outlines", "threshold", "ridgeline", "scanlines", "ascii_solarpunk"
+    };
+    theme_     = theme;
+    behavior_  = behavior;
+    shaderPool = (theme == Theme::Linework) ? lineworkPool : fullPool;
+    pending.clear();
+    velHighActive = false;
+    relayHead     = 0;
+    relayTimer    = 1.0f;
+    for (int i = 0; i < 4; i++) {
+        quads[i].clearShaders(2.5f);
+        cycleStates[i] = CycleState{};
+        cycleStates[i].deck = shaderPool;
+        for (int j = (int)cycleStates[i].deck.size() - 1; j > 0; j--)
+            std::swap(cycleStates[i].deck[j], cycleStates[i].deck[(int)ofRandom(j + 1)]);
+        cycleStates[i].phase      = CyclePhase::SILENCING;
+        cycleStates[i].silenceAcc = 0.f;
+        cycleStates[i].silenceDur = 3.f + 2.f * i + ofRandom(0.f, 1.5f);
     }
 }
 
@@ -138,14 +169,14 @@ void QuadrantManager::setVideoPixels(const ofPixels* px) {
     for (auto& q : quads) q.setVideoPixels(px);
 }
 
-void QuadrantManager::kickRandomShader(int quadId) {
+void QuadrantManager::kickRandomShader(int quadId, float fadeSecs, float dwellSecs) {
     if (shaderPool.empty()) return;
 
     std::string chosen = pickNextShader(quadId);
     cycleStates[quadId].lastShader = chosen;
 
-    float fade  = ofRandom(15.f, 30.f);
-    float dwell = ofRandom(54.f, 72.f);
+    float fade  = fadeSecs  >= 0.f ? fadeSecs  : ofRandom(15.f, 30.f);
+    float dwell = dwellSecs >= 0.f ? dwellSecs : ofRandom(54.f, 72.f);
     quads[quadId].pushShader(chosen, fade, dwell);
 
     if (chosen == "dither") {
@@ -232,6 +263,22 @@ void QuadrantManager::update(float dt, const CrosshairState& state,
     }
 
     if (velHighActive) return;
+
+    // Relay: a single baton instead of four independent cycles. Each hand-off starts a short shader on
+    // the next quadrant while the previous one is still fading out, so the effect travels around the
+    // screen; the other quadrants stay plain video.
+    if (behavior_ == Behavior::Relay) {
+        static const int kRelayOrder[4] = { 0, 1, 3, 2 };
+        relayTimer -= dt;
+        if (relayTimer <= 0.f) {
+            const int q = kRelayOrder[relayHead];
+            relayHead = (relayHead + 1) % 4;
+            kickRandomShader(q, 4.f, 16.f);
+            cycleStates[q].phase = CyclePhase::PLAYING;
+            relayTimer = 11.f;
+        }
+        return;
+    }
 
     for (int i = 0; i < 4; i++) {
         CycleState& cs = cycleStates[i];
@@ -388,6 +435,8 @@ void QuadrantManager::applyTriggerToQuad(int qid, const TriggerEvent& e) {
 }
 
 void QuadrantManager::onTrigger(const TriggerEvent& e) {
+    // Relay keeps exactly one baton moving; trigger re-deals would light the other quadrants.
+    if (behavior_ == Behavior::Relay) return;
     switch (e.id) {
 
         case TriggerID::VELOCITY_HIGH:

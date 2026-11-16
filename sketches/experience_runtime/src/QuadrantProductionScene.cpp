@@ -1,4 +1,5 @@
 #include "QuadrantProductionScene.h"
+#include <cstdlib>
 
 #include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 
@@ -70,12 +71,32 @@ void QuadrantProductionScene::observeCanonicalMedia(bool notifyCore) {
 	}
 }
 
+void QuadrantProductionScene::applyMode(int index) {
+	using QM = quadrantcrosshair::QuadrantManager;
+	const int presets = core_.crosshair().getPresetCount();
+	modeIndex_ = ((index % (presets + kExtraModes)) + presets + kExtraModes) % (presets + kExtraModes);
+	if (modeIndex_ < presets) {
+		core_.crosshair().setPreset(modeIndex_);
+		core_.setCompositionStyle(QM::Theme::All, QM::Behavior::Independent);
+	} else if (modeIndex_ == presets) { // LINEWORK
+		core_.crosshair().setPreset(0);
+		core_.setCompositionStyle(QM::Theme::Linework, QM::Behavior::Independent);
+	} else { // RELAY
+		core_.crosshair().setPreset(0);
+		core_.setCompositionStyle(QM::Theme::All, QM::Behavior::Relay);
+	}
+}
+
 void QuadrantProductionScene::activate() {
 	RT004_SCOPE("Quadrant.activate");
 	// Fresh composition on every activation (incl. reactivation): idle
 	// quadrants, re-dealt decks, cleared erosion and motion history,
 	// crosshair/trigger/expansion/HUD-layer state rebuilt.
 	core_.activate();
+	modeIndex_ = 0; // activation resets the crosshair to DRIFT and the style to the original
+	// Verification only (EXPERIENCE_RUNTIME_QUADRANT_START_MODE=<0..6>): start on a given mode so a
+	// capture run can stay in it. Unset in production.
+	if (const char* v = std::getenv("EXPERIENCE_RUNTIME_QUADRANT_START_MODE")) applyMode(std::atoi(v));
 	// Label the HUD layer for the media playing right now.
 	observedMediaId_.clear();
 	observeCanonicalMedia(true);
@@ -191,14 +212,22 @@ SceneHudStatus QuadrantProductionScene::hudStatus() const {
 	// composition's pacing — rendering itself is shared.
 	if (core_.didSetup() && core_.isActive()) {
 		const quadrantcrosshair::CrosshairSystem& crosshair = core_.crosshair();
-		const int index = crosshair.getCurrentPreset();
-		std::string id = crosshair.getPresetName(index);
-		std::transform(id.begin(), id.end(), id.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		const int presets = crosshair.getPresetCount();
 		SceneModeStatus mode;
-		mode.modeId = "motion_" + id;
-		mode.displayName = crosshair.getPresetName(index);
-		mode.index = index;
-		mode.count = crosshair.getPresetCount();
+		if (modeIndex_ < presets) {
+			std::string id = crosshair.getPresetName(modeIndex_);
+			std::transform(id.begin(), id.end(), id.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			mode.modeId = "motion_" + id;
+			mode.displayName = crosshair.getPresetName(modeIndex_);
+		} else if (modeIndex_ == presets) {
+			mode.modeId = "linework";
+			mode.displayName = "LINEWORK";
+		} else {
+			mode.modeId = "relay";
+			mode.displayName = "RELAY";
+		}
+		mode.index = modeIndex_;
+		mode.count = presets + kExtraModes;
 		status.modeName = mode.displayName;
 		status.mode = mode;
 	}
@@ -253,7 +282,7 @@ bool QuadrantProductionScene::executeCommand(SceneCommand command) {
 			return true;
 		case SceneCommand::NextMode:
 			if (!core_.isActive()) return false;
-			core_.crosshair().nextPreset();
+			applyMode(modeIndex_ + 1);
 			return true;
 		case SceneCommand::Regenerate:
 		default:
@@ -264,6 +293,7 @@ bool QuadrantProductionScene::executeCommand(SceneCommand command) {
 void QuadrantProductionScene::reset() {
 	if (core_.isActive()) {
 		core_.activate();
+		modeIndex_ = 0;
 		observedMediaId_.clear();
 		observeCanonicalMedia(true);
 	}

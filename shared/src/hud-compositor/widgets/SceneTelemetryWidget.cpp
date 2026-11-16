@@ -288,6 +288,14 @@ void drawFragmentTrailEnergy(const ofRectangle& outer, const HudWidgetColors& co
 // Row 1: four cells "n NAME" (the expanding cell in the primary colour, the rest in the caption
 // colour). Row 2: a track - expansion progress while expanding, otherwise motion energy.
 std::string prettyEffectName(std::string id) {
+	// Short forms for the longer shared-effect ids so a quadrant cell never truncates mid-word.
+	static const std::unordered_map<std::string, const char*> kShort = {
+		{"bioluminescence", "BIOLUM"}, {"chromatic_aberration", "CHROMA AB"}, {"water_refraction", "WATER REFR"},
+		{"ascii_solarpunk", "ASCII"}, {"pixel_sorting", "PX SORT"}, {"pixel_drift", "PX DRIFT"},
+		{"channelshift", "CH SHIFT"}, {"ink_outlines", "INK LINES"}, {"motion_effect", "MOTION FX"},
+		{"hue_rotate", "HUE ROT"}, {"desaturate", "DESAT"},
+	};
+	if (const auto it = kShort.find(id); it != kShort.end()) return it->second;
 	for (char& ch : id) ch = ch == '_' ? ' ' : static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
 	return id;
 }

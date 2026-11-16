@@ -367,7 +367,7 @@ void ModeNavigationHarness::buildScript() {
 		{"quadrant live", [this] { return idleOn(kQuadrantId) && framesInStep_ >= kSettleFrames && modeIndex() >= 0; },
 			[this, pressM] {
 				check("Quadrant: scene position 5/5", position() == "5/5", position());
-				check("Quadrant: 5 motion strategies, starts on DRIFT", modeCount() == 5 && modeId() == "motion_drift", modeId());
+				check("Quadrant: 5 motion strategies + LINEWORK + RELAY, starts on DRIFT", modeCount() == 7 && modeId() == "motion_drift", modeId());
 				capture("12_quadrant_drift");
 				const quadrantcrosshair::CrosshairState cs = runtime_.quadrantSceneForTesting().coreForTesting().crosshair().getState();
 				crosshairX_ = cs.cx;
