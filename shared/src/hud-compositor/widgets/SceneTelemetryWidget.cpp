@@ -359,7 +359,7 @@ void drawQuadrantChannels(const ofRectangle& outer, const HudWidgetColors& color
 // mode's current phase word (Identifier, e.g. SOLVING / EXCAVATING / SLIDING - it changes as the
 // mode plays). Row 1: the phase (left) and "n MOVING" (right). Row 2: "COVERED nn%" + occupancy track.
 void drawPhaseCountBar(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache,
-					   const char* countFmt, const char* defaultCaption, bool countOnLeft = false) {
+					   const char* countFmt, const char* defaultCaption, bool countOnLeft = false, bool captionFromPhase = false) {
 	const float pad = containerPad(outer);
 	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
 	const auto* occ = liveRole(input, "value");
@@ -384,7 +384,7 @@ void drawPhaseCountBar(const ofRectangle& outer, const HudWidgetColors& colors, 
 		ofSetColor(colors.caption);
 		drawText(t.text, b.getRight() - rightW, topY);
 	}
-	if (havePhase && !countOnLeft) {
+	if (havePhase && !countOnLeft && !captionFromPhase) {
 		const auto& t = cache.truncateToWidth(phase->formattedText, std::max(0.0f, b.width - rightW - 10.0f));
 		ofSetColor(colors.primary);
 		drawText(t.text, b.x, topY);
@@ -397,7 +397,8 @@ void drawPhaseCountBar(const ofRectangle& outer, const HudWidgetColors& colors, 
 		std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(clamp01(occ->value.numberValue) * 100.0f)));
 		pct = buf;
 	}
-	const std::string cap = input.captionText.empty() ? std::string(defaultCaption) : input.captionText;
+	std::string cap = input.captionText.empty() ? std::string(defaultCaption) : input.captionText;
+	if (captionFromPhase && havePhase) cap = phase->formattedText;
 	const float reserve = hudTextWidth(cap + " 100%", cache.truncateToWidth(cap + " 100%", b.width).widthLocal);
 	ofSetColor(occ ? colors.primary : colors.caption);
 	drawText(cache.truncateToWidth(cap + " " + pct, reserve + 1.0f).text, b.x, baseline);
@@ -434,12 +435,20 @@ void drawOpticalLensField(const ofRectangle& outer, const HudWidgetColors& color
 	drawPhaseCountBar(outer, colors, input, cache, "%d LENS%s", "COVERAGE", true);
 }
 
+// -- crt.phosphor_state --------------------------------------------------------------------------
+// CRT Phosphor: value = bar fraction (raster scan position in Raster Excavation, else decay length share),
+// b = persistence time constant (ms), c = bar caption word (SWEEP / DECAY).
+void drawCrtPhosphorState(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	drawPhaseCountBar(outer, colors, input, cache, "PERSIST %d MS%.0s", "DECAY", true, true);
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
 		{"mosaic.grid_state", &drawMosaicGridState},
 		{"shred.coherence", &drawShredCoherence},
 		{"optical.lens_field", &drawOpticalLensField},
+		{"crt.phosphor_state", &drawCrtPhosphorState},
 		{"quadrant.channels", &drawQuadrantChannels},
 		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},

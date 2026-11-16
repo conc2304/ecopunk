@@ -347,6 +347,20 @@ ScenePresentationProfile buildQuadrantProfile() {
 ScenePresentationProfile buildCrtProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "crt-phosphor";
+	// Scene-primary telemetry (region #4): persistence time constant and one live bar (raster scan
+	// position in Raster Excavation, decay length otherwise). Replaces the raw "scene.crt.state.online"
+	// badge. Placeholder: missing bar draws "--".
+	{
+		auto t = makeBinding("crt.primary.phosphor", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+			std::string("scene.crt.persist.label"));
+		t.variantId = "crt.phosphor_state";
+		t.addSource({"value", "scene.crt.metric.bar", true});
+		t.addSource({"b", "scene.crt.metric.persist_ms", false});
+		t.addSource({"c", "scene.crt.metric.bar_kind", false});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
 	// One interactive selector group in universal.effect_summary: two compact option rows
 	// (PIXELS / PALETTE), 21.6 px each while the effect chips are hidden. The composition MODE is
 	// NOT repeated here: universal.media_title already presents it (scene.mode.*) and

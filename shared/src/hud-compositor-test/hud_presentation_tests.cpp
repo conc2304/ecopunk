@@ -955,7 +955,7 @@ void test_content_relocation_bindings() {
 	HUD_CHECK(regionOf("universal.mode.line") == "universal.media_title");
 	HUD_CHECK(regionOf("universal.media_title.label") == "universal.primary_state");
 	{ // scenes that do not supersede it keep the universal primary-state badge in region #4
-		auto quad = compiler.compile("crt-phosphor", registry);
+		auto quad = compiler.compile("phosphor-contours", registry);
 		std::string badgeRegion = "(absent)";
 		for (const auto& c : quad.bindings) if (c.binding.bindingId == "universal.primary_state.badge") badgeRegion = c.binding.regionId;
 		HUD_CHECK(badgeRegion == "universal.activity");
@@ -1498,8 +1498,23 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
-	// A scene that does not supersede keeps the badge.
-	auto crt = compiler.compile("crt-phosphor", registry);
+	// CRT Phosphor: phosphor-state variant in region #4 (selector rows stay in #5).
+	{
+		auto crt = compiler.compile("crt-phosphor", registry);
+		HUD_CHECK(!crt.hasErrors());
+		HUD_CHECK(countIn(crt, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* cb2 = nullptr;
+		for (const auto& cb : crt.bindings) if (cb.binding.bindingId == "crt.primary.phosphor") cb2 = &cb;
+		HUD_CHECK(cb2 && cb2->valid);
+		if (cb2) {
+			HUD_CHECK_EQ_STR(cb2->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(cb2->binding.variantId, "crt.phosphor_state");
+			HUD_CHECK(cb2->binding.sourceCount == 3);
+		}
+	}
+
+	// A scene that does not supersede keeps the badge (phosphor-contours still shows it).
+	auto crt = compiler.compile("phosphor-contours", registry);
 	HUD_CHECK(countIn(crt, "universal.primary_state.badge") == 1);
 	{ // Quadrant: channels variant in region #4, valid, all eight roles bound.
 		auto quad = compiler.compile("quadrant-crosshair", registry);

@@ -528,6 +528,8 @@ public:
 		atlas.end();
 		if (!blendWas) ofDisableAlphaBlending();
 	}
+	// Raster Excavation scan position 0..1 (dt-driven; only advances while that mode runs).
+	float excavationPhase() const { return excPhase; }
 	Structure lastStructure() const { return lastStructure_; }
 	Behavior lastBehavior() const { return lastBehavior_; }
 

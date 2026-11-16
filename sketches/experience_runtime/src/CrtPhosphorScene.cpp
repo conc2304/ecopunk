@@ -136,6 +136,19 @@ SceneHudStatus CrtPhosphorScene::hudStatus() const {
 		data.metrics.push_back(identifierMetric("scene.crt.metric.structure_pos", positionText(selection_, crt::Axis::Structure)));
 		data.metrics.push_back(identifierMetric("scene.crt.metric.palette", std::string("scene.crt.metric.palette.") + selection_.id(crt::Axis::Palette)));
 		data.metrics.push_back(identifierMetric("scene.crt.metric.palette_pos", positionText(selection_, crt::Axis::Palette)));
+		// Phosphor telemetry: the active mode's persistence time constant (ms) and one live bar - the
+		// raster scan position in Raster Excavation (moves continuously), otherwise the decay length
+		// as a share of 2 s (fixed per mode/look, so honestly labelled DECAY rather than activity).
+		const crt::ModeSettings ms;
+		const crt::Mode m = selection_.mode();
+		const bool sweep = m == crt::Mode::RasterExcavation;
+		const float tau = sweep ? ms.excavation.tau : m == crt::Mode::PhosphorMemory ? ms.memory.tau : presets_[presetIdx_].tau;
+		SceneMetric ps; ps.metricId = "scene.crt.metric.persist_ms"; ps.valueType = HudMetricValueType::Scalar; ps.dataClass = HudDataClass::Literal; ps.value = tau * 1000.f;
+		data.metrics.push_back(ps);
+		const float bar = sweep ? pipe_.excavationPhase() : std::min(1.f, tau / 2.f);
+		SceneMetric bm; bm.metricId = "scene.crt.metric.bar"; bm.valueType = HudMetricValueType::Scalar; bm.dataClass = HudDataClass::Literal; bm.value = bar; bm.normalizedValue = bar;
+		data.metrics.push_back(bm);
+		data.metrics.push_back(identifierMetric("scene.crt.metric.bar_kind", sweep ? "SWEEP" : "DECAY"));
 		status.semantic = data;
 	}
 	status.paused = false;
