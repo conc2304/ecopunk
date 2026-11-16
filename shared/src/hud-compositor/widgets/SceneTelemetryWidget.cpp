@@ -353,9 +353,65 @@ void drawQuadrantChannels(const ofRectangle& outer, const HudWidgetColors& color
 	}
 }
 
+// -- mosaic.grid_state ---------------------------------------------------------------------------
+// Mosaic Assembly: what the tile grid is doing right now. Roles: value = occupancy (Scalar 0..1,
+// share of the grid covered by tiles), b = movers (Scalar: tiles moving or about to move), c = the
+// mode's current phase word (Identifier, e.g. SOLVING / EXCAVATING / SLIDING - it changes as the
+// mode plays). Row 1: the phase (left) and "n MOVING" (right). Row 2: "COVERED nn%" + occupancy track.
+void drawMosaicGridState(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	const float pad = containerPad(outer);
+	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
+	const auto* occ = liveRole(input, "value");
+	const auto* movers = liveRole(input, "b");
+	const auto* phase = input.findRole("c");
+	const bool havePhase = phase && phase->shouldRender && !phase->useAmbientFallback && phase->value.dataClass != HudDataClass::Ambient && !phase->formattedText.empty();
+
+	const float topY = captionBaselineY(b, wu(b, 10.0f));
+	float rightW = 0.0f;
+	if (movers) {
+		char buf[24];
+		std::snprintf(buf, sizeof(buf), "%d MOVING", static_cast<int>(std::lround(std::max(0.0f, movers->value.numberValue))));
+		const auto& t = cache.truncateToWidth(buf, b.width * 0.4f);
+		rightW = hudTextWidth(t.text, t.widthLocal);
+		ofSetColor(colors.caption);
+		drawText(t.text, b.getRight() - rightW, topY);
+	}
+	if (havePhase) {
+		const auto& t = cache.truncateToWidth(phase->formattedText, std::max(0.0f, b.width - rightW - 10.0f));
+		ofSetColor(colors.primary);
+		drawText(t.text, b.x, topY);
+	}
+
+	const float baseline = bottomBaselineY(b, wu(b, 6.0f));
+	std::string pct = "--";
+	if (occ) {
+		char buf[16];
+		std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(clamp01(occ->value.numberValue) * 100.0f)));
+		pct = buf;
+	}
+	const std::string cap = input.captionText.empty() ? std::string("COVERED") : input.captionText;
+	const float reserve = hudTextWidth(cap + " 100%", cache.truncateToWidth(cap + " 100%", b.width).widthLocal);
+	ofSetColor(occ ? colors.primary : colors.caption);
+	drawText(cache.truncateToWidth(cap + " " + pct, reserve + 1.0f).text, b.x, baseline);
+
+	const float trackX = b.x + reserve + 8.0f;
+	const float trackH = kBitmapCapHeight - 1.0f;
+	const float trackY = baseline - kBitmapCapHeight + 0.5f;
+	const float trackW = std::max(0.0f, b.getRight() - trackX);
+	ofNoFill();
+	ofSetColor(scaledAlpha(colors.muted, 0.8f));
+	ofDrawRectangle(trackX, trackY, trackW, trackH);
+	if (occ) {
+		ofFill();
+		ofSetColor(scaledAlpha(colors.primary, 0.75f));
+		ofDrawRectangle(trackX, trackY, trackW * clamp01(occ->value.numberValue), trackH);
+	}
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
+		{"mosaic.grid_state", &drawMosaicGridState},
 		{"quadrant.channels", &drawQuadrantChannels},
 		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},

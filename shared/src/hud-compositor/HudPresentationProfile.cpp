@@ -454,6 +454,21 @@ ScenePresentationProfile buildShredProfile() {
 ScenePresentationProfile buildMosaicProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "mosaic-assembly";
+	// Scene-primary telemetry (region #4): the mode's current phase word, how many tiles are moving and
+	// how much of the grid is covered. Replaces the universal badge, which showed the raw
+	// "scene.mosaic.state.online" id (there is no vocabulary entry, and "online" says nothing). The two
+	// dial rows stay in universal.effect_summary. Placeholder: missing coverage draws "--".
+	{
+		auto t = makeBinding("mosaic.primary.grid", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+			std::string("scene.mosaic.coverage.label"));
+		t.variantId = "mosaic.grid_state";
+		t.addSource({"value", "scene.mosaic.metric.occupancy", true});
+		t.addSource({"b", "scene.mosaic.metric.movers", false});
+		t.addSource({"c", "scene.mosaic.metric.phase", false});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
 	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
 		auto b = makeBinding(bindingId, "universal.effect_summary",
 			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);

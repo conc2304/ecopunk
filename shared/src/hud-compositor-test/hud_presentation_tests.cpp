@@ -1438,6 +1438,26 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
+	// Mosaic: grid-state variant in region #4 (dials stay in #5), valid, three roles bound.
+	{
+		auto mo = compiler.compile("mosaic-assembly", registry);
+		HUD_CHECK(!mo.hasErrors());
+		HUD_CHECK(countIn(mo, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* mg = nullptr;
+		int dialRows = 0;
+		for (const auto& cb : mo.bindings) {
+			if (cb.binding.bindingId == "mosaic.primary.grid") mg = &cb;
+			if (cb.binding.regionId == "universal.effect_summary" && cb.binding.variantId == "selector") ++dialRows;
+		}
+		HUD_CHECK(mg && mg->valid);
+		HUD_CHECK(dialRows == 2);
+		if (mg) {
+			HUD_CHECK_EQ_STR(mg->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(mg->binding.variantId, "mosaic.grid_state");
+			HUD_CHECK(mg->binding.sourceCount == 3);
+		}
+	}
+
 	// A scene that does not supersede keeps the badge.
 	auto crt = compiler.compile("crt-phosphor", registry);
 	HUD_CHECK(countIn(crt, "universal.primary_state.badge") == 1);

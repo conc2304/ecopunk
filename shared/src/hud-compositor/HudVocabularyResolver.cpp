@@ -62,6 +62,7 @@ std::unordered_map<std::string, std::string> buildCanonicalDefaults() {
 		{"scene.blob.card.label", "REGION FIELD"},
 		{"scene.blob.fragments.label", "FRAGMENTS"},
 		{"scene.blob.coverage.label", "COVERAGE"},
+		{"scene.mosaic.coverage.label", "COVERED"},
 		{"scene.fragment.preset.label", "PRESET"},
 		{"scene.fragment.pool.label", "POOL"},
 		{"scene.temporal.metric.field_activity.label", "FIELD ACTIVITY"},
