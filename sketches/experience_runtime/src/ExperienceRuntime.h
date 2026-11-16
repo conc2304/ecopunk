@@ -185,6 +185,8 @@ public:
 	MosaicAssemblyScene& mosaicSceneForTesting() { return mosaicAssemblyScene_; }
 	// Optical Lens: registered unconditionally in the Production roster (after Mosaic, above the Gallery/Raw tail). No enabling flag.
 	OpticalLensScene& opticalLensSceneForTesting() { return opticalLensScene_; }
+	// Dev-only startup selection (EXPERIENCE_RUNTIME_OPTICAL_SCENE); gates nothing.
+	void installOpticalLensProductionScene() { installProductionScenes(OpticalLensScene::kSceneId, ProductionRoster::Production); }
 
 	BlueprintProductionScene& blueprintSceneForTesting() { return blueprintScene_; }
 	// Read-only: the one canonical VideoPlaybackService (resume-window verification).

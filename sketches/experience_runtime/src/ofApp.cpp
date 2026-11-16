@@ -246,6 +246,8 @@ void ofApp::setup() {
 			runtime.installRawVideoProductionScene();
 		} else if (wantCrtScene && roster == Roster::Production) {
 			runtime.installCrtPhosphorProductionScene();
+		} else if (roster == Roster::Production && std::getenv("EXPERIENCE_RUNTIME_OPTICAL_SCENE") != nullptr) {
+			runtime.installOpticalLensProductionScene();
 		} else {
 			runtime.installBlobProductionScene(roster);
 		}

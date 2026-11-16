@@ -1478,6 +1478,26 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
+	// Optical Lens: lens-field variant in region #4 (dials stay in #5).
+	{
+		auto ol = compiler.compile("optical-lens", registry);
+		HUD_CHECK(!ol.hasErrors());
+		HUD_CHECK(countIn(ol, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* ob = nullptr;
+		int dialRows = 0;
+		for (const auto& cb : ol.bindings) {
+			if (cb.binding.bindingId == "optical.primary.lenses") ob = &cb;
+			if (cb.binding.regionId == "universal.effect_summary" && cb.binding.variantId == "selector") ++dialRows;
+		}
+		HUD_CHECK(ob && ob->valid);
+		HUD_CHECK(dialRows == 2);
+		if (ob) {
+			HUD_CHECK_EQ_STR(ob->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(ob->binding.variantId, "optical.lens_field");
+			HUD_CHECK(ob->binding.sourceCount == 2);
+		}
+	}
+
 	// A scene that does not supersede keeps the badge.
 	auto crt = compiler.compile("crt-phosphor", registry);
 	HUD_CHECK(countIn(crt, "universal.primary_state.badge") == 1);

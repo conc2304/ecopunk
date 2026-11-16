@@ -502,6 +502,18 @@ ScenePresentationProfile buildMosaicProfile() {
 ScenePresentationProfile buildOpticalLensProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "optical-lens";
+	// Scene-primary telemetry (region #4): visible lens count and the share of the frame they cover.
+	// Replaces the raw "scene.optical.state.online" badge. Placeholder: "--" if coverage is missing.
+	{
+		auto t = makeBinding("optical.primary.lenses", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+			std::string("scene.optical.coverage.label"));
+		t.variantId = "optical.lens_field";
+		t.addSource({"value", "scene.optical.metric.coverage", true});
+		t.addSource({"b", "scene.optical.metric.lenses", false});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
 	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
 		auto b = makeBinding(bindingId, "universal.effect_summary",
 			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);

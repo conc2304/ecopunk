@@ -359,7 +359,7 @@ void drawQuadrantChannels(const ofRectangle& outer, const HudWidgetColors& color
 // mode's current phase word (Identifier, e.g. SOLVING / EXCAVATING / SLIDING - it changes as the
 // mode plays). Row 1: the phase (left) and "n MOVING" (right). Row 2: "COVERED nn%" + occupancy track.
 void drawPhaseCountBar(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache,
-					   const char* countFmt, const char* defaultCaption) {
+					   const char* countFmt, const char* defaultCaption, bool countOnLeft = false) {
 	const float pad = containerPad(outer);
 	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
 	const auto* occ = liveRole(input, "value");
@@ -369,15 +369,22 @@ void drawPhaseCountBar(const ofRectangle& outer, const HudWidgetColors& colors, 
 
 	const float topY = captionBaselineY(b, wu(b, 10.0f));
 	float rightW = 0.0f;
-	if (movers) {
+	if (movers && countOnLeft) {
 		char buf[24];
-		std::snprintf(buf, sizeof(buf), countFmt, static_cast<int>(std::lround(std::max(0.0f, movers->value.numberValue))));
+		const int n = static_cast<int>(std::lround(std::max(0.0f, movers->value.numberValue)));
+		std::snprintf(buf, sizeof(buf), countFmt, n, n == 1 ? "" : "ES");
+		ofSetColor(colors.primary);
+		drawText(cache.truncateToWidth(buf, b.width).text, b.x, topY);
+	} else if (movers) {
+		char buf[24];
+		const int n = static_cast<int>(std::lround(std::max(0.0f, movers->value.numberValue)));
+		std::snprintf(buf, sizeof(buf), countFmt, n, n == 1 ? "" : "ES");
 		const auto& t = cache.truncateToWidth(buf, b.width * 0.4f);
 		rightW = hudTextWidth(t.text, t.widthLocal);
 		ofSetColor(colors.caption);
 		drawText(t.text, b.getRight() - rightW, topY);
 	}
-	if (havePhase) {
+	if (havePhase && !countOnLeft) {
 		const auto& t = cache.truncateToWidth(phase->formattedText, std::max(0.0f, b.width - rightW - 10.0f));
 		ofSetColor(colors.primary);
 		drawText(t.text, b.x, topY);
@@ -420,11 +427,19 @@ void drawShredCoherence(const ofRectangle& outer, const HudWidgetColors& colors,
 	drawPhaseCountBar(outer, colors, input, cache, "%d FRAGS", "COHERENCE");
 }
 
+// -- optical.lens_field --------------------------------------------------------------------------
+// Optical Lens: value = share of the frame the visible lenses cover (0..1), b = visible lens count.
+// Row 1: "n LENSES". Row 2: "COVERAGE nn%" + track. Both move as lenses fade, drift and resize.
+void drawOpticalLensField(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	drawPhaseCountBar(outer, colors, input, cache, "%d LENS%s", "COVERAGE", true);
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
 		{"mosaic.grid_state", &drawMosaicGridState},
 		{"shred.coherence", &drawShredCoherence},
+		{"optical.lens_field", &drawOpticalLensField},
 		{"quadrant.channels", &drawQuadrantChannels},
 		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},

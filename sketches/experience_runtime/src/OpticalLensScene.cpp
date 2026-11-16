@@ -40,7 +40,10 @@ void OpticalLensScene::setup(const SceneServices& services) {
 	(void)services;
 	shaderOk_ = renderer_.setup();
 	director_.setAspect(float(kNativeWidth) / float(kNativeHeight));
-	director_.init(seed_, 0);
+	{ // Verification only: EXPERIENCE_RUNTIME_OPTICAL_START_MODE=<0..6> starts on a given composition.
+		const char* sm = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_START_MODE");
+		director_.init(seed_, sm ? LensDirector::wrap(std::atoi(sm)) : 0);
+	}
 	director_.setAutoCycle(false); // mode cycling is the runtime's (NextMode), never the scene's
 	didSetup_ = true; didShutdown_ = false;
 }
@@ -98,6 +101,15 @@ SceneHudStatus OpticalLensScene::hudStatus() const {
 		const int lenses = director_.activeCount();
 		data.metrics.push_back(identifierMetric("scene.optical.metric.mode", modeKey(comp)));
 		data.metrics.push_back(scalarMetric("scene.optical.metric.lenses", float(lenses)));
+		// Share of the frame the visible lenses cover (capsule area = pi r^2 + 4 r hl, radii in canvas-height
+		// units; overlaps counted twice, so clamped). Moves as lenses fade in/out, drift and resize.
+		float area = 0.f;
+		const auto& la = director_.lenses();
+		for (int i = 0; i < director_.count(); ++i) {
+			const auto& L = la[size_t(i)];
+			area += std::max(0.f, L.presence) * (3.14159265f * L.radius * L.radius + 4.f * L.radius * L.halfLength);
+		}
+		data.metrics.push_back(scalarMetric("scene.optical.metric.coverage", area / (float(kNativeWidth) / float(kNativeHeight))));
 		status.activeItemCount = lenses;
 		status.semantic = data;
 	}
