@@ -369,7 +369,10 @@ void drawPhaseCountBar(const ofRectangle& outer, const HudWidgetColors& colors, 
 
 	const float topY = captionBaselineY(b, wu(b, 10.0f));
 	float rightW = 0.0f;
-	if (movers && countOnLeft) {
+	if (movers && countOnLeft && !countFmt) { // left text is the role's own identifier text (e.g. "16 LEVELS")
+		ofSetColor(colors.primary);
+		drawText(cache.truncateToWidth(movers->formattedText, b.width).text, b.x, topY);
+	} else if (movers && countOnLeft) {
 		char buf[24];
 		const int n = static_cast<int>(std::lround(std::max(0.0f, movers->value.numberValue)));
 		std::snprintf(buf, sizeof(buf), countFmt, n, n == 1 ? "" : "ES");
@@ -442,6 +445,13 @@ void drawCrtPhosphorState(const ofRectangle& outer, const HudWidgetColors& color
 	drawPhaseCountBar(outer, colors, input, cache, "PERSIST %d MS%.0s", "DECAY", true, true);
 }
 
+// -- contours.tone_range -------------------------------------------------------------------------
+// Phosphor Contours: value = clip tonal range span (0..1, measured from the footage), b = identifier text of
+// the active look's structure count ("16 LEVELS" / "52 LINES"), c = bar caption word (TONE).
+void drawContoursToneRange(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	drawPhaseCountBar(outer, colors, input, cache, nullptr, "TONE", true, true);
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
@@ -449,6 +459,7 @@ const std::unordered_map<std::string, VariantDraw>& variantTable() {
 		{"shred.coherence", &drawShredCoherence},
 		{"optical.lens_field", &drawOpticalLensField},
 		{"crt.phosphor_state", &drawCrtPhosphorState},
+		{"contours.tone_range", &drawContoursToneRange},
 		{"quadrant.channels", &drawQuadrantChannels},
 		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},

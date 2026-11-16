@@ -955,7 +955,7 @@ void test_content_relocation_bindings() {
 	HUD_CHECK(regionOf("universal.mode.line") == "universal.media_title");
 	HUD_CHECK(regionOf("universal.media_title.label") == "universal.primary_state");
 	{ // scenes that do not supersede it keep the universal primary-state badge in region #4
-		auto quad = compiler.compile("phosphor-contours", registry);
+		auto quad = compiler.compile("raw-video", registry);
 		std::string badgeRegion = "(absent)";
 		for (const auto& c : quad.bindings) if (c.binding.bindingId == "universal.primary_state.badge") badgeRegion = c.binding.regionId;
 		HUD_CHECK(badgeRegion == "universal.activity");
@@ -1513,8 +1513,23 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
-	// A scene that does not supersede keeps the badge (phosphor-contours still shows it).
-	auto crt = compiler.compile("phosphor-contours", registry);
+	// Phosphor Contours: tone-range variant in region #4 (selector rows stay in #5).
+	{
+		auto pc = compiler.compile("phosphor-contours", registry);
+		HUD_CHECK(!pc.hasErrors());
+		HUD_CHECK(countIn(pc, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* pb = nullptr;
+		for (const auto& cb : pc.bindings) if (cb.binding.bindingId == "contours.primary.tone") pb = &cb;
+		HUD_CHECK(pb && pb->valid);
+		if (pb) {
+			HUD_CHECK_EQ_STR(pb->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(pb->binding.variantId, "contours.tone_range");
+			HUD_CHECK(pb->binding.sourceCount == 3);
+		}
+	}
+
+	// A scene that does not supersede keeps the badge (raw-video still shows it).
+	auto crt = compiler.compile("raw-video", registry);
 	HUD_CHECK(countIn(crt, "universal.primary_state.badge") == 1);
 	{ // Quadrant: channels variant in region #4, valid, all eight roles bound.
 		auto quad = compiler.compile("quadrant-crosshair", registry);

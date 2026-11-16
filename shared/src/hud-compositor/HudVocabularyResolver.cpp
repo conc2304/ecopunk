@@ -169,6 +169,7 @@ std::unordered_map<std::string, std::string> buildCanonicalDefaults() {
 		{"scene.raw.state.online", "ONLINE"},
 		{"scene.crt.row.pixels.label", "PIXELS"},
 		{"scene.crt.persist.label", "PERSIST"},
+		{"scene.contours.tone.label", "TONE"},
 		{"scene.crt.row.palette.label", "PALETTE"},
 		{"scene.crt.metric.structure.original_phosphor", "ORIGINAL PHOSPHOR"},
 		{"scene.crt.metric.structure.rgb_triad", "RGB PHOSPHOR TRIADS"},

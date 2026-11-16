@@ -407,6 +407,19 @@ ScenePresentationProfile buildFxGalleryProfile() {
 ScenePresentationProfile buildContoursProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "phosphor-contours";
+	// Scene-primary telemetry (region #4): the active look's contour level / relief line count and the
+	// footage's measured tonal range. Replaces the raw "scene.contours.state.online" badge.
+	{
+		auto t = makeBinding("contours.primary.tone", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+			std::string("scene.contours.tone.label"));
+		t.variantId = "contours.tone_range";
+		t.addSource({"value", "scene.contours.metric.tone_span", true});
+		t.addSource({"b", "scene.contours.metric.structure", false});
+		t.addSource({"c", "scene.contours.metric.tone_kind", false});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
 	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
 		auto b = makeBinding(bindingId, "universal.effect_summary",
 			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);

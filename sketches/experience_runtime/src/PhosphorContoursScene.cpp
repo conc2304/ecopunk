@@ -174,6 +174,18 @@ SceneHudStatus PhosphorContoursScene::hudStatus() const {
 		data.metrics.push_back(identifierMetric("scene.contours.metric.c1_label", "DECAY"));
 		data.metrics.push_back(identifierMetric("scene.contours.metric.c1_value", phc::decayLabel(decay_)));
 		data.metrics.push_back(identifierMetric("scene.contours.metric.c1_pos", std::to_string(decay_ + 1) + "/" + std::to_string(phc::kSelectorSteps)));
+		// Scene-primary telemetry: the clip's measured tonal range (the pipeline's slow auto-range from luminance
+		// percentiles, so it moves with the footage; the preset's manual range when auto-range is off) and how
+		// many contour levels / relief lines the active look is drawing.
+		const float lo = look_.autoRange ? pipe_.rangeLo() : look_.tonalLo;
+		const float hi = look_.autoRange ? pipe_.rangeHi() : look_.tonalHi;
+		const float span = std::min(1.f, std::max(0.f, hi - lo));
+		SceneMetric tm; tm.metricId = "scene.contours.metric.tone_span"; tm.valueType = HudMetricValueType::Scalar; tm.dataClass = HudDataClass::Literal; tm.value = span; tm.normalizedValue = span;
+		data.metrics.push_back(tm);
+		const bool relief = look_.algorithm == phc::Algorithm::RasterRelief;
+		data.metrics.push_back(identifierMetric("scene.contours.metric.structure",
+			std::to_string(int(std::lround(relief ? look_.reliefLines : look_.levels))) + (relief ? " LINES" : " LEVELS")));
+		data.metrics.push_back(identifierMetric("scene.contours.metric.tone_kind", "TONE"));
 		status.semantic = data;
 	}
 	status.paused = false;
