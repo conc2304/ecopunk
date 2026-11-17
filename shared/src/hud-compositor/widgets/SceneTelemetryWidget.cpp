@@ -452,6 +452,65 @@ void drawContoursToneRange(const ofRectangle& outer, const HudWidgetColors& colo
 	drawPhaseCountBar(outer, colors, input, cache, nullptr, "TONE", true, true);
 }
 
+// -- atlas.survey_state --------------------------------------------------------------------------
+// Novelty Atlas: value = retained novelty events (Count, cap 8), b = colour specimens in the tray (Count, cap 3;
+// published only in the Colour Trays composition), c = the scene's real state word (SURVEYING / INSPECTING / ...).
+// Row 1: state word (left) and "n EVENTS" / "n SPECIMENS" (right). Row 2: "RETAINED nn%" + track of the
+// retained share of the cap. Whichever count is not published is simply absent; neither published -> "--".
+void drawAtlasSurveyState(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	constexpr float kEventCap = 8.0f, kTrayCap = 3.0f;
+	const float pad = containerPad(outer);
+	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
+	const auto* events = liveRole(input, "value");
+	const auto* specimens = liveRole(input, "b");
+	const auto* state = input.findRole("c");
+	const bool haveState = state && state->shouldRender && !state->useAmbientFallback && state->value.dataClass != HudDataClass::Ambient && !state->formattedText.empty();
+	const auto* count = events ? events : specimens;
+	const float cap = events ? kEventCap : kTrayCap;
+
+	const float topY = captionBaselineY(b, wu(b, 10.0f));
+	float rightW = 0.0f;
+	if (count) {
+		const int n = static_cast<int>(std::lround(std::max(0.0f, count->value.numberValue)));
+		char buf[24];
+		std::snprintf(buf, sizeof(buf), events ? (n == 1 ? "%d EVENT" : "%d EVENTS") : (n == 1 ? "%d SPECIMEN" : "%d SPECIMENS"), n);
+		const auto& t = cache.truncateToWidth(buf, b.width * 0.45f);
+		rightW = hudTextWidth(t.text, t.widthLocal);
+		ofSetColor(colors.caption);
+		drawText(t.text, b.getRight() - rightW, topY);
+	}
+	if (haveState) {
+		const auto& t = cache.truncateToWidth(state->formattedText, std::max(0.0f, b.width - rightW - 10.0f));
+		ofSetColor(colors.primary);
+		drawText(t.text, b.x, topY);
+	}
+
+	const float frac = count ? clamp01(count->value.numberValue / cap) : 0.0f;
+	const float baseline = bottomBaselineY(b, wu(b, 6.0f));
+	std::string pct = "--";
+	if (count) {
+		char buf[16];
+		std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(frac * 100.0f)));
+		pct = buf;
+	}
+	const std::string cap2 = input.captionText.empty() ? std::string("RETAINED") : input.captionText;
+	const float reserve = hudTextWidth(cap2 + " 100%", cache.truncateToWidth(cap2 + " 100%", b.width).widthLocal);
+	ofSetColor(count ? colors.primary : colors.caption);
+	drawText(cache.truncateToWidth(cap2 + " " + pct, reserve + 1.0f).text, b.x, baseline);
+	const float trackX = b.x + reserve + 8.0f;
+	const float trackH = kBitmapCapHeight - 1.0f;
+	const float trackY = baseline - kBitmapCapHeight + 0.5f;
+	const float trackW = std::max(0.0f, b.getRight() - trackX);
+	ofNoFill();
+	ofSetColor(scaledAlpha(colors.muted, 0.8f));
+	ofDrawRectangle(trackX, trackY, trackW, trackH);
+	if (count) {
+		ofFill();
+		ofSetColor(scaledAlpha(colors.primary, 0.75f));
+		ofDrawRectangle(trackX, trackY, trackW * frac, trackH);
+	}
+}
+
 const std::unordered_map<std::string, VariantDraw>& variantTable() {
 	static const std::unordered_map<std::string, VariantDraw> table = {
 		{"temporal.depth_span", &drawTemporalDepthSpan},
@@ -460,6 +519,7 @@ const std::unordered_map<std::string, VariantDraw>& variantTable() {
 		{"optical.lens_field", &drawOpticalLensField},
 		{"crt.phosphor_state", &drawCrtPhosphorState},
 		{"contours.tone_range", &drawContoursToneRange},
+		{"atlas.survey_state", &drawAtlasSurveyState},
 		{"quadrant.channels", &drawQuadrantChannels},
 		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},

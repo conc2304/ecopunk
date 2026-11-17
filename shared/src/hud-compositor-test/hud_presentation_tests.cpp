@@ -1528,6 +1528,21 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
+	// Novelty Atlas: survey-state variant in region #4, no parameter rows, valid.
+	{
+		auto na = compiler.compile("novelty-atlas", registry);
+		HUD_CHECK(!na.hasErrors());
+		HUD_CHECK(countIn(na, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* nb = nullptr;
+		for (const auto& cb : na.bindings) if (cb.binding.bindingId == "atlas.primary.survey") nb = &cb;
+		HUD_CHECK(nb && nb->valid);
+		if (nb) {
+			HUD_CHECK_EQ_STR(nb->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(nb->binding.variantId, "atlas.survey_state");
+			HUD_CHECK(nb->binding.sourceCount == 3);
+		}
+	}
+
 	// A scene that does not supersede keeps the badge (raw-video still shows it).
 	auto crt = compiler.compile("raw-video", registry);
 	HUD_CHECK(countIn(crt, "universal.primary_state.badge") == 1);

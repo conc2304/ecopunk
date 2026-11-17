@@ -556,6 +556,24 @@ ScenePresentationProfile buildOpticalLensProfile() {
 	return p;
 }
 
+// Novelty Atlas: scene-primary telemetry only (region #4) - the scene's real state, retained event / specimen
+// count and their share of the cap. The scene has no parameter controls. Replaces the raw
+// "scene.atlas.state.*" badge text (no vocabulary entries existed).
+ScenePresentationProfile buildNoveltyAtlasProfile() {
+	ScenePresentationProfile p;
+	p.profileId = "novelty-atlas";
+	auto t = makeBinding("atlas.primary.survey", "universal.activity",
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+		std::string("scene.atlas.retained.label"));
+	t.variantId = "atlas.survey_state";
+	t.addSource({"value", "scene.atlas.metric.events", false});
+	t.addSource({"b", "scene.atlas.metric.color_specimens", false});
+	t.addSource({"c", "scene.state.primary", false});
+	p.bindings.push_back(t);
+	p.supersedes.push_back("universal.primary_state.badge");
+	return p;
+}
+
 ScenePresentationProfile buildBlueprintProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "blueprint_emergence";
@@ -598,6 +616,7 @@ HudPresentationProfileRegistry::HudPresentationProfileRegistry() {
 	flexibleProfiles_.push_back(buildShredProfile());
 	flexibleProfiles_.push_back(buildMosaicProfile());
 	flexibleProfiles_.push_back(buildOpticalLensProfile());
+	flexibleProfiles_.push_back(buildNoveltyAtlasProfile());
 }
 
 const ScenePresentationProfile* HudPresentationProfileRegistry::flexibleProfileForScene(const std::string& sceneId) const {
