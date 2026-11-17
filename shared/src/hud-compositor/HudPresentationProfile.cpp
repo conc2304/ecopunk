@@ -556,6 +556,39 @@ ScenePresentationProfile buildOpticalLensProfile() {
 	return p;
 }
 
+// Temporal Seismograph: two selector rows (SAMPLE / TIME) in the same interactive selector group (universal.effect_summary,
+// region #5), data-driven exactly like Contours / Raw Video (caption, value and position all come from scene metrics).
+ScenePresentationProfile buildSeismographProfile() {
+	ScenePresentationProfile p;
+	p.profileId = "temporal-seismograph";
+	// Scene-primary telemetry (region #4): the scene's real state, events recorded and how full the history
+	// window is. Replaces the raw "scene.seismograph.state.*" badge text.
+	{
+		auto t = makeBinding("seismograph.primary.history", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
+			std::string("scene.seismograph.history.label"));
+		t.variantId = "seismograph.history_state";
+		t.addSource({"value", "scene.time.state_progress", true});
+		t.addSource({"b", "scene.seismograph.metric.events", false});
+		t.addSource({"c", "scene.state.primary", false});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
+	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
+		auto b = makeBinding(bindingId, "universal.effect_summary",
+			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);
+		b.variantId = "selector";
+		b.addSource({"text", value, true});
+		b.addSource({"suffix", pos, false});
+		b.addSource({"caption", label, false});
+		p.bindings.push_back(b);
+	};
+	row("seismograph.control.0", "scene.seismograph.metric.c0_label", "scene.seismograph.metric.c0_value", "scene.seismograph.metric.c0_pos");
+	row("seismograph.control.1", "scene.seismograph.metric.c1_label", "scene.seismograph.metric.c1_value", "scene.seismograph.metric.c1_pos");
+	p.interactiveRegions.push_back({"universal.effect_summary", HudInteractionKind::SelectorGroup, 2});
+	return p;
+}
+
 // Novelty Atlas: scene-primary telemetry only (region #4) - the scene's real state, retained event / specimen
 // count and their share of the cap. The scene has no parameter controls. Replaces the raw
 // "scene.atlas.state.*" badge text (no vocabulary entries existed).
@@ -616,6 +649,7 @@ HudPresentationProfileRegistry::HudPresentationProfileRegistry() {
 	flexibleProfiles_.push_back(buildShredProfile());
 	flexibleProfiles_.push_back(buildMosaicProfile());
 	flexibleProfiles_.push_back(buildOpticalLensProfile());
+	flexibleProfiles_.push_back(buildSeismographProfile());
 	flexibleProfiles_.push_back(buildNoveltyAtlasProfile());
 }
 

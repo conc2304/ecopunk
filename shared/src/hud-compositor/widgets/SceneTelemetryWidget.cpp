@@ -452,6 +452,13 @@ void drawContoursToneRange(const ofRectangle& outer, const HudWidgetColors& colo
 	drawPhaseCountBar(outer, colors, input, cache, nullptr, "TONE", true, true);
 }
 
+// -- seismograph.history_state -------------------------------------------------------------------
+// Temporal Seismograph: value = history window fill (0..1: how much of the recording window is filled),
+// b = events recorded so far (Count), c = the scene's real state word (RECORDING / WARMING / STALLED / NO INPUT).
+void drawSeismographHistoryState(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	drawPhaseCountBar(outer, colors, input, cache, "%d EVENTS%.0s", "HISTORY");
+}
+
 // -- atlas.survey_state --------------------------------------------------------------------------
 // Novelty Atlas: value = retained novelty events (Count, cap 8), b = colour specimens in the tray (Count, cap 3;
 // published only in the Colour Trays composition), c = the scene's real state word (SURVEYING / INSPECTING / ...).
@@ -520,6 +527,7 @@ const std::unordered_map<std::string, VariantDraw>& variantTable() {
 		{"crt.phosphor_state", &drawCrtPhosphorState},
 		{"contours.tone_range", &drawContoursToneRange},
 		{"atlas.survey_state", &drawAtlasSurveyState},
+		{"seismograph.history_state", &drawSeismographHistoryState},
 		{"quadrant.channels", &drawQuadrantChannels},
 		{"fragment.trail_energy", &drawFragmentTrailEnergy},
 		{"blueprint.phase_field", &drawBlueprintPhaseField},

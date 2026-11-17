@@ -1543,6 +1543,26 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
+	// Temporal Seismograph: history-state variant in region #4 (SAMPLE / TIME rows stay in #5).
+	{
+		auto ts = compiler.compile("temporal-seismograph", registry);
+		HUD_CHECK(!ts.hasErrors());
+		HUD_CHECK(countIn(ts, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* tb = nullptr;
+		int rows = 0;
+		for (const auto& cb : ts.bindings) {
+			if (cb.binding.bindingId == "seismograph.primary.history") tb = &cb;
+			if (cb.binding.regionId == "universal.effect_summary" && cb.binding.variantId == "selector") ++rows;
+		}
+		HUD_CHECK(tb && tb->valid);
+		HUD_CHECK(rows == 2);
+		if (tb) {
+			HUD_CHECK_EQ_STR(tb->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(tb->binding.variantId, "seismograph.history_state");
+			HUD_CHECK(tb->binding.sourceCount == 3);
+		}
+	}
+
 	// A scene that does not supersede keeps the badge (raw-video still shows it).
 	auto crt = compiler.compile("raw-video", registry);
 	HUD_CHECK(countIn(crt, "universal.primary_state.badge") == 1);
