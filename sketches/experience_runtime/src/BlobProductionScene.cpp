@@ -161,6 +161,11 @@ void BlobProductionScene::update(float dt) {
 	// previous media's preset never leaks.
 	if (auto applied = detectionProfileTracker_.observe(mediaId, detectionProfiles_, blobdetectionprofile::canonicalDefaults())) {
 		blobdetectionprofile::applyTo(core_.detectionConfig(), applied->effective);
+		// Clip boundary: drop the previous clip's tracks, fragments and the
+		// detector's frame-difference reference so nothing leaks into the new
+		// clip. Includes the region controller because its fragments are keyed
+		// by tracker id, and reset() restarts ids at 1.
+		core_.reset();
 		std::istringstream lines(describeProfile(applied->mediaId, applied->source, applied->effective));
 		std::string line;
 		while (std::getline(lines, line)) {

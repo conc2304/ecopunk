@@ -1,0 +1,792 @@
+{
+ "calibrationVersion": 2,
+ "clips": {
+  "Autumn_Leaves.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.106378,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.001118,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 1
+   },
+   "sourceSha256": "c4610c790a7cfa861bbaa6c7f75294a470d4a76b98caa8ef666aa0db5789a0e0",
+   "summary": {
+    "atMaxBlobsFraction": 0.045026,
+    "birthsPerMinute": 299.215891,
+    "lifetimeP50": 1.316667,
+    "longestZeroRunS": 4.716667,
+    "missedBusy": 0.006289308176100629,
+    "occupancyP50": 0.052083,
+    "rhoOccupancy": 0.8272361667052931,
+    "rhoTracks": 0.8181500452761177,
+    "trackCountFlicker": 0.166318,
+    "trackingRho": 0.8226931059907054,
+    "tracksP50": 4.0,
+    "tracksP95": 25.0,
+    "zeroTrackFraction": 0.204914
+   }
+  },
+  "Bamboo_Grove.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.05,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.004937,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 17
+   },
+   "sourceSha256": "058f1f2819c46accb7746d2f425faa60439ef9b97e32e80cc4f686fa283da136",
+   "summary": {
+    "atMaxBlobsFraction": 0.003247,
+    "birthsPerMinute": 337.864078,
+    "lifetimeP50": 1.15,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.456597,
+    "rhoOccupancy": 0.07948338072620031,
+    "rhoTracks": -0.0018315506170563196,
+    "trackCountFlicker": 0.165316,
+    "trackingRho": 0.038825915054571995,
+    "tracksP50": 11.0,
+    "tracksP95": 16.0,
+    "zeroTrackFraction": 0.004854
+   }
+  },
+  "Black_Centipede.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 0,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.35,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.0008,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 25
+   },
+   "sourceSha256": "17025d4da662383d8b55be3c5c014bde7019e94edb50fc763ae196eebda6457a",
+   "summary": {
+    "atMaxBlobsFraction": 0.049238,
+    "birthsPerMinute": 337.039204,
+    "lifetimeP50": 1.016667,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.111111,
+    "rhoOccupancy": 0.5728517754657211,
+    "rhoTracks": 0.5768003459526535,
+    "trackCountFlicker": 0.174473,
+    "trackingRho": 0.5748260607091873,
+    "tracksP50": 7.0,
+    "tracksP95": 19.0,
+    "zeroTrackFraction": 0.001755
+   }
+  },
+  "Bonfire.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 0,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.496684,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.010284,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 38
+   },
+   "sourceSha256": "56cc08c4934fddc9f97f15f577886469ac7d82e4866bc8fb9e45e2176688694f",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 225.293351,
+    "lifetimeP50": 0.716667,
+    "longestZeroRunS": 0.15,
+    "missedBusy": 0.005235602094240838,
+    "occupancyP50": 0.229167,
+    "rhoOccupancy": -0.0060281743796792965,
+    "rhoTracks": -0.004947111802623529,
+    "trackCountFlicker": 0.123043,
+    "trackingRho": -0.005487643091151413,
+    "tracksP50": 4.0,
+    "tracksP95": 6.0,
+    "zeroTrackFraction": 0.007823
+   }
+  },
+  "Calm_Ocean.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 0,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.435969,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.003155,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 1
+   },
+   "sourceSha256": "aa0d33f5747bb2c5c0aaf98eb165b18985c457030be9a40795436d79a862ef77",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 268.954068,
+    "lifetimeP50": 1.383333,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.329861,
+    "rhoOccupancy": 0.26918660483405604,
+    "rhoTracks": 0.148156117695103,
+    "trackCountFlicker": 0.142303,
+    "trackingRho": 0.20867136126457952,
+    "tracksP50": 10.0,
+    "tracksP95": 13.0,
+    "zeroTrackFraction": 0.00166
+   }
+  },
+  "Cliffside_Surf.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 0,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.691837,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.005956,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 21
+   },
+   "sourceSha256": "4b2978b0283c88463c4593b56e9da0fb7d0f791dd3da6520661f614d085bfbef",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 90.180361,
+    "lifetimeP50": 1.433333,
+    "longestZeroRunS": 0.65,
+    "missedBusy": 0.012048192771084338,
+    "occupancyP50": 0.229167,
+    "rhoOccupancy": 0.5708912528367919,
+    "rhoTracks": 0.601700278177066,
+    "trackCountFlicker": 0.046115,
+    "trackingRho": 0.586295765506929,
+    "tracksP50": 3.0,
+    "tracksP95": 8.0,
+    "zeroTrackFraction": 0.032565
+   }
+  },
+  "Crystal_Bloom.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.35,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.002137,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 20
+   },
+   "sourceSha256": "87fb6512c5a863572428f8cc937a0fe836723f88f05cedfc254c9021199815c7",
+   "summary": {
+    "atMaxBlobsFraction": 0.136531,
+    "birthsPerMinute": 860.294118,
+    "lifetimeP50": 1.066667,
+    "longestZeroRunS": 0.45,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.532986,
+    "rhoOccupancy": 0.2464117112643883,
+    "rhoTracks": 0.09350750138938825,
+    "trackCountFlicker": 0.453039,
+    "trackingRho": 0.16995960632688828,
+    "tracksP50": 17.0,
+    "tracksP95": 25.0,
+    "zeroTrackFraction": 0.090074
+   }
+  },
+  "Fern_Foliage.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 2,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.366582,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.004173,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 2
+   },
+   "sourceSha256": "a12086e1efa17e1aa994fa01c78742fc0649ad56cc5b3b58d286c638bcbc938f",
+   "summary": {
+    "atMaxBlobsFraction": 0.001292,
+    "birthsPerMinute": 174.081238,
+    "lifetimeP50": 2.25,
+    "longestZeroRunS": 0.083333,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.260417,
+    "rhoOccupancy": 0.7030943931064402,
+    "rhoTracks": 0.6655773410387383,
+    "trackCountFlicker": 0.095484,
+    "trackingRho": 0.6843358670725892,
+    "tracksP50": 9.0,
+    "tracksP95": 15.0,
+    "zeroTrackFraction": 0.003224
+   }
+  },
+  "Forest_Canopy.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 2,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.574745,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.0001,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 2
+   },
+   "sourceSha256": "684e549c6320781c57940fa932106578098ebb594395cb01278908b724239c61",
+   "summary": {
+    "atMaxBlobsFraction": 0.281737,
+    "birthsPerMinute": 802.445803,
+    "lifetimeP50": 0.883333,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.135417,
+    "rhoOccupancy": 0.31113320462463073,
+    "rhoTracks": 0.5203760716168809,
+    "trackCountFlicker": 0.42881,
+    "trackingRho": 0.41575463812075586,
+    "tracksP50": 26.0,
+    "tracksP95": 35.0,
+    "zeroTrackFraction": 0.001668
+   }
+  },
+  "Forest_Path.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.05,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.002391,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 1
+   },
+   "sourceSha256": "9c9cdc23a981306b8692d36bf306c41b5c93dc89b7d5c85cd21f9369f473006e",
+   "summary": {
+    "atMaxBlobsFraction": 0.083227,
+    "birthsPerMinute": 439.860362,
+    "lifetimeP50": 1.016667,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.407986,
+    "rhoOccupancy": 0.4843652005441446,
+    "rhoTracks": 0.30805159362513884,
+    "trackCountFlicker": 0.23873,
+    "trackingRho": 0.39620839708464173,
+    "tracksP50": 20.0,
+    "tracksP95": 26.0,
+    "zeroTrackFraction": 0.000952
+   }
+  },
+  "Glass_Flower.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 0,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.35,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.0008,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 16
+   },
+   "sourceSha256": "41a3be9b58124387f9bbeedbc7fa4efcd73580ce76837758aa1f95d679cadef1",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 252.631579,
+    "lifetimeP50": 0.916667,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.119792,
+    "rhoOccupancy": 0.3855073432456979,
+    "rhoTracks": 0.2827317550141777,
+    "trackCountFlicker": 0.126761,
+    "trackingRho": 0.3341195491299378,
+    "tracksP50": 6.0,
+    "tracksP95": 10.0,
+    "zeroTrackFraction": 0.010526
+   }
+  },
+  "Hurricane_Milton.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 2,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.05,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.014357,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 2
+   },
+   "sourceSha256": "9bd8ce8c0f65188b6442c51139ba80fcf500e26269f76067997b2099a5ddfdf9",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 188.488932,
+    "lifetimeP50": 0.983333,
+    "longestZeroRunS": 0.55,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.428819,
+    "rhoOccupancy": 0.20746036856288488,
+    "rhoTracks": 0.22681667640343584,
+    "trackCountFlicker": 0.104736,
+    "trackingRho": 0.21713852248316035,
+    "tracksP50": 5.0,
+    "tracksP95": 9.0,
+    "zeroTrackFraction": 0.008277
+   }
+  },
+  "Ladybug.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.35,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.0008,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 7
+   },
+   "sourceSha256": "c6d3d9ca58c06b42c248805b33f0776caacccc2d201fc1368e6f50c4e86b3755",
+   "summary": {
+    "atMaxBlobsFraction": 0.303299,
+    "birthsPerMinute": 624.699177,
+    "lifetimeP50": 1.516667,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.300347,
+    "rhoOccupancy": 0.7687089684371095,
+    "rhoTracks": 0.6972677062545316,
+    "trackCountFlicker": 0.329531,
+    "trackingRho": 0.7329883373458206,
+    "tracksP50": 22.0,
+    "tracksP95": 31.0,
+    "zeroTrackFraction": 0.0019
+   }
+  },
+  "Lightning_Storm.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 2,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.35,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.0008,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 40
+   },
+   "sourceSha256": "160697439fc0ce0321db9f0727c98a493e212d7b15f266640b4777d5f0cc1a6c",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 221.234568,
+    "lifetimeP50": 0.65,
+    "longestZeroRunS": 4.75,
+    "missedBusy": 0.0891089108910891,
+    "occupancyP50": 0.074653,
+    "rhoOccupancy": 0.46228300149623647,
+    "rhoTracks": 0.4331157012287641,
+    "trackCountFlicker": 0.122942,
+    "trackingRho": 0.4476993513625003,
+    "tracksP50": 3.0,
+    "tracksP95": 9.0,
+    "zeroTrackFraction": 0.213443
+   }
+  },
+  "Lily_Bloom.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.35,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.00341,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 21
+   },
+   "sourceSha256": "f08ace8f4e1e594151fb8a48c745b08660a0712d0037dbd95e8ee573225817ea",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 66.481994,
+    "lifetimeP50": 0.95,
+    "longestZeroRunS": 4.25,
+    "missedBusy": 0.18888888888888888,
+    "occupancyP50": 0.041667,
+    "rhoOccupancy": 0.5486068344186636,
+    "rhoTracks": 0.5451716571711154,
+    "trackCountFlicker": 0.036969,
+    "trackingRho": 0.5468892457948895,
+    "tracksP50": 1.0,
+    "tracksP95": 3.9,
+    "zeroTrackFraction": 0.364728
+   }
+  },
+  "Melting_Flower.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 2,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.35,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.0008,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 40
+   },
+   "sourceSha256": "7452c93ad288243f05ae051f76d85ba508060966c0328a1c997bfab3062f4a63",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 23.076923,
+    "lifetimeP50": 0.516667,
+    "longestZeroRunS": 3.816667,
+    "missedBusy": 0.8,
+    "occupancyP50": 0.0,
+    "rhoOccupancy": -0.02806398335522236,
+    "rhoTracks": -0.028830056426555117,
+    "trackCountFlicker": 0.012862,
+    "trackingRho": -0.028447019890888738,
+    "tracksP50": 0.0,
+    "tracksP95": 1.0,
+    "zeroTrackFraction": 0.801282
+   }
+  },
+  "Mountain_Flight.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.201786,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.002646,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 37
+   },
+   "sourceSha256": "3dcdc721e864e3aca3c9c99ac393f728a294380cdd630d850906098edeedb447",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 101.73913,
+    "lifetimeP50": 3.083333,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.15625,
+    "rhoOccupancy": 0.48502413107373016,
+    "rhoTracks": -0.12830848963477487,
+    "trackCountFlicker": 0.048966,
+    "trackingRho": 0.17835782071947764,
+    "tracksP50": 6.0,
+    "tracksP95": 9.0,
+    "zeroTrackFraction": 0.003261
+   }
+  },
+  "Neon_Drip.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 2,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.245153,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.002901,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 94
+   },
+   "sourceSha256": "9942381049ca9ab8710b002354db8d01901cb2f4bc27bef3989a6c161d9ad146",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 244.852941,
+    "lifetimeP50": 1.716667,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.231771,
+    "rhoOccupancy": -0.10209525516079908,
+    "rhoTracks": -0.03151666878731418,
+    "trackCountFlicker": 0.116022,
+    "trackingRho": -0.06680596197405662,
+    "tracksP50": 9.0,
+    "tracksP95": 11.0,
+    "zeroTrackFraction": 0.005515
+   }
+  },
+  "Raindrops_On_Leaves.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.158418,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.0001,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 1
+   },
+   "sourceSha256": "c1364e25e30bc49776940c5b403580afcad92781488358c40154dc8892507850",
+   "summary": {
+    "atMaxBlobsFraction": 0.999272,
+    "birthsPerMinute": 407.127273,
+    "lifetimeP50": 2.516667,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.498264,
+    "rhoOccupancy": 0.907283182483024,
+    "rhoTracks": 0.25185867745398854,
+    "trackCountFlicker": 0.215351,
+    "trackingRho": 0.5795709299685062,
+    "tracksP50": 29.0,
+    "tracksP95": 34.0,
+    "zeroTrackFraction": 0.001091
+   }
+  },
+  "Rainfall.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.370918,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.0001,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 19
+   },
+   "sourceSha256": "6a78a2d9e32129721e1a1ad899937101b71c051a1e7c8cea617a82fa370f138c",
+   "summary": {
+    "atMaxBlobsFraction": 0.832744,
+    "birthsPerMinute": 751.322751,
+    "lifetimeP50": 1.65,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.241319,
+    "rhoOccupancy": 0.13154106227068887,
+    "rhoTracks": 0.12313700640064429,
+    "trackCountFlicker": 0.396471,
+    "trackingRho": 0.12733903433566657,
+    "tracksP50": 35.0,
+    "tracksP95": 39.0,
+    "zeroTrackFraction": 0.001764
+   }
+  },
+  "Snail.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.466327,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.004683,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 21
+   },
+   "sourceSha256": "789a25e96e937dcb8fc1eae4ef4fcfaeb09035ab453c370cb3cbfa7f72228b02",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 145.071296,
+    "lifetimeP50": 0.65,
+    "longestZeroRunS": 0.483333,
+    "missedBusy": 0.04477611940298507,
+    "occupancyP50": 0.109375,
+    "rhoOccupancy": 0.28026893123048924,
+    "rhoTracks": 0.2690389933494718,
+    "trackCountFlicker": 0.080645,
+    "trackingRho": 0.2746539622899805,
+    "tracksP50": 2.0,
+    "tracksP95": 5.0,
+    "zeroTrackFraction": 0.052697
+   }
+  },
+  "Stormy_Waves.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.648469,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.003155,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 30
+   },
+   "sourceSha256": "161aa108dc30f3d2a5d3360fafe5aa634c38b60c32208e5bc0609c372591fbed",
+   "summary": {
+    "atMaxBlobsFraction": 0.014286,
+    "birthsPerMinute": 206.243773,
+    "lifetimeP50": 1.95,
+    "longestZeroRunS": 1.55,
+    "missedBusy": 0.001996007984031936,
+    "occupancyP50": 0.274306,
+    "rhoOccupancy": 0.6651136198406417,
+    "rhoTracks": 0.6808867394536586,
+    "trackCountFlicker": 0.111111,
+    "trackingRho": 0.6730001796471501,
+    "tracksP50": 9.0,
+    "tracksP95": 17.0,
+    "zeroTrackFraction": 0.025241
+   }
+  },
+  "Tenerife_Shore.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 2,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.509694,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.002137,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 50
+   },
+   "sourceSha256": "cd034357b29a99e419570e09455da850402ec53494bb7ce5608c1fe19e994f61",
+   "summary": {
+    "atMaxBlobsFraction": 0.150132,
+    "birthsPerMinute": 270.0,
+    "lifetimeP50": 1.483333,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.258681,
+    "rhoOccupancy": 0.712012494172455,
+    "rhoTracks": 0.6220850650671353,
+    "trackCountFlicker": 0.145239,
+    "trackingRho": 0.6670487796197953,
+    "tracksP50": 15.0,
+    "tracksP95": 25.0,
+    "zeroTrackFraction": 0.001316
+   }
+  },
+  "Turquoise_Waves.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 1,
+    "erodeIterations": 0,
+    "maxBlobAreaNormalized": 0.05,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.008502,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 21
+   },
+   "sourceSha256": "b97fc3d0a50371dfefc2a69d289710c10a47a286d47df142053f0e0f515b1619",
+   "summary": {
+    "atMaxBlobsFraction": 0.0,
+    "birthsPerMinute": 143.100511,
+    "lifetimeP50": 1.083333,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.305556,
+    "rhoOccupancy": 0.21958117747263664,
+    "rhoTracks": 0.2859689996082964,
+    "trackCountFlicker": 0.076136,
+    "trackingRho": 0.25277508854046654,
+    "tracksP50": 5.0,
+    "tracksP95": 8.0,
+    "zeroTrackFraction": 0.001704
+   }
+  },
+  "White_Sand_Beach.mp4": {
+   "detectorConfig": {
+    "analysis": "320x180",
+    "dilateIterations": 2,
+    "erodeIterations": 1,
+    "maxBlobAreaNormalized": 0.774235,
+    "maxBlobs": 12,
+    "minBlobAreaNormalized": 0.002137,
+    "processEveryNFrames": 2,
+    "source": "stored profile",
+    "threshold": 2
+   },
+   "sourceSha256": "2715eb5fc60600919254f5ca214d9669126bbf56171764efe25ab2853368755d",
+   "summary": {
+    "atMaxBlobsFraction": 0.194774,
+    "birthsPerMinute": 358.293839,
+    "lifetimeP50": 2.35,
+    "longestZeroRunS": 0.05,
+    "missedBusy": 0.0,
+    "occupancyP50": 0.376736,
+    "rhoOccupancy": 0.5239478668167088,
+    "rhoTracks": 0.3671519824214079,
+    "trackCountFlicker": 0.172005,
+    "trackingRho": 0.44554992461905835,
+    "tracksP50": 21.0,
+    "tracksP95": 25.0,
+    "zeroTrackFraction": 0.003555
+   }
+  }
+ },
+ "comment": "Generated by tools/blob-calibration/build_reference.py - do not edit by hand.",
+ "envelope": {
+  "band": {
+   "birthsPerMinute": {
+    "hi": 944.0158375000001,
+    "lo": 0.0,
+    "median": 252.631579
+   },
+   "lifetimeP50": {
+    "hi": 3.3399996,
+    "lo": 0.26000039999999996,
+    "median": 1.15
+   },
+   "longestZeroRunS": {
+    "hi": 5.22,
+    "lo": 0.0,
+    "median": 0.05
+   },
+   "occupancyP50": {
+    "hi": 0.5862845999999999,
+    "lo": 0.0,
+    "median": 0.241319
+   },
+   "trackCountFlicker": {
+    "hi": 0.4970567,
+    "lo": 0.0,
+    "median": 0.126761
+   },
+   "tracksP50": {
+    "hi": 38.5,
+    "lo": 0.0,
+    "median": 9.0
+   },
+   "tracksP95": {
+    "hi": 42.8,
+    "lo": 0.0,
+    "median": 15.0
+   }
+  },
+  "missedBusy": {
+   "p90": 0.07137579429584756
+  },
+  "trackingRho": {
+   "cap": 0.39620839708464173,
+   "p25": 0.17835782071947764
+  }
+ },
+ "envelopeDefinition": "band: per metric corpus min..max widened 10%; trackingRho: cap = median, p25; missedBusy: p90",
+ "replay": {
+  "dt": 0.016666666666666666,
+  "frameSource": "analysis-grid-sampled",
+  "loops": 1,
+  "renderFps": 60.0
+ },
+ "revision": "839ba095cce36042",
+ "trackerConfig": {
+  "maxAssociationDistanceNormalized": 0.18000000715255737,
+  "maxMissingSeconds": 0.5,
+  "minIoU": 0.07999999821186066,
+  "positionSmoothing": 0.3499999940395355,
+  "sizeSmoothing": 0.25
+ }
+}

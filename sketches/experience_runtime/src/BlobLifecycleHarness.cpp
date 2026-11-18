@@ -528,12 +528,21 @@ void BlobLifecycleHarness::step(float dt) {
 			runOneFrame(dt);
 			trackEffectPerFrame();
 			framesInPhase_++;
+			int fragmentsNow = runtime_.currentHudFrameData().scene.activeItemCount.value_or(0);
 			if (effectStepFramesSinceMediaChange_ < 0 && currentMediaId() != effectStepMediaBefore_) {
 				effectStepFramesSinceMediaChange_ = 0;
+				// Clip boundary: BlobProductionScene resets the core when the
+				// media changes, so nothing from the previous clip may still be
+				// on screen in the very frame the change is first seen.
+				clipSwitchChecks_++;
+				logResult("Clip switch " + ofToString(clipSwitchChecks_) + ": previous clip's fragments dropped on the change frame",
+					fragmentsNow == 0,
+					"fragmentsBefore=" + ofToString(fragmentsLastFrame_) + " fragmentsOnChangeFrame=" + ofToString(fragmentsNow));
 			} else if (effectStepFramesSinceMediaChange_ >= 0) {
 				effectStepFramesSinceMediaChange_++;
 			}
 
+			fragmentsLastFrame_ = fragmentsNow;
 			bool settled = effectStepSettled(effectStepFramesSinceMediaChange_);
 			bool timedOut = framesInPhase_ >= kEffectStepTimeoutFrames;
 			if (!settled && !timedOut) {

@@ -36,6 +36,15 @@ Only the directory scan is mirrored, because the production scan (`ofDirectory`)
 
 ## Adding a new video
 
-1. Run `blob-region-prototype` and navigate to the video (`n`/`p`).
-2. Tune the detector and save (`s`).
-3. Rerun the deploy. The check passes.
+Use the ingest pipeline; it normalizes the clip, auto-calibrates its preset and publishes everything, so this
+check passes without hand-tuning:
+
+```sh
+python3 tools/ingest/ingest_media.py clip.mov                                      # publish
+python3 tools/ingest/ingest_media.py clip.mov --stage-dir ~/blob-trial --preview   # trial, runtime untouched
+```
+
+See [`docs/blob-media-ingest-runbook.md`](../../docs/blob-media-ingest-runbook.md). The pipeline also runs this
+tool on the staged files as its package-integrity check. (The older manual route, tuning in
+`blob-region-prototype` and saving with `s`, still works and writes the same profile file, but it is no longer
+the standard path.)

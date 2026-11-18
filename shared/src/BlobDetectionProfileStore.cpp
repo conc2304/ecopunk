@@ -115,8 +115,8 @@ BlobDetectionProfileStore::LoadStatus BlobDetectionProfileStore::loadFromString(
 		return invalid("not a JSON object");
 	}
 	if (!doc.contains("schemaVersion") || !doc["schemaVersion"].is_number_integer()
-		|| doc["schemaVersion"].get<int>() != kSchemaVersion) {
-		return invalid("schemaVersion must be " + std::to_string(kSchemaVersion));
+		|| doc["schemaVersion"].get<int>() < kMinSchemaVersion || doc["schemaVersion"].get<int>() > kSchemaVersion) {
+		return invalid("schemaVersion must be " + std::to_string(kMinSchemaVersion) + ".." + std::to_string(kSchemaVersion));
 	}
 	if (!doc.contains("profiles") || !doc["profiles"].is_object()) {
 		return invalid("missing \"profiles\" object");
@@ -188,6 +188,55 @@ bool BlobDetectionProfileStore::set(const std::string & mediaId, const BlobDetec
 		}
 	}
 	profiles_.emplace_back(mediaId, check);
+	return true;
+}
+
+std::optional<std::string> BlobDetectionProfileStore::sourceHash(const std::string & mediaId) const {
+	const json & ps = document_["profiles"];
+	if (!ps.contains(mediaId) || !ps[mediaId].is_object()) return std::nullopt;
+	const json & e = ps[mediaId];
+	if (!e.contains("sourceHash") || !e["sourceHash"].is_string()) return std::nullopt;
+	return e["sourceHash"].get<std::string>();
+}
+
+const json * BlobDetectionProfileStore::calibration(const std::string & mediaId) const {
+	const json & ps = document_["profiles"];
+	if (!ps.contains(mediaId) || !ps[mediaId].is_object()) return nullptr;
+	const json & e = ps[mediaId];
+	if (!e.contains("calibration") || !e["calibration"].is_object()) return nullptr;
+	return &e["calibration"];
+}
+
+bool BlobDetectionProfileStore::setProvenance(
+	const std::string & mediaId, const std::string & hash, const json & calibration, std::string & error) {
+	if (mediaId.empty() || find(mediaId) == nullptr) {
+		error = "no profile for '" + mediaId + "' — set a profile before its provenance";
+		return false;
+	}
+	if (hash.empty()) {
+		error = "empty sourceHash";
+		return false;
+	}
+	if (!calibration.is_null() && !calibration.is_object()) {
+		error = "calibration must be a JSON object";
+		return false;
+	}
+	json & e = document_["profiles"][mediaId];
+	e["sourceHash"] = hash;
+	if (calibration.is_object() && !calibration.empty()) {
+		e["calibration"] = calibration;
+	} else {
+		e.erase("calibration");
+	}
+	document_["schemaVersion"] = kSchemaVersion;
+	return true;
+}
+
+bool BlobDetectionProfileStore::erase(const std::string & mediaId) {
+	if (!document_["profiles"].contains(mediaId)) return false;
+	document_["profiles"].erase(mediaId);
+	profiles_.erase(std::remove_if(profiles_.begin(), profiles_.end(),
+		[&](const auto & kv) { return kv.first == mediaId; }), profiles_.end());
 	return true;
 }
 

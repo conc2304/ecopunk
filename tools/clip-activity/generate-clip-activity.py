@@ -13,17 +13,11 @@ Requires ffmpeg/ffprobe on PATH. Only the standard library is used.
     python3 tools/clip-activity/generate-clip-activity.py --force    # re-measure everything
     python3 tools/clip-activity/generate-clip-activity.py --check    # exit 1 if the file is stale/missing
 
-TODO: let users upload single videos to add to the experience, instead of dropping files into
-assets/shared/media/ by hand. An upload should run through one pipeline, in order:
-  1. Format: convert to the container, codec and resolution the Pi needs (what tools/convert_media.sh
-     does today: MP4, H.264 Baseline/Main, 540p preferred / 720p max, 24 or 30 fps, no audio, bt709
-     yuv420p).
-  2. Clip activity: measure the converted clip and add it to clip-activity.json. measure() and the
-     per-clip entry here are the building blocks; this script currently re-measures the whole folder.
-  3. Blob coverage: give the new clip a Blob detection preset (tools/blob-preset-coverage and
-     scripts/check-blob-detection-presets.sh report which production videos have none).
-Open questions: where uploads land and who may upload, how a failed stage is reported and rolled back,
-and how the running installation picks up the new clip without a restart.
+The single-clip upload pipeline this file used to describe as a TODO now exists:
+tools/ingest/ingest_media.py (format -> clip activity -> Blob preset -> verify -> atomic publish). It imports
+measure()/probe_duration() from this file and writes one clip's entry, in this file's format, atomically. See
+docs/blob-media-ingest-runbook.md. Still open: a GUI/phone upload that hands files to that command, and
+picking up a new clip without restarting the runtime.
 """
 import argparse
 import json

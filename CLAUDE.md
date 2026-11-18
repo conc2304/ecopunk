@@ -66,6 +66,22 @@ If you're about to touch any sketch in the second row, read the doc/comment
 cited before assuming "just migrate it like the others" is safe — each has a
 specific, documented reason it's excluded.
 
+## Adding media or Blob presets
+
+**Per-clip Blob detector presets are produced by the ingest pipeline, not by hand.** Do not add a clip by
+copying a file into `assets/shared/media/`, do not edit `assets/shared/blob/blob-detection-profiles.json`
+by hand, and do not build a second calibration or video-conversion path. Use
+`tools/ingest/ingest_media.py` (`--stage-dir` for a trial that never touches `assets/`). Procedure, rules
+and known limits: [`docs/blob-media-ingest-runbook.md`](docs/blob-media-ingest-runbook.md); method:
+[`tools/blob-calibration/README.md`](tools/blob-calibration/README.md); evidence:
+[`docs/reviews/blob-auto-calibration-ingest-report.md`](docs/reviews/blob-auto-calibration-ingest-report.md).
+
+- Calibration must run the **production** `BlobDetector`/`BlobTracker` (`sketches/blob-calibration-runner`
+  includes their sources); never substitute an independent OpenCV/Python re-implementation.
+- A clip is never rejected for how it looks. Only technical failures stop an ingest.
+- Deploying (and therefore the Pi) is a human step. The profile file is schema 2 once clips are ingested; a
+  runtime built before that store change rejects it, so the runtime must be built first or deployed with it.
+
 ## Build/validate a sketch
 
 ```bash

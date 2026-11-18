@@ -42,6 +42,40 @@
       "minBlobAreaNormalized": 0.004173,
       "threshold": 2
     },
+    "media.auto.40cafec1": {
+      "calibration": {
+        "algorithmVersion": 2,
+        "confidence": "high",
+        "detectorSourceHash": "459e2820fec18409",
+        "evaluated": 61,
+        "method": "auto",
+        "metrics": {
+          "atMaxBlobsFraction": 0.0,
+          "birthsPerMinute": 29.972248,
+          "lifetimeP50": 2.05,
+          "longestZeroRunS": 4.683333,
+          "missedBusy": 0.0,
+          "occupancyP50": 0.135417,
+          "rhoOccupancy": 0.7311285873866263,
+          "rhoTracks": 0.7689114331923061,
+          "trackCountFlicker": 0.015741,
+          "trackingRho": 0.7500200102894663,
+          "tracksP50": 1.0,
+          "tracksP95": 3.0,
+          "zeroTrackFraction": 0.319149
+        },
+        "outsideReference": {},
+        "referenceRevision": "839ba095cce36042",
+        "score": 0.0,
+        "seed": 1
+      },
+      "dilateIterations": 2,
+      "erodeIterations": 0,
+      "maxBlobAreaNormalized": 0.5,
+      "minBlobAreaNormalized": 0.014,
+      "sourceHash": "f16095513c3b4196373c198a874aabc6adca3b1526afb90bb92c7bad6a18affe",
+      "threshold": 21
+    },
     "media.auto.40d022de": {
       "dilateIterations": 0,
       "erodeIterations": 0,
@@ -84,13 +118,6 @@
       "minBlobAreaNormalized": 0.00341,
       "threshold": 21
     },
-    "media.auto.61933905": {
-      "dilateIterations": 1,
-      "erodeIterations": 0,
-      "maxBlobAreaNormalized": 0.05,
-      "minBlobAreaNormalized": 0.001373,
-      "threshold": 24
-    },
     "media.auto.644595e0": {
       "dilateIterations": 1,
       "erodeIterations": 0,
@@ -104,6 +131,40 @@
       "maxBlobAreaNormalized": 0.370918,
       "minBlobAreaNormalized": 0.0001,
       "threshold": 19
+    },
+    "media.auto.731d3e18": {
+      "calibration": {
+        "algorithmVersion": 2,
+        "confidence": "high",
+        "detectorSourceHash": "459e2820fec18409",
+        "evaluated": 61,
+        "method": "auto",
+        "metrics": {
+          "atMaxBlobsFraction": 0.0,
+          "birthsPerMinute": 183.272727,
+          "lifetimeP50": 1.5,
+          "longestZeroRunS": 0.083333,
+          "missedBusy": 0.0,
+          "occupancyP50": 0.452257,
+          "rhoOccupancy": 0.5216736215949476,
+          "rhoTracks": 0.3010428010410504,
+          "trackCountFlicker": 0.098848,
+          "trackingRho": 0.411358211317999,
+          "tracksP50": 9.0,
+          "tracksP95": 11.0,
+          "zeroTrackFraction": 0.00303
+        },
+        "outsideReference": {},
+        "referenceRevision": "839ba095cce36042",
+        "score": 0.0,
+        "seed": 1
+      },
+      "dilateIterations": 1,
+      "erodeIterations": 0,
+      "maxBlobAreaNormalized": 0.7,
+      "minBlobAreaNormalized": 0.004,
+      "sourceHash": "1ff182f67750112faccde59ffc6fa4ac77a2299df80d63d960d39fce169f3dc3",
+      "threshold": 30
     },
     "media.auto.768dc974": {
       "dilateIterations": 2,
@@ -168,6 +229,40 @@
       "minBlobAreaNormalized": 0.0008,
       "threshold": 7
     },
+    "media.auto.ec1b23fd": {
+      "calibration": {
+        "algorithmVersion": 2,
+        "confidence": "high",
+        "detectorSourceHash": "459e2820fec18409",
+        "evaluated": 82,
+        "method": "auto",
+        "metrics": {
+          "atMaxBlobsFraction": 0.0,
+          "birthsPerMinute": 63.905325,
+          "lifetimeP50": 1.683333,
+          "longestZeroRunS": 0.25,
+          "missedBusy": 0.0,
+          "occupancyP50": 0.355903,
+          "rhoOccupancy": 0.49504369004183324,
+          "rhoTracks": 0.4757837063938368,
+          "trackCountFlicker": 0.033841,
+          "trackingRho": 0.48541369821783503,
+          "tracksP50": 3.0,
+          "tracksP95": 4.0,
+          "zeroTrackFraction": 0.026205
+        },
+        "outsideReference": {},
+        "referenceRevision": "839ba095cce36042",
+        "score": 0.0,
+        "seed": 1
+      },
+      "dilateIterations": 1,
+      "erodeIterations": 0,
+      "maxBlobAreaNormalized": 0.35,
+      "minBlobAreaNormalized": 0.014,
+      "sourceHash": "a7b6b480bef7c0db6092fc9dfa722f4147f84bb2ae3e6927371d2d1eed3f5401",
+      "threshold": 12
+    },
     "media.auto.f26fab29": {
       "dilateIterations": 1,
       "erodeIterations": 1,
@@ -183,5 +278,5 @@
       "threshold": 1
     }
   },
-  "schemaVersion": 1
+  "schemaVersion": 2
 }

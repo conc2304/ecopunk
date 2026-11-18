@@ -151,7 +151,7 @@ void test_malformed_json_error() {
 void test_unsupported_schema_error() {
 	Fixture f("schema");
 	f.addMedia("a.mp4");
-	f.writeProfiles("{\"schemaVersion\": 2, \"profiles\": {}}");
+	f.writeProfiles("{\"schemaVersion\": 3, \"profiles\": {}}");
 	COV_CHECK(f.run().result == Result::Error);
 }
 

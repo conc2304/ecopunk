@@ -60,6 +60,19 @@ footage by accident. Not consumed by the app yet: `VideoSampler` (engineering
 Phase 3) is what actually reads this folder; until then it's just a chosen,
 documented drop point.
 
+### Adding a video to the installation (shared media)
+
+The installation's videos live in `assets/shared/media/` (one canonical root; scenes never keep their own
+copies). **Do not hand-copy files there or hand-tune Blob presets.** One command normalizes the clip,
+measures its motion, auto-calibrates its Blob detector preset and publishes everything atomically:
+
+```sh
+python3 tools/ingest/ingest_media.py clip.mov --stage-dir ~/blob-trial --preview   # try it; runtime untouched
+python3 tools/ingest/ingest_media.py clip.mov                                       # publish, then restart the runtime
+```
+
+Full procedure, deploy-order warning and troubleshooting: [`docs/blob-media-ingest-runbook.md`](docs/blob-media-ingest-runbook.md).
+
 ## Deploy target
 
 Raspberry Pi 3B (quad-core Cortex-A53, 1GB RAM, VideoCore IV GPU) — notably

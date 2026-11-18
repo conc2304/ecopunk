@@ -85,15 +85,16 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 		}
 
 		// "[Sample XX/YY]": upper right, above the clip time (two-line layout only),
-		// 3 px smaller than the native 13 px line and 1 px lower than the title row.
-		constexpr float kSampleScale = 10.0f / 13.0f;
+		// native size and caption colour on the file-title baseline, exactly like the
+		// "[Mode X/Y]" suffix on the mode line.
+		constexpr float kSampleScale = 1.0f;
 		float sampleReserve = 0.0f;
 		if (const auto* sampleRole = input.findRole("sample")) {
 			if (twoLines && sampleRole->shouldRender && !sampleRole->formattedText.empty()) {
 				const auto& t = textCache_.truncateToWidth(sampleRole->formattedText, (right - left) * 0.4f / kSampleScale);
 				ofSetColor(scaledAlpha(colors.caption, opacity));
 				const float sampleW = hudTextWidth(t.text, t.widthLocal, kSampleScale);
-				drawTextScaled(t.text, right - sampleW, titleBaseline + 1.0f, kSampleScale);
+				drawTextScaled(t.text, right - sampleW, titleDrawBaseline, kSampleScale);
 				sampleReserve = sampleW + 12.0f;
 			}
 		}

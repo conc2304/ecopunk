@@ -55,7 +55,12 @@ std::string describeProfile(const std::string & mediaId, const std::string & sou
 
 class BlobDetectionProfileStore {
 public:
-	static constexpr int kSchemaVersion = 1;
+	// Version written for new/upgraded documents. Version 1 documents (no
+	// provenance fields) still load; the first setProvenance() upgrades the
+	// document to 2. Anything outside [kMinSchemaVersion, kSchemaVersion] is
+	// rejected.
+	static constexpr int kSchemaVersion = 2;
+	static constexpr int kMinSchemaVersion = 1;
 	enum class LoadStatus { Loaded, Missing, Invalid };
 
 	// Missing file: empty store, writable (first save creates it).
@@ -71,6 +76,18 @@ public:
 	std::vector<std::string> mediaIds() const; // valid profiles, sorted
 	const std::vector<std::string> & messages() const { return messages_; }
 	bool writable() const { return writable_; }
+
+	// Optional provenance recorded by the ingest pipeline (schema 2). Never
+	// consulted by the runtime's detector path; used to detect that a profile
+	// no longer matches the media file on disk.
+	//   sourceHash   - lowercase hex SHA-256 of the normalized media file
+	//   calibration  - free-form JSON object (algorithm version, seed, metrics)
+	std::optional<std::string> sourceHash(const std::string & mediaId) const;
+	const nlohmann::json * calibration(const std::string & mediaId) const; // nullptr if absent
+	// Requires an existing profile for mediaId. calibration may be null/empty.
+	bool setProvenance(const std::string & mediaId, const std::string & sourceHash, const nlohmann::json & calibration, std::string & error);
+	// Removes a media's entry (profile + provenance). False if absent.
+	bool erase(const std::string & mediaId);
 
 	// Updates one media's entry in memory (other entries untouched).
 	// Refuses an empty mediaId: no hidden filename-based fallback key.

@@ -177,3 +177,14 @@ No desktop-only fallbacks were needed to get this running — the same code path
 - Web parameters and a preset/serialization framework were explicitly out of scope and were not added; all tuning in this prototype is local `ofxGui` sliders only.
 
 **State-ownership / synchronization risk specific to this session:** this work was done in a working tree another agent session was concurrently modifying. The file list in §2 was deliberately kept disjoint from what `git status` showed that session touching at the time (`shared/src/hud/*`, `blueprint_emergence`/`quadrant-crosshair`/`temporal-fields`'s `ofApp.*`, `scripts/check-hud-library-uniqueness.sh`) — but this was verified once, at one point in time; if that session's changes have moved since, a fresh `git status` should be checked before this work is committed or merged.
+
+## Related: per-clip detection presets
+
+The five detector fields (`threshold`, min/max blob area, erode/dilate iterations) are chosen **per clip**
+and stored in `assets/shared/blob/blob-detection-profiles.json`, keyed by the canonical `mediaId`
+(`BlobDetectionProfileStore`, applied once per media change in `BlobProductionScene`, which also resets the
+Blob core at the clip boundary). New clips get their preset from an offline auto-calibration that replays the
+clip through this same detector and tracker; see
+[`blob-media-ingest-runbook.md`](blob-media-ingest-runbook.md) and
+[`reviews/blob-auto-calibration-ingest-report.md`](reviews/blob-auto-calibration-ingest-report.md).
+Tracker settings are not per clip; they stay at `BlobTracker::Config` defaults.

@@ -127,6 +127,10 @@ private:
 	uint64_t effectStepGenerationBefore_ = 0;
 	std::optional<std::string> effectStepMediaBefore_;
 	int effectStepFramesSinceMediaChange_ = -1;
+	// Fragments/regions on screen on the last frame before a media change was
+	// seen, used to prove the clip-boundary reset dropped them.
+	int fragmentsLastFrame_ = 0;
+	int clipSwitchChecks_ = 0;
 	// Per-frame budget/assignment invariants (trackEffectPerFrame()).
 	std::vector<std::pair<int, std::string>> assignScratch_;
 	std::map<int, std::string> assignLast_;

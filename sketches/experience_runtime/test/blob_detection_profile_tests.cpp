@@ -135,7 +135,8 @@ void test_set_rejects_invalid() {
 
 void test_schema_rejection_fails_safe() {
 	const char* bad[] = {
-		R"({"schemaVersion": 2, "profiles": {}})",
+		R"({"schemaVersion": 3, "profiles": {}})",
+		R"({"schemaVersion": 0, "profiles": {}})",
 		R"({"profiles": {}})",
 		R"({"schemaVersion": 1})",
 		R"({"schemaVersion": 1, "profiles": []})",
@@ -151,6 +152,42 @@ void test_schema_rejection_fails_safe() {
 		PRO_CHECK(!s.save(tempPath("never_written"), err));
 	}
 	std::remove(tempPath("never_written").c_str());
+}
+
+void test_provenance_roundtrip_and_v1_upgrade() {
+	const char* v1 = R"({"schemaVersion": 1, "profiles": {"media.auto.aaaaaaaa": {"threshold": 28}}})";
+	BlobDetectionProfileStore s;
+	PRO_CHECK(s.loadFromString(v1) == LS::Loaded);
+	PRO_CHECK(!s.sourceHash("media.auto.aaaaaaaa").has_value());
+	PRO_CHECK(s.calibration("media.auto.aaaaaaaa") == nullptr);
+	PRO_CHECK(s.serialize().find("\"schemaVersion\": 1") != std::string::npos); // untouched until provenance is written
+	std::string err;
+	PRO_CHECK(!s.setProvenance("media.auto.zzzzzzzz", "abc", nlohmann::json::object(), err)); // no profile yet
+	PRO_CHECK(!s.setProvenance("media.auto.aaaaaaaa", "", nlohmann::json::object(), err));
+	PRO_CHECK(!s.setProvenance("media.auto.aaaaaaaa", "abc", nlohmann::json::array(), err));
+	nlohmann::json cal = { { "algorithmVersion", 1 }, { "seed", 7 } };
+	PRO_CHECK(s.setProvenance("media.auto.aaaaaaaa", "deadbeef", cal, err));
+	PRO_CHECK(s.serialize().find("\"schemaVersion\": 2") != std::string::npos);
+	BlobDetectionProfileStore t;
+	PRO_CHECK(t.loadFromString(s.serialize()) == LS::Loaded);
+	PRO_CHECK(t.sourceHash("media.auto.aaaaaaaa") == std::string("deadbeef"));
+	PRO_CHECK(t.calibration("media.auto.aaaaaaaa") != nullptr && (*t.calibration("media.auto.aaaaaaaa"))["seed"] == 7);
+	// provenance must not change the profile itself, and survives a profile re-save
+	PRO_CHECK(*t.find("media.auto.aaaaaaaa")->threshold == 28);
+	BlobDetectionProfile p = *t.find("media.auto.aaaaaaaa");
+	p.threshold = 29;
+	PRO_CHECK(t.set("media.auto.aaaaaaaa", p, err));
+	PRO_CHECK(t.sourceHash("media.auto.aaaaaaaa") == std::string("deadbeef"));
+}
+
+void test_erase_removes_profile_and_entry() {
+	BlobDetectionProfileStore s;
+	PRO_CHECK(s.loadFromString(kTwoProfiles) == LS::Loaded);
+	size_t n = s.size();
+	PRO_CHECK(s.erase("media.auto.aaaaaaaa"));
+	PRO_CHECK(!s.erase("media.auto.aaaaaaaa"));
+	PRO_CHECK(s.size() == n - 1 && s.find("media.auto.aaaaaaaa") == nullptr);
+	PRO_CHECK(s.serialize().find("media.auto.aaaaaaaa") == std::string::npos);
 }
 
 void test_invalid_entry_skipped_and_preserved() {
@@ -232,6 +269,8 @@ int main() {
 	test_update_one_preserves_others();
 	test_set_rejects_invalid();
 	test_schema_rejection_fails_safe();
+	test_provenance_roundtrip_and_v1_upgrade();
+	test_erase_removes_profile_and_entry();
 	test_invalid_entry_skipped_and_preserved();
 	test_missing_file_and_save_load();
 	test_tracker_applies_once_per_media_and_restores_defaults();
