@@ -3,7 +3,10 @@
 #include <filesystem>
 #include <fstream>
 #include "ExperienceRuntime.h"
+#include "MediaPortalLaunch.h"
 #include "ExperienceSettingsPageView.h"
+#include "MediaUploadScreenView.h"
+#include "MediaImportScreenView.h"
 #include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 
 #include "SceneRenderGuard.h"
@@ -16,6 +19,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib> // std::getenv (EXPERIENCE_RUNTIME_HUD_SKIN)
+#include <unistd.h> // access (upload portal tool lookup)
 #include <ctime>   // localtime_r (day/night skin schedule)
 
 ExperienceRuntime::ExperienceRuntime()
@@ -147,6 +151,15 @@ void ExperienceRuntime::refreshSettingsContext(bool rereadOsClock) {
 	for (const auto& b : themes_.dark.backgrounds) c.darkBackgrounds.push_back(b.name);
 	c.zones = &clockService_.zones();
 	c.commonZones = clockService_.commonCount();
+	{ // Media Management is offered only when the portal can actually run here.
+		std::string why;
+		c.uploadAvailable = uploadPortalAvailable(why);
+		c.uploadNote = why;
+		std::string iwhy;
+		c.importAvailable = importAvailable(iwhy);
+		c.importNote = iwhy;
+		c.importDrive = removableWatch_.summary();   // passive: names only, on its own thread
+	}
 	settingsPage_.setContext(c);
 }
 
@@ -185,6 +198,10 @@ void ExperienceRuntime::performSettingsAction(const settingspage::Action& a) {
 	const installation::Settings& s = installation_.settings();
 	switch (a.kind) {
 		case K::Close: closeSettingsPage(); return;
+		case K::OpenImportMedia: openImportScreen(); return;
+		case K::OpenUploadMedia:
+			if (portallaunch::supervised()) requestMaintenance(); else openUploadScreen();
+			return;
 		case K::SetSceneAuto:
 			r.kind = installation::Request::Kind::SetSceneAutoCycle; r.flag = a.flag; break;
 		case K::SetSceneInterval:
@@ -227,6 +244,187 @@ void ExperienceRuntime::performSettingsAction(const settingspage::Action& a) {
 		applySystemMode(installation_.settings().systemMode, "Settings page (background)");
 	}
 	if (installation_.takeSettingsChanged()) saveInstallationSettings();
+}
+
+// -- Media Management > Upload Media ------------------------------------------
+using portallaunch::scriptPath;
+using portallaunch::onPath;
+
+bool ExperienceRuntime::uploadPortalAvailable(std::string& why) const {
+	if (!std::filesystem::exists(portallaunch::scriptPath())) { why = "Upload service not found: " + portallaunch::scriptPath(); return false; }
+	if (!onPath("python3")) { why = "python3 is not installed on this device."; return false; }
+	if (!onPath("ffprobe")) { why = "ffprobe is not installed (needed to check uploaded videos)."; return false; }
+	return true;
+}
+
+// -- Media Management > Import Media (USB / SD) ---------------------------------------------------------------
+bool ExperienceRuntime::importAvailable(std::string& why) const {
+	if (!std::filesystem::exists(portallaunch::importScriptPath())) { why = "Import service not found: " + portallaunch::importScriptPath(); return false; }
+	if (!onPath("python3")) { why = "python3 is not installed on this device."; return false; }
+	if (!onPath("ffprobe")) { why = "ffprobe is not installed (needed to check videos)."; return false; }
+	return true;
+}
+
+void ExperienceRuntime::openImportScreen() {
+	if (importScreen_.isOpen()) return;
+	const mediaportal::Config cfg = portallaunch::makeImportConfig("browse");
+	importStatus_ = mediaimport::Status();
+	importLocalNote_.clear();
+	std::string err;
+	importEverStarted_ = importSvc_.start(cfg, err);
+	if (!importEverStarted_) {
+		importStatus_.valid = true;
+		importStatus_.state = "Error";
+		importStatus_.phase = "browse";
+		importStatus_.message = err;
+		ofLogError("MediaImport") << err;
+	} else {
+		ofLogNotice("MediaImport") << "import service started (pid " << importSvc_.pid() << ", state dir " << cfg.stateDir << ")";
+	}
+	importCloseRequestedAt_ = -1.0;
+	lastImportOkAt_ = steadySeconds(); // swallow the OK that opened the screen
+	importScreen_.open();
+}
+
+void ExperienceRuntime::closeImportScreen() {
+	importSvc_.stop();
+	importScreen_.dismiss();
+	importEverStarted_ = false;
+	ofLogNotice("MediaImport") << "import screen closed; service stopped";
+}
+
+void ExperienceRuntime::tickImportScreen() {
+	if (!importScreen_.isOpen()) return;
+	importSvc_.update();
+	if (importEverStarted_ && !importSvc_.raw().empty()) {
+		mediaimport::Status s = mediaimport::parseStatus(importSvc_.raw());
+		if (s.valid) importStatus_ = s;
+	}
+	if (!importLocalNote_.empty()) importStatus_.message = importLocalNote_;   // a runtime-side notice outranks the service's line
+	importScreen_.sync(importStatus_);
+	if (importScreen_.phase() == mediaimport::Phase::Closing) {
+		const double now = steadySeconds();
+		if (!importSvc_.running()) { closeImportScreen(); closeSettingsPage(); }
+		else if (importCloseRequestedAt_ >= 0.0 && now - importCloseRequestedAt_ > 20.0) {
+			ofLogWarning("MediaImport") << "import service did not exit within 20 s; terminating it";
+			closeImportScreen();
+			closeSettingsPage();
+		}
+	}
+}
+
+bool ExperienceRuntime::handleImportKey(int key) {
+	if (!importScreen_.isOpen()) return false;
+	if (auto d = inputRouter_.translateToDpad(key)) {
+		if (*d == DpadInput::Ok) {
+			const double now = steadySeconds();
+			if (lastImportOkAt_ >= 0.0 && now - lastImportOkAt_ < 0.25) return true;
+			lastImportOkAt_ = now;
+		}
+		const mediaimport::Action a = importScreen_.handle(*d, importStatus_);
+		switch (a.kind) {
+			case mediaimport::Action::Kind::Send: importLocalNote_.clear(); if (importSvc_.running()) importSvc_.commandJson(a.json); break;
+			case mediaimport::Action::Kind::Exit:
+				if (importSvc_.running()) { importSvc_.commandJson("{\"cmd\":\"exit\"}"); importCloseRequestedAt_ = steadySeconds(); }
+				break;
+			case mediaimport::Action::Kind::CancelExit:
+				if (importSvc_.running()) { importSvc_.commandJson("{\"cmd\":\"cancel_exit\"}"); importCloseRequestedAt_ = steadySeconds(); }
+				break;
+			case mediaimport::Action::Kind::ProcessNow:
+				// Processing is heavy (ffmpeg, calibration). It runs in the maintenance phase, with every scene and
+				// decoder released: the experience ends itself and the supervisor starts the maintenance shell.
+				if (portallaunch::supervised()) {
+					importSvc_.stop();   // release the service's lock; the maintenance shell resumes the same job store
+					portallaunch::writeMarker("import");
+					ofLogNotice("Maintenance") << "leaving the experience to process staged clips (exit " << portallaunch::kExitEnterMaintenance << ")";
+					ofExit(portallaunch::kExitEnterMaintenance);
+				} else {
+					importLocalNote_ = "Processing needs the supervised launcher (tools/supervisor/ecopunk_supervisor.sh) so the experience can release its resources.";
+				}
+				break;
+			case mediaimport::Action::Kind::None: break;
+		}
+	}
+	return true;
+}
+
+// Supervised production path: instead of running a heavy job beside the scenes and video decoders, the experience
+// ends itself with a code the supervisor understands. The OS then reclaims every scene, decoder and GL object;
+// the supervisor runs the maintenance shell and starts the experience again afterwards.
+void ExperienceRuntime::requestMaintenance() {
+	portallaunch::writeMarker("upload");
+	ofLogNotice("Maintenance") << "leaving the experience for maintenance (exit " << portallaunch::kExitEnterMaintenance << ")";
+	ofExit(portallaunch::kExitEnterMaintenance);
+}
+
+void ExperienceRuntime::openUploadScreen() {
+	if (uploadScreen_.isOpen()) return;
+	// In-process (unsupervised/dev) portal: trial by default, never touches assets/shared. The supervised
+	// production path never gets here; see requestMaintenance().
+	const mediaportal::Config cfg = portallaunch::makeConfig("trial");
+	portalStartFailure_ = mediaportal::Status();
+	std::string err;
+	portalEverStarted_ = portal_.start(cfg, err);
+	if (!portalEverStarted_) {
+		portalStartFailure_.valid = true;
+		portalStartFailure_.state = "Error";
+		portalStartFailure_.message = err;
+		ofLogError("MediaPortal") << err;
+	} else {
+		ofLogNotice("MediaPortal") << "portal process started (pid " << portal_.pid() << ", state dir " << cfg.stateDir << ")";
+	}
+	portalCloseRequestedAt_ = -1.0;
+	lastUploadOkAt_ = steadySeconds(); // swallow the OK (and its key-repeat) that opened the screen
+	uploadScreen_.open();
+}
+
+void ExperienceRuntime::closeUploadScreen() {
+	portal_.stop();
+	uploadScreen_.dismiss();
+	portalEverStarted_ = false;
+	ofLogNotice("MediaPortal") << "upload screen closed; portal stopped";
+}
+
+void ExperienceRuntime::tickUploadScreen() {
+	if (!uploadScreen_.isOpen()) {
+		// Dev/screenshot hook, same family as the other EXPERIENCE_RUNTIME_* switches.
+		if (!uploadScreenAutoOpened_ && std::getenv("EXPERIENCE_RUNTIME_OPEN_UPLOAD_SCREEN") && ofGetFrameNum() > 45) {
+			uploadScreenAutoOpened_ = true;
+			openUploadScreen();
+		}
+		return;
+	}
+	portal_.update();
+	uploadScreen_.sync(portal_.status());
+	if (uploadScreen_.phase() == uploadscreen::Phase::Closing) {
+		const double now = steadySeconds();
+		if (!portal_.running()) { // the portal said goodbye and exited: back to the experience
+			closeUploadScreen();
+			closeSettingsPage();
+		} else if (portalCloseRequestedAt_ >= 0.0 && now - portalCloseRequestedAt_ > 20.0) {
+			ofLogWarning("MediaPortal") << "portal did not exit within 20 s of the close request; terminating it";
+			closeUploadScreen();
+			closeSettingsPage();
+		}
+	}
+}
+
+bool ExperienceRuntime::handleUploadKey(int key) {
+	if (!uploadScreen_.isOpen()) return false;
+	if (auto d = inputRouter_.translateToDpad(key)) {
+		if (*d == DpadInput::Ok) {
+			const double now = steadySeconds();
+			if (lastUploadOkAt_ >= 0.0 && now - lastUploadOkAt_ < 0.25) return true;
+			lastUploadOkAt_ = now;
+		}
+		const uploadscreen::Action a = uploadScreen_.handle(*d, portal_.status());
+		if (a.kind == uploadscreen::Action::Kind::CloseSession) {
+			if (portal_.running()) { portal_.command("close"); portalCloseRequestedAt_ = steadySeconds(); }
+		} else if (a.kind == uploadscreen::Action::Kind::CancelAndClose) {
+			if (portal_.running()) { portal_.command("cancel_close"); portalCloseRequestedAt_ = steadySeconds(); }
+		}
+	}
+	return true;
 }
 
 bool ExperienceRuntime::handleSettingsKey(int key) {
@@ -441,6 +639,7 @@ void ExperienceRuntime::establishGlobalRenderingBaseline() {
 }
 
 void ExperienceRuntime::setup() {
+	removableWatch_.start(); // passive drive detection: names only, own thread, no side effects
 	// HUD activity log: wrap the current logger channel (the console prints
 	// exactly as before) and keep the last lines for HudFrameData::activityLog.
 	if (!logCapture_) {
@@ -970,6 +1169,8 @@ void ExperienceRuntime::tickSkinSchedule(bool force) {
 void ExperienceRuntime::update(float dt) {
 	// Interactive HUD region: available only while a port exists and the active scene advertises option axes.
 	hudCompositorBridge_.setInteractiveOptionAxes(regionOptionSink_ ? sceneManager_.activeOptionAxisCount() : 0);
+	tickUploadScreen();
+	tickImportScreen();
 	if (settingsPage_.isOpen()) refreshSettingsContext(false);
 	else if (escapeQuitSuppressed_ && !hudCompositorBridge_.orbitEditorOpen() && !hudCompositorBridge_.interactiveActive()) { // restored one frame after closing: the closing ESC must not quit
 		ofSetEscapeQuitsApp(true);
@@ -1548,6 +1749,8 @@ void ExperienceRuntime::drawComposition() {
 	hudCompositorBridge_.draw();
 	if (typography_) typography_->drawOverlay(); // dev-only info panel, above the HUD
 	if (settingsPage_.isOpen()) drawExperienceSettingsPage(settingsPage_); // topmost: Experience Settings
+	if (importScreen_.isOpen()) drawMediaImportScreen(importScreen_, importStatus_, importSvc_.running(), importEverStarted_, false);
+	if (uploadScreen_.isOpen()) drawMediaUploadScreen(uploadScreen_, portal_.status().valid ? portal_.status() : portalStartFailure_, portal_.running(), portalEverStarted_);
 	presentationCounters_.hudDraws++;
 }
 
@@ -1563,6 +1766,9 @@ void ExperienceRuntime::presentComposedFrame() {
 }
 
 void ExperienceRuntime::exit() {
+	importSvc_.stop(); // same for the import service (and any copy it is running)
+	removableWatch_.stop();
+	portal_.stop(); // never leave the upload portal (listener, worker, ffprobe) running after the runtime
 	sceneColor_.shutdown(); // release sampler fences while the GL context is alive
 	paletteSink_.close(); // OC-003-F: flush CSVs + palette_summary.json (no-op when closed)
 	videoColor_.shutdown();
@@ -1758,7 +1964,7 @@ bool ExperienceRuntime::exitImmersiveOnInput() {
 
 void ExperienceRuntime::pointerPressed(float x, float y) {
 	interactionPending_ = true;
-	if (settingsPage_.isOpen()) return; // the page is keyboard/D-pad only; a press must not leak underneath
+	if (settingsPage_.isOpen() || uploadScreen_.isOpen() || importScreen_.isOpen()) return; // the page is keyboard/D-pad only; a press must not leak underneath
 	// RT-007: framebuffer -> canonical canvas through the inverse of the
 	// final presentation transform (no pointer-driven HUD control exists
 	// yet; the press itself only exits IMMERSIVE).
@@ -1787,6 +1993,10 @@ void ExperienceRuntime::keyPressed(int key) {
 	interactionPending_ = true; // any key is an interaction: restart the autoplay periods
 	// IMMERSIVE: any key only exits (and is consumed).
 	if (exitImmersiveOnInput()) return;
+
+	// Upload Media screen sits above the Settings page and consumes every key while open.
+	if (handleImportKey(key)) return;
+	if (handleUploadKey(key)) return;
 
 	// Experience Settings page: F1 / ',' open it; while open it consumes every key.
 	if (handleSettingsKey(key)) return;

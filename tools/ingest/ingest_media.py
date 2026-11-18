@@ -43,7 +43,8 @@ _ASSETS = Path(os.environ["INGEST_ASSETS_DIR"]).resolve() if os.environ.get("ING
 MEDIA = _ASSETS / "media"
 PROFILES = _ASSETS / "blob/blob-detection-profiles.json"
 ACTIVITY = _ASSETS / "clip-activity/clip-activity.json"
-CACHE = ROOT / "tools/ingest/cache"
+# INGEST_CACHE_DIR likewise redirects the result cache (tests use a fresh one so they do real work).
+CACHE = Path(os.environ["INGEST_CACHE_DIR"]).resolve() if os.environ.get("INGEST_CACHE_DIR") else ROOT / "tools/ingest/cache"
 COVERAGE_TOOL = ROOT / "tools/blob-preset-coverage/blob_preset_coverage"
 PROFILE_SCHEMA = 2
 
@@ -403,6 +404,8 @@ def main():
     ap.add_argument("--preview", action="store_true", help="also render a side-by-side tracking video (AUTO vs DEFAULTS, plus STORED if the clip has one)")
     ap.add_argument("--no-open", action="store_true", help="with --preview: do not open the video when done (it opens automatically in an interactive terminal)")
     ap.add_argument("--backfill-source-hashes", action="store_true")
+    ap.add_argument("--machine", action="store_true",
+                    help="also print '@@STAGE i n id' before each step and '@@RESULT {json}' at the end (used by the upload portal)")
     args = ap.parse_args()
 
     global MEDIA, PROFILES, ACTIVITY
@@ -451,6 +454,8 @@ def main():
         t0 = time.time()
         for i, (pid, _v, _d, fn) in enumerate(order, 1):
             t = time.time()
+            if args.machine:
+                print(f"@@STAGE {i} {len(order)} {pid}", flush=True)
             print(f"[{i}/{len(order)}] {pid} ...", end=" ", flush=True)
             try:
                 status = fn(ctx)
@@ -459,6 +464,9 @@ def main():
                 return 3
             print(f"{status}  ({time.time() - t:.1f}s)")
         c = ctx["calibration"]["chosen"]
+        if args.machine:
+            print("\n@@RESULT " + json.dumps({"name": name, "mediaId": ctx["mediaId"], "confidence": c["confidence"],
+                                              "sha256": ctx["sha256"], "published": not args.stage_dir}), flush=True)
         print(f"\nDone in {time.time() - t0:.0f}s. Preset: {c['detector']}")
         print(f"Calibration confidence: {c['confidence']}" + (f"; differs from the reference corpus on: {c['outsideReference']}" if c["outsideReference"] else ""))
         if args.preview and ctx.get("preview") and not args.no_open and sys.stdout.isatty():

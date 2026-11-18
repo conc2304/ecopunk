@@ -54,6 +54,8 @@ enum class RowId {
 	TimeSync,
 	DateTime,
 	ApplyClock,
+	ImportMedia,
+	UploadMedia,
 	ReturnBottom,
 };
 
@@ -74,21 +76,24 @@ inline const char* rowKey(RowId r) {
 		case RowId::TimeSync: return "settings.time_sync";
 		case RowId::DateTime: return "settings.datetime";
 		case RowId::ApplyClock: return "settings.apply_clock";
+		case RowId::ImportMedia: return "settings.import_media";
+		case RowId::UploadMedia: return "settings.upload_media";
 		case RowId::ReturnBottom: return "settings.return_bottom";
 	}
 	return "";
 }
-constexpr int kRowCount = 16;
+constexpr int kRowCount = 18;
 
 // Tabs: Left/Right (when not editing) switch between them. Each tab shows only its own rows
 // (plus the two Return rows, which every tab carries), so the page never outgrows its frame.
-enum class Tab { Automation, Display, DateTime };
-constexpr int kTabCount = 3;
+enum class Tab { Automation, Display, DateTime, Media };
+constexpr int kTabCount = 4;
 inline const char* tabName(Tab t) {
 	switch (t) {
 		case Tab::Automation: return "AUTOMATION";
 		case Tab::Display: return "DISPLAY";
 		case Tab::DateTime: return "DATE & TIME";
+		case Tab::Media: return "MEDIA";
 	}
 	return "";
 }
@@ -98,6 +103,7 @@ inline Tab tabOf(RowId r) {
 	switch (r) {
 		case RowId::SystemMode: case RowId::MinimalBackground: case RowId::ButtonLabels: case RowId::ClockFormat: return Tab::Display;
 		case RowId::Timezone: case RowId::TimeSync: case RowId::DateTime: case RowId::ApplyClock: return Tab::DateTime;
+		case RowId::ImportMedia: case RowId::UploadMedia: return Tab::Media;
 		default: return Tab::Automation;
 	}
 }
@@ -159,10 +165,17 @@ struct Context {
 	std::vector<minimaltheme::ModeOption> modeOptions;
 	std::vector<std::string> lightBackgrounds;
 	std::vector<std::string> darkBackgrounds;
+	// Media Management: the upload portal needs python3 and tools/media-portal; when it cannot run, the
+	// row is disabled and says why instead of failing after OK.
+	bool uploadAvailable = true;
+	std::string uploadNote;
+	bool importAvailable = true;
+	std::string importNote;
+	std::string importDrive;   // passive detection: short name of a connected removable drive, empty when none
 };
 
 struct Action {
-	enum class Kind { Close, SetSceneAuto, SetSceneInterval, SetModeAuto, SetModeInterval, SetMediaAuto, SetMediaInterval, SetClock24, ApplyClock, SetSystemMode, SetMinimalBackground, SetButtonLabels };
+	enum class Kind { Close, SetSceneAuto, SetSceneInterval, SetModeAuto, SetModeInterval, SetMediaAuto, SetMediaInterval, SetClock24, ApplyClock, SetSystemMode, SetMinimalBackground, SetButtonLabels, OpenUploadMedia, OpenImportMedia };
 	Kind kind = Kind::Close;
 	bool flag = false;
 	float seconds = 0.0f;
@@ -347,6 +360,8 @@ private:
 				if (id == rowKey(RowId(i)) && !rowInTab(RowId(i), tab_)) return HudControlAvailability::Hidden;
 			}
 			return (id == rowKey(RowId::ApplyClock) && !applyBlockedReason().empty())
+					|| (id == rowKey(RowId::UploadMedia) && !ctx_.uploadAvailable)
+					|| (id == rowKey(RowId::ImportMedia) && !ctx_.importAvailable)
 					|| (id == rowKey(RowId::MinimalBackground) && (!minimalActive() || activeBackgrounds().empty()))
 				? HudControlAvailability::Disabled
 				: HudControlAvailability::Enabled;
@@ -374,6 +389,12 @@ private:
 			}
 			case RowId::ApplyClock:
 				if (applyBlockedReason().empty()) confirming_ = true; // blocked: the row's note already says why
+				break;
+			case RowId::ImportMedia:
+				if (ctx_.importAvailable) { Action a; a.kind = Action::Kind::OpenImportMedia; out.push_back(a); } // blocked: the note says why
+				break;
+			case RowId::UploadMedia:
+				if (ctx_.uploadAvailable) { Action a; a.kind = Action::Kind::OpenUploadMedia; out.push_back(a); } // blocked: the note says why
 				break;
 			default: beginEdit(*row); break;
 		}
@@ -646,6 +667,21 @@ private:
 				r.label = "Set date & time";
 				r.value = stagedDt_ ? dateText(*stagedDt_) + " (staged)" : std::string("(not changing)");
 				r.note = "OK to edit year/month/day/hour/minute. Needs Time sync = MANUAL. Staged until Apply.";
+				break;
+			case RowId::ImportMedia:
+				r.label = "Import Media";
+				r.disabled = !ctx_.importAvailable;
+				r.value = r.disabled ? "(unavailable)"
+					: (ctx_.importDrive.empty() ? std::string("OPEN IMPORT") : "MEDIA DETECTED: " + ctx_.importDrive + " - IMPORT AVAILABLE");
+				r.note = r.disabled ? ctx_.importNote
+					: "OK lists videos on a USB drive or SD card. Nothing is copied or processed until you choose it. Your drive is never modified.";
+				break;
+			case RowId::UploadMedia:
+				r.label = "Upload Media";
+				r.disabled = !ctx_.uploadAvailable;
+				r.value = r.disabled ? "(unavailable)" : "OPEN UPLOAD SCREEN";
+				r.note = r.disabled ? ctx_.uploadNote
+					: "OK starts a temporary upload page on this network and shows a QR code. It stops when you exit. Uploads are checked and staged; not installed yet.";
 				break;
 			case RowId::ApplyClock: {
 				r.label = "Apply clock changes";

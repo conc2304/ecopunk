@@ -185,7 +185,7 @@ SCHEDULE_BIN = hud_skin_schedule_tests
 PRESENTATION_SRC = presentation_transform_tests.cpp
 PRESENTATION_BIN = presentation_transform_tests
 
-.PHONY: test oc003f visual-activity clip-activity raw-video session2 skin focus wall-clock installation clean
+.PHONY: test media-portal media-import oc003f visual-activity clip-activity raw-video session2 skin focus wall-clock installation clean
 
 focus: $(FOCUS_BIN)
 	./$(FOCUS_BIN)
@@ -195,6 +195,20 @@ wall-clock: $(WALL_CLOCK_BIN)
 
 installation: $(INSTALLATION_BIN)
 	./$(INSTALLATION_BIN)
+
+MEDIA_PORTAL_BIN = media_portal_session_tests
+$(MEDIA_PORTAL_BIN): media_portal_session_tests.cpp ../src/MediaPortalSession.h ../src/MediaUploadScreen.h ../src/DpadInput.h
+	$(CXX) $(CXXFLAGS) -I../src -pthread media_portal_session_tests.cpp -o $(MEDIA_PORTAL_BIN)
+
+media-portal: $(MEDIA_PORTAL_BIN)
+	./$(MEDIA_PORTAL_BIN)
+
+MEDIA_IMPORT_BIN = media_import_screen_tests
+$(MEDIA_IMPORT_BIN): media_import_screen_tests.cpp ../src/MediaImportScreen.h ../src/MediaPortalSession.h ../src/DpadInput.h
+	$(CXX) $(CXXFLAGS) -I../src -pthread media_import_screen_tests.cpp -o $(MEDIA_IMPORT_BIN)
+
+media-import: $(MEDIA_IMPORT_BIN)
+	./$(MEDIA_IMPORT_BIN)
 
 settings-page: $(SETTINGS_PAGE_BIN)
 	./$(SETTINGS_PAGE_BIN)

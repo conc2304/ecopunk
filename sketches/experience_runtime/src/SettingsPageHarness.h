@@ -22,9 +22,19 @@ private:
 	void check(const std::string& name, bool passed, const std::string& detail = {});
 	void capture(const std::string& name);
 	void finish();
+	void httpUpload();
+	void checkUploadStep(const std::string& label, const std::string& scene);
+	void makeDrive();
+	bool driveReady_ = false;
+	std::string driveBefore_;
+	void checkImportStep(const std::string& label, const std::string& scene);
+	bool uploadStarted_ = false;
 	std::string fileText() const;
 	ExperienceRuntime& runtime_;
 	bool verify_ = false;
+	bool upload_ = false; // =upload: Settings > MEDIA > Upload Media through the real keys, a real HTTP upload, then Exit
+	bool import_ = false; // =import: Settings > MEDIA > Import Media: passive drive notice, pick, copy, safe-to-remove, exit
+	std::string importDir_, drivesDir_, stateDir_;
 	bool menu_ = false; // =menu: open through the HUD MENU button (D-pad focus + OK), close via Return row
 	int frame_ = 0;
 	int stage_ = 0;

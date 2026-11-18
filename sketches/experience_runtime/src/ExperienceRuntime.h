@@ -17,6 +17,10 @@
 #include "HudCompositorBridge.h"
 #include "HudFrameData.h"
 #include "ExperienceSettingsPage.h"
+#include "MediaPortalSession.h"
+#include "MediaImportScreen.h"
+#include "RemovableWatch.h"
+#include "MediaUploadScreen.h"
 #include "InstallationControl.h"
 #include "SystemClockService.h"
 #include "InputRouter.h"
@@ -245,6 +249,11 @@ public:
 	void enqueueInstallationRequest(const installation::Request& r) { installation_.enqueue(r); }
 	const installation::Controller& installationForTesting() const { return installation_; }
 	const settingspage::Page& settingsPageForTesting() const { return settingsPage_; }
+	const uploadscreen::Model& uploadScreenForTesting() const { return uploadScreen_; }
+	mediaportal::Session& mediaPortalForTesting() { return portal_; }
+	const mediaimport::Model& importScreenForTesting() const { return importScreen_; }
+	mediaportal::Session& importServiceForTesting() { return importSvc_; }
+	const mediaimport::Status& importStatusForTesting() const { return importStatus_; }
 	// Settings file. Call before setup(); "" = no load/save (harness runs).
 	void setInstallationSettingsPath(std::string path) { installationSettingsPath_ = std::move(path); }
 	// Saved typography preset applies to normal runs only; harnesses keep the
@@ -432,6 +441,18 @@ private:
 	void closeSettingsPage();
 	bool handleSettingsKey(int key); // true = consumed (every key is, while open)
 	void performSettingsAction(const settingspage::Action& action);
+	// -- Media Management > Upload Media (on-demand LAN upload portal, a separate process) --
+	void openUploadScreen();
+	void requestMaintenance();
+	void closeUploadScreen();          // stops the portal process (always reaped) and hides the screen
+	bool handleImportKey(int key);
+	void openImportScreen();
+	void closeImportScreen();
+	void tickImportScreen();
+	bool importAvailable(std::string& why) const;
+	bool handleUploadKey(int key);     // true = consumed (every key is, while the screen is open)
+	void tickUploadScreen();
+	bool uploadPortalAvailable(std::string& why) const;
 	void refreshSettingsContext(bool rereadOsClock);
 	void tickInstallation(float dt);
 	InstallationStatus buildInstallationStatus() const;
@@ -572,6 +593,21 @@ private:
 	// Experience Settings page: runtime-owned overlay (not a scene). The page
 	// model holds no settings; it reads installation_ and SystemClockService.
 	settingspage::Page settingsPage_;
+	mediaportal::Session portal_;
+	mediaportal::Session importSvc_;          // tools/media-import/import_service.py (browse mode next to the experience)
+	mediaimport::Model importScreen_;
+	mediaimport::Status importStatus_;        // last parsed record, or a synthetic Error when the service could not start
+	bool importEverStarted_ = false;
+	double importCloseRequestedAt_ = -1.0;
+	double lastImportOkAt_ = -1.0;
+	std::string importLocalNote_;             // runtime-side notice (for example: processing needs the supervisor)
+	removable::Watch removableWatch_;         // passive drive detection (names only)
+	uploadscreen::Model uploadScreen_;
+	mediaportal::Status portalStartFailure_; // shown when the portal process could not even be started
+	bool portalEverStarted_ = false;
+	double portalCloseRequestedAt_ = -1.0;
+	double lastUploadOkAt_ = -1.0;
+	bool uploadScreenAutoOpened_ = false;
 	systemclock::SystemClockService clockService_;
 	systemclock::Snapshot clockSnapshot_;
 	double clockSnapshotAt_ = 0.0;        // monotonic seconds of the last OS read

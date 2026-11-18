@@ -58,6 +58,61 @@ void gotoRow(Page& p, RowId row) {
 	for (int i = 0; i < kRowCount && p.focusedRow() != row; ++i) p.handle(Dpad::Down);
 }
 
+void test_import_media_row() {
+	Page p;
+	p.open(makeContext(false));
+	gotoRow(p, RowId::ImportMedia);
+	check(p.tab() == Tab::Media && p.focusedRow() == RowId::ImportMedia, "Import Media is reachable on the MEDIA tab");
+	auto acts = p.handle(Dpad::Ok);
+	check(acts.size() == 1 && acts[0].kind == Action::Kind::OpenImportMedia, "OK on Import Media requests the import screen");
+	check(!p.editing(), "Import Media is an action, not an editor");
+
+	std::string v0, v1;
+	for (const auto& r : p.rows()) if (r.id == RowId::ImportMedia) v0 = r.value;
+	check(v0 == "OPEN IMPORT", "no drive: plain value, no notification");
+	Context c = makeContext(false);
+	c.importDrive = "STICK";
+	Page d;
+	d.open(c);
+	gotoRow(d, RowId::ImportMedia);
+	for (const auto& r : d.rows()) if (r.id == RowId::ImportMedia) v1 = r.value;
+	check(v1.find("MEDIA DETECTED: STICK") == 0 && v1.find("IMPORT AVAILABLE") != std::string::npos, "drive present: passive 'Media detected - Import available' text on the row only");
+	check(d.handle(Dpad::Ok).size() == 1, "a detected drive does not auto-start anything; OK is still required");
+
+	Context u = makeContext(false);
+	u.importAvailable = false;
+	u.importNote = "python3 is not installed on this device.";
+	Page x;
+	x.open(u);
+	gotoRow(x, RowId::ImportMedia);
+	bool disabled = false; std::string note;
+	for (const auto& r : x.rows()) if (r.id == RowId::ImportMedia) { disabled = r.disabled; note = r.note; }
+	check(disabled && note == u.importNote, "unavailable import: row is disabled and says why");
+	check(x.handle(Dpad::Ok).empty(), "unavailable import: OK does nothing");
+}
+
+void test_upload_media_row() {
+	Page p;
+	p.open(makeContext(false));
+	gotoRow(p, RowId::UploadMedia);
+	check(p.tab() == Tab::Media && p.focusedRow() == RowId::UploadMedia, "Upload Media is reachable on the MEDIA tab");
+	auto acts = p.handle(Dpad::Ok);
+	check(acts.size() == 1 && acts[0].kind == Action::Kind::OpenUploadMedia, "OK on Upload Media requests the upload screen");
+	check(!p.editing(), "Upload Media is an action, not an editor");
+
+	Context c = makeContext(false);
+	c.uploadAvailable = false;
+	c.uploadNote = "python3 is not installed on this device.";
+	Page d;
+	d.open(c);
+	gotoRow(d, RowId::UploadMedia);
+	bool disabled = false;
+	std::string note;
+	for (const auto& r : d.rows()) if (r.id == RowId::UploadMedia) { disabled = r.disabled; note = r.note; }
+	check(disabled && note == c.uploadNote, "unavailable portal: row is disabled and says why");
+	check(d.handle(Dpad::Ok).empty(), "unavailable portal: OK does nothing");
+}
+
 void test_tabs() {
 	using settingspage::Tab;
 	Page p;
@@ -77,9 +132,14 @@ void test_tabs() {
 	check(p.tab() == Tab::DateTime && p.focusedRow() == RowId::Timezone, "Right -> DATE & TIME, focus on Timezone");
 	check(has(p, RowId::ApplyClock) && listed(p).size() == 6, "DATE & TIME lists its 4 rows + 2 Return");
 	p.handle(Dpad::Right);
+	check(p.tab() == Tab::Media && p.focusedRow() == RowId::ImportMedia, "Right -> MEDIA, focus on Import Media (the first media action)");
+	check(has(p, RowId::ImportMedia) && has(p, RowId::UploadMedia) && !has(p, RowId::SceneAuto) && listed(p).size() == 4, "MEDIA lists Import Media + Upload Media + 2 Return");
+	p.handle(Dpad::Right);
 	check(p.tab() == Tab::Automation, "Right wraps back to AUTOMATION");
 	p.handle(Dpad::Left);
-	check(p.tab() == Tab::DateTime, "Left wraps to DATE & TIME");
+	check(p.tab() == Tab::Media, "Left wraps to MEDIA");
+	p.handle(Dpad::Left);
+	check(p.tab() == Tab::DateTime, "Left -> DATE & TIME");
 
 	// Up/Down never leave the tab: wrap through its rows only.
 	std::set<RowId> seen;
@@ -414,6 +474,8 @@ void test_clock_service() {
 
 int main() {
 	test_tabs();
+	test_import_media_row();
+	test_upload_media_row();
 	test_focus_traversal();
 	test_toggles_and_intervals();
 	test_clock_staging_and_apply();

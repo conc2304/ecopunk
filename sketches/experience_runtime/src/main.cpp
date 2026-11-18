@@ -1,6 +1,8 @@
 #include "ofMain.h"
 #include "ofApp.h"
 #include "PresentationTransform.h"
+#include "MaintenanceApp.h"
+#include "MediaPortalLaunch.h"
 
 // experience_runtime — ExperienceRuntime host application.
 //
@@ -31,6 +33,8 @@ int main() {
 	if (fullscreenOverrideFromEnv().value_or(false)) settings.windowMode = OF_FULLSCREEN;
 
 	auto window = ofCreateWindow(settings);
-	ofRunApp(window, std::make_shared<ofApp>());
-	ofRunMainLoop();
+	// Supervised maintenance: no scenes, decoders or ExperienceRuntime at all (see MaintenanceApp.h).
+	if (portallaunch::maintenanceRequested()) ofRunApp(window, std::make_shared<MaintenanceApp>());
+	else ofRunApp(window, std::make_shared<ofApp>());
+	return ofRunMainLoop(); // the exit status the supervisor reads (75 = enter maintenance)
 }
