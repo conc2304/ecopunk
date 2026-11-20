@@ -51,10 +51,15 @@ vec3 samp(vec2 srcPx) {
 	return texture2D(tex0, mirrorUV(uv)).rgb;
 }
 
+// Saturation grade: content outside the glass is muted, content seen through it is boosted.
+const float kOutsideSat = 0.5;  // -50% saturation outside the lenses
+const float kInsideSat  = 1.1;  // +10% saturation inside the lenses
+vec3 setSat(vec3 c, float s) { return mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, s); }
+
 void main() {
 	vec2 p = vPos;
 	vec2 baseUV = (p / uRes - 0.5) * uVidScale + 0.5;
-	vec3 base = texture2D(tex0, baseUV).rgb;
+	vec3 base = setSat(texture2D(tex0, baseUV).rgb, kOutsideSat);
 
 	float bestCov = 0.0; int bestI = -1;
 	vec4 bA = vec4(0.0), bB = vec4(0.0), bC = vec4(0.0);
@@ -158,6 +163,7 @@ void main() {
 	// chromatic dispersion: rim-weighted, only inside the lens
 	float amt = uDisp * (0.2 + 1.3 * rho * rho) * 8.0 * uScale;
 	vec3 col = vec3(samp(srcW + dirW * amt).r, samp(srcW).g, samp(srcW - dirW * amt).b);
+	col = setSat(col, kInsideSat);
 
 	// hue palette: cyan / magenta / amber
 	vec3 cC = vec3(0.35, 0.90, 1.00), cM = vec3(1.00, 0.45, 0.88), cA = vec3(1.00, 0.76, 0.40);
