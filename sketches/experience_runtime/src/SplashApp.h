@@ -30,8 +30,16 @@ public:
 		ofSetVerticalSync(true);
 		ofSetCircleResolution(24);
 		ofBackground(0);
-		renderText(titleFbo_, kTitle);
-		renderText(promptFbo_, kPrompt);
+		// Madawaska River, same font file Blueprint Emergence uses (deployed to bin/data/fonts by the asset sync).
+		// Sized for the current framebuffer; if the file is missing, fall back to the scaled bitmap font.
+		const float s = static_cast<float>(ofGetHeight()) / 720.0f;
+		fontOk_ = titleFont_.load(kFontPath, std::max(8, static_cast<int>(48 * s)), true)
+			&& promptFont_.load(kFontPath, std::max(8, static_cast<int>(17 * s)), true);
+		if (!fontOk_) {
+			ofLogWarning("Splash") << kFontPath << " not found; using the bitmap font";
+			renderText(titleFbo_, kTitle);
+			renderText(promptFbo_, kPrompt);
+		}
 	}
 
 	void update() override {
@@ -92,23 +100,25 @@ private:
 		ofDrawRectangle(0, H * 0.5f - 90 * s, W, 170 * s);
 
 		// Title: bitmap font via a tiny cached FBO (no font file to ship or load on the Pi).
-		const float scale = 6.0f * s;
-		const float tw = 8.0f * static_cast<float>(std::string(kTitle).size()) * scale; // glyph advance is 8px
+		const float scale = 3.0f * s;
+		const float tw = fontOk_ ? titleFont_.stringWidth(kTitle) : 8.0f * static_cast<float>(std::string(kTitle).size()) * scale;
 		const float breathe = 0.82f + 0.18f * std::sin(t * 1.3f);
 		ofSetColor(120, 255, 190, static_cast<int>(255 * breathe));
-		drawText(titleFbo_, cx - tw * 0.5f, H * 0.5f, scale);
+		if (fontOk_) titleFont_.drawString(kTitle, cx - tw * 0.5f, H * 0.5f);
+		else drawText(titleFbo_, cx - tw * 0.5f, H * 0.5f, scale);
 
 		// Thin rule under the title, exactly as wide as the title.
 		ofSetColor(120, 255, 190, 90);
 		ofSetLineWidth(1.0f);
-		ofDrawLine(cx - tw * 0.5f, H * 0.5f + 22 * s, cx + tw * 0.5f, H * 0.5f + 22 * s);
+		ofDrawLine(cx - tw * 0.5f, H * 0.5f + 16 * s, cx + tw * 0.5f, H * 0.5f + 16 * s);
 
 		// Prompt, blinking slowly.
-		const float pscale = 2.5f * s;
-		const float pw = 8.0f * static_cast<float>(std::string(kPrompt).size()) * pscale;
+		const float pscale = 1.25f * s;
+		const float pw = fontOk_ ? promptFont_.stringWidth(kPrompt) : 8.0f * static_cast<float>(std::string(kPrompt).size()) * pscale;
 		const float blink = 0.5f + 0.5f * std::sin(t * 2.6f);
 		ofSetColor(200, 255, 225, static_cast<int>(60 + 195 * blink));
-		drawText(promptFbo_, cx - pw * 0.5f, H * 0.5f + 70 * s, pscale);
+		if (fontOk_) promptFont_.drawString(kPrompt, cx - pw * 0.5f, H * 0.5f + 52 * s);
+		else drawText(promptFbo_, cx - pw * 0.5f, H * 0.5f + 48 * s, pscale);
 		ofSetColor(255);
 	}
 
@@ -157,7 +167,10 @@ private:
 	std::unique_ptr<ofApp> app_;
 	bool startRequested_ = false;
 	ofPolyline line_;
-	ofFbo titleFbo_, promptFbo_;
+	ofFbo titleFbo_, promptFbo_;      // bitmap fallback only
+	ofTrueTypeFont titleFont_, promptFont_;
+	bool fontOk_ = false;
+	static constexpr const char* kFontPath = "fonts/MadawaskaRiver.otf";
 	static constexpr const char* kTitle = "CLYZBY Fieldworks";
 	static constexpr const char* kPrompt = "press any key to continue";
 };
