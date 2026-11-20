@@ -55,8 +55,11 @@ run() {   # run <label> [env assignments via env(1)] ; sets $rc
 
 crashes=()   # epoch seconds of recent crashes
 backoff=1
+splash=${ECOPUNK_SPLASH:-1}   # 1: first launch shows the "press any key" splash (CLYZBY Fieldworks); 0: straight in
 while :; do
-  run experience env EXPERIENCE_RUNTIME_SUPERVISED=1 "$BIN" "$@"
+  # The splash gates only the FIRST launch: restarts after a crash or maintenance must come up unattended.
+  run experience env EXPERIENCE_RUNTIME_SUPERVISED=1 EXPERIENCE_RUNTIME_SPLASH="$splash" "$BIN" "$@"
+  splash=0
   [ "$stopping" -eq 1 ] && exit 0
   case $rc in
     0) log "operator quit; supervisor done"; exit 0 ;;
