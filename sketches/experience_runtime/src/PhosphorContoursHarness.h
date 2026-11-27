@@ -1,8 +1,11 @@
 #pragma once
 
 #include "ExperienceRuntime.h"
+#include "PhosphorContoursPipeline.h"
 
+#include <memory>
 #include <string>
+#include <vector>
 
 // PhosphorContoursHarness — real-runtime check of the OPT-IN Phosphor Contours scene
 // (EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_HARNESS=1 together with EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_SCENE=1).
@@ -25,6 +28,8 @@ private:
 	int modeIndex() const;
 	std::string metricValue(const std::string& metricId) const;
 	std::string mediaId() const;
+	void rasterEquivalenceChecks(); // pipeline regression checks: row-cache == legacy (quality x resolution x preset x time x seed), transitions, temporal, contour ladder, fallbacks, resource cleanup
+	void accumSkipChecks(); // lever A: accumulate-skip equivalence, persistence re-enable transition, desktop cost of both variants (NOT Pi timing)
 
 	ExperienceRuntime& runtime_;
 	int phase_ = 0;

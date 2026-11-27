@@ -29,8 +29,8 @@
 // HUD: SceneHudStatus.mode (mode) + health + message, plus two selector-row metrics (DENSITY / DECAY) that the
 // data-only `phosphor-contours` presentation profile shows in the same interactive selector group the CRT and
 // Shared Effects Gallery scenes use. No scene-specific branch in shared HUD rendering.
-// Desktop GL 2.1 only; Pi/GLES2 untested. Quality profile: Desktop by default, PiSafe via
-// EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_QUALITY=pisafe (unmeasured on Pi 3B+).
+// Quality profile: Desktop by default; PiSafe, the row-cache raster and the contour resolution are opt-in environment settings.
+// Supported settings, retained optimisations and the measured ROCK Pi envelope: shared/src/phosphor-contours/README.md.
 class PhosphorContoursScene : public IEcopunkScene {
 public:
 	static constexpr const char* kSceneId = "phosphor-contours";
@@ -104,6 +104,10 @@ private:
 	std::optional<std::string> lastMediaId_;
 	uint64_t lastActivationCount_ = 0;
 	uint64_t historyClears_ = 0;
+	bool skipIdleAccum_ = true; // EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_ACCUM=always turns the accumulate-skip optimisation off (rollback)
+	bool finalDirect_ = true;   // EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_FINAL=copy turns the direct-to-scene-target final composite off (rollback)
+	phc::RasterPath raster_ = phc::RasterPath::Legacy; // EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_RASTER: legacy (default) | row-cache
+	phc::ContourLevel contour_ = phc::ContourLevel::Current; // EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_CONTOUR (PiSafe contour-target resolution; default current = the validated size)
 	bool glProbe_ = false;
 	int glProbeSamples_ = 0, glMismatches_ = 0;
 };

@@ -161,6 +161,7 @@ uniform vec2  uCell;      // phosphor cell size in px (w = dash length, h = row 
 uniform float uDotRadius; // 0..~0.6 of the cell
 uniform float uDropout, uFlickHz, uJitter, uStagger;
 uniform float uRowAmp, uRowRate, uSlip, uFill, uTone, uSnap;
+uniform vec3  uOutTint;   // (1,1,1) normally; the phosphor tint when the accumulate pass is skipped (persistence off): the output then IS the history frame
 varying vec2 vUV;
 void main() {
 	vec2 px = vUV * uRes;
@@ -202,7 +203,73 @@ void main() {
 	float dens = (1.0 - c.b) * uTone * smoothstep(0.14, 0.80, Lm);
 	float stip = step(hash21(cell * 0.77 + 7.0 + uSeed), dens) * step(0.002, dens);  // dens==0 must never light (hash can be exactly 0)
 	float e = clamp(max(sig, stip * 0.55) + fill, 0.0, 1.0) * mask * alive * shimmer;
-	gl_FragColor = vec4(e, e, e, 1.0);
+	gl_FragColor = vec4(e * uOutTint, 1.0);
+}
+)GLSL";
+
+// ROW-CACHE raster (the validated optimisation of kRasterFrag; selected with EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_RASTER=row-cache). kRasterFrag above stays the reference and the fallback.
+//  * kRowCacheFrag evaluates the row-only terms of the reference shader (rn, band, slip -> `shift`: 2 vnoise + 3 hashes) ONCE PER ROW (one fragment per row, written into a 1 x rows float32
+//    target), with the same expressions in a FRAGMENT shader, so the stored value matches. (Moving them to the vertex stage was tried and was not bit-identical.)
+//  * kRasterRowCacheFrag is the reference shader with `shift` read from that target (NEAREST), reordered so that fragments whose result is an exact zero skip the remaining work
+//    (dot mask 0 after the 2 jitter hashes; dropped-out cell before the signal taps). Every nonzero fragment evaluates the same expressions as the reference.
+//  Pixel equality with the reference is checked by the Phosphor Contours harness; any change to kRasterFrag must be mirrored here.
+static const char* kRowCacheFrag = R"GLSL(
+uniform float uTime, uSeed;
+uniform float uRowAmp, uRowRate, uSlip;
+void main() {
+	float row = floor(gl_FragCoord.x);
+	float rn = vnoise(vec2(row * 0.09 + uSeed, uTime * uRowRate)) - 0.5;
+	float band = vnoise(vec2(row * 0.017 + 3.0, uTime * 0.12 + uSeed * 2.0));
+	float slip = smoothstep(0.72, 0.95, band) * (hash21(vec2(row, floor(uTime * 0.5))) - 0.5) * 2.0;
+	float shift = rn * 2.0 * uRowAmp + slip * uSlip;
+	gl_FragColor = vec4(shift, 0.0, 0.0, 1.0);
+}
+)GLSL";
+
+static const char* kRasterRowCacheFrag = R"GLSL(
+uniform sampler2D tex0;   // contour
+uniform sampler2D rowTex; // per-row `shift` (R32 value in .r), NEAREST
+uniform float uRowCount;  // texels in rowTex
+uniform vec2  uRes;
+uniform float uTime, uSeed;
+uniform vec2  uCell;      // phosphor cell size in px (w = dash length, h = row pitch)
+uniform float uDotRadius; // 0..~0.6 of the cell
+uniform float uDropout, uFlickHz, uJitter, uStagger;
+uniform float uRowAmp, uRowRate, uSlip, uFill, uTone, uSnap;
+uniform vec3  uOutTint;
+varying vec2 vUV;
+void main() {
+	vec2 px = vUV * uRes;
+	float row = floor(px.y / uCell.y);
+	float stag = mod(row, 2.0) * uStagger * uCell.x * 0.5;
+	float cx = floor((px.x - stag) / uCell.x);
+	vec2 cell = vec2(cx, row);
+	vec2 local = vec2(fract((px.x - stag) / uCell.x), fract(px.y / uCell.y)) - 0.5;
+	local -= (vec2(hash21(cell + uSeed), hash21(cell + 17.3 + uSeed)) - 0.5) * uJitter;
+	float rr = length(local / max(uDotRadius, 0.05));
+	if (rr >= 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+	float mask = 1.0 - smoothstep(0.78, 1.0, rr);
+	float shift = texture2D(rowTex, vec2((row + 0.5) / uRowCount, 0.5)).r;
+	vec2 cpx = vec2((cx + 0.5) * uCell.x + stag + shift, (row + 0.5) * uCell.y);
+	vec2 cuv = clamp(cpx / uRes, 0.0, 1.0);
+	vec4 c = texture2D(tex0, cuv);
+	float Lm = c.g;
+	float key = floor(uTime * uFlickHz + hash21(cell + 5.1 + uSeed) * 7.0);
+	float h = hash21(cell * 1.31 + vec2(key * 1.7, key * 3.1) + uSeed);
+	float thr = uDropout * (1.0 - 0.8 * smoothstep(0.35, 0.95, Lm));
+	float alive = smoothstep(thr, thr + 0.08, h);
+	if (alive <= 0.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+	float sig = texture2D(tex0, clamp((px + vec2(shift, 0.0)) / uRes, 0.0, 1.0)).r;
+	vec2 q = uCell * 0.33 / uRes;
+	float cov = max(max(c.r, sig), max(max(texture2D(tex0, clamp(cuv + vec2(q.x, 0.0), 0.0, 1.0)).r, texture2D(tex0, clamp(cuv - vec2(q.x, 0.0), 0.0, 1.0)).r),
+	                                   max(texture2D(tex0, clamp(cuv + vec2(0.0, q.y), 0.0, 1.0)).r, texture2D(tex0, clamp(cuv - vec2(0.0, q.y), 0.0, 1.0)).r)));
+	sig = mix(sig, cov, uSnap);
+	float fill = uFill * smoothstep(0.80, 1.0, Lm);
+	float shimmer = 0.88 + 0.12 * hash21(cell + key);
+	float dens = (1.0 - c.b) * uTone * smoothstep(0.14, 0.80, Lm);
+	float stip = step(hash21(cell * 0.77 + 7.0 + uSeed), dens) * step(0.002, dens);
+	float e = clamp(max(sig, stip * 0.55) + fill, 0.0, 1.0) * mask * alive * shimmer;
+	gl_FragColor = vec4(e * uOutTint, 1.0);
 }
 )GLSL";
 

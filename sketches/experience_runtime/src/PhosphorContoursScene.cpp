@@ -42,15 +42,53 @@ PhosphorContoursScene::PhosphorContoursScene(VideoPlaybackService& video)
 
 void PhosphorContoursScene::setup(const SceneServices& services) {
 	(void)services; // consumes the canonical VideoPlaybackService directly, like the other scenes
-	if (const char* q = std::getenv("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_QUALITY"))
-		quality_ = std::string(q) == "pisafe" ? phc::Quality::PiSafe : phc::Quality::Desktop;
+	// Configuration (all optional; every unset value is the release default). See shared/src/phosphor-contours/README.md.
+	// Quality: desktop (default) | pisafe. Anything else keeps the default and is reported.
+	if (const char* q = std::getenv("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_QUALITY")) {
+		const std::string v = q;
+		if (v == "pisafe") quality_ = phc::Quality::PiSafe;
+		else {
+			quality_ = phc::Quality::Desktop;
+			if (v != "desktop") ofLogError("PhosphorContours") << "EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_QUALITY='" << v << "' is not desktop|pisafe: using desktop";
+		}
+	}
 	presetIdx_ = envIndex("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_PRESET", presetIdx_, phc::kPresetCount); // MODE (0..3)
 	density_ = envIndex("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_DENSITY", density_, phc::kSelectorSteps);
 	decay_ = envIndex("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_DECAY", decay_, phc::kSelectorSteps);
 	refreshLook();
 	if (const char* s = std::getenv("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_SEED")) seed_ = static_cast<uint32_t>(std::max(0, std::atoi(s)));
+	// Rollback switch (default = skip): EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_ACCUM=always runs the accumulate pass even when persistence is off (the pre-optimisation parent).
+	if (const char* a = std::getenv("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_ACCUM")) skipIdleAccum_ = std::string(a) != "always";
+	// Rollback switch (default = direct): EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_FINAL=copy renders the final composite into the pipeline's own target and copies it (parent path).
+	if (const char* f = std::getenv("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_FINAL")) finalDirect_ = std::string(f) != "copy";
+	// Raster path: legacy (default) | row-cache (same pixels, less work; falls back to legacy by itself if it cannot be set up). Anything else keeps legacy and is reported.
+	if (const char* r = std::getenv("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_RASTER")) {
+		const std::string v = r;
+		if (v == "row-cache") raster_ = phc::RasterPath::RowCache;
+		else {
+			raster_ = phc::RasterPath::Legacy;
+			if (v != "legacy") ofLogError("PhosphorContours") << "EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_RASTER='" << v << "' is not legacy|row-cache: using legacy";
+		}
+	}
+	// PiSafe contour resolution: current (default, 640x360) | balanced (480x270) | aggressive (320x180). Desktop ignores it. Anything else keeps current and is reported.
+	if (const char* c = std::getenv("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_CONTOUR")) {
+		const std::string v = c;
+		if (v == "balanced") contour_ = phc::ContourLevel::Balanced;
+		else if (v == "aggressive") contour_ = phc::ContourLevel::Aggressive;
+		else {
+			contour_ = phc::ContourLevel::Current;
+			if (v != "current") ofLogError("PhosphorContours") << "EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_CONTOUR='" << v << "' is not current|balanced|aggressive: using current";
+		}
+	}
+	pipe_.setContourLevel(contour_);
+	pipe_.setRasterPath(raster_);
 	pipe_.loadShaders(); // failure is reported via hudStatus(); the scene then passes video through untreated
 	pipe_.allocate(width_, height_, quality_);
+	// The configuration actually in force (after any rejection or fallback), stated once per setup.
+	ofLogNotice("PhosphorContours") << "effective: quality=" << (quality_ == phc::Quality::PiSafe ? "pisafe" : "desktop")
+		<< " targets=" << width_ << "x" << height_ << " preset=" << presetIdx_ << " density=" << density_ << " decay=" << decay_
+		<< " raster=" << phc::rasterPathName(pipe_.loadedRasterPath()) << " contour=" << phc::contourLevelName(pipe_.effectiveContourLevel()) << " (" << pipe_.contourWidth() << "x" << pipe_.contourHeight() << ")"
+		<< " accum=" << (skipIdleAccum_ ? "skip-idle" : "always") << " final=" << (finalDirect_ ? "direct" : "copy") << " shaders=[" << pipe_.status() << "]";
 	didSetup_ = true;
 	didShutdown_ = false;
 }
@@ -122,12 +160,14 @@ void PhosphorContoursScene::drawToCurrentTarget() {
 
 	phc::Pipeline::Options opt;
 	opt.seed = seed_;
+	opt.skipIdleAccum = skipIdleAccum_;
+	opt.finalToCurrentTarget = finalDirect_;
 	pipe_.process(look_, time_, dt_, opt);
 
 	// Present into the runtime-owned scene target (already bound + cleared). Blank input -> the pipeline's
 	// own dark background + grain: a stable safe fallback, never a stale frame.
 	ofSetColor(255);
-	(pipe_.usable() ? pipe_.output() : src).draw(0, 0, width_, height_);
+	if (!(pipe_.usable() && pipe_.finalWasDirect())) (pipe_.usable() ? pipe_.output() : src).draw(0, 0, width_, height_); // direct: the final pass already drew into this target
 	if (glProbe_) { glProbeSamples_++; if (!(snapGl() == before)) glMismatches_++; }
 }
 
