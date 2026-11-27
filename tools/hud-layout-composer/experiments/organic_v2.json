@@ -1,0 +1,116 @@
+{
+  "format": "ecopunk-hud-layout-experiment",
+  "placements": [
+    {
+      "regionId": "universal.scene_title",
+      "x": 103.03,
+      "y": 89.77
+    },
+    {
+      "regionId": "universal.media_title",
+      "x": 146.06,
+      "y": 161.01
+    },
+    {
+      "regionId": "universal.primary_state",
+      "x": 1080.0,
+      "y": 350.64
+    },
+    {
+      "regionId": "universal.activity",
+      "x": 1056.95,
+      "y": 159.0
+    },
+    {
+      "regionId": "universal.effect_summary",
+      "x": 596.7,
+      "y": 158.24
+    },
+    {
+      "regionId": "universal.timing",
+      "x": 1080.0,
+      "y": 423.36
+    },
+    {
+      "regionId": "universal.activity_trace",
+      "x": 1080.0,
+      "y": 494.41
+    },
+    {
+      "regionId": "universal.secondary_trace",
+      "x": 1146.07,
+      "y": 1021.71
+    },
+    {
+      "regionId": "flexible.primary",
+      "x": 242.26,
+      "y": 756.99
+    },
+    {
+      "regionId": "flexible.secondary_a",
+      "x": 958.74,
+      "y": -153.52
+    },
+    {
+      "regionId": "flexible.secondary_b",
+      "x": 1325.7,
+      "y": 56.62
+    },
+    {
+      "regionId": "controls.scene_previous",
+      "x": -52.88,
+      "y": 1051.32
+    },
+    {
+      "regionId": "controls.scene_next",
+      "x": 57.24,
+      "y": 1046.26
+    },
+    {
+      "regionId": "controls.mode",
+      "x": 187.61,
+      "y": 1046.26
+    },
+    {
+      "regionId": "controls.media_previous",
+      "x": 311.86,
+      "y": 1046.26
+    },
+    {
+      "regionId": "controls.media_next",
+      "x": 457.42,
+      "y": 1063.98
+    },
+    {
+      "regionId": "controls.fullscreen",
+      "x": 123.44,
+      "y": 357.65
+    },
+    {
+      "regionId": "controls.menu",
+      "x": 122.79,
+      "y": 494.36
+    },
+    {
+      "regionId": "overlay.health",
+      "x": 747.12,
+      "y": 1049.45
+    },
+    {
+      "regionId": "overlay.transition",
+      "x": 697.08,
+      "y": 714.59
+    },
+    {
+      "regionId": "media_viewport",
+      "x": 235.73,
+      "y": 229.13
+    }
+  ],
+  "profileName": "organic_v2",
+  "surface": {
+    "height": 900,
+    "width": 1600
+  },
+  "version": 1
+}
