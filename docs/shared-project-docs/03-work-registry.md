@@ -208,6 +208,8 @@ Off-repo evidence is cited as `OFF-REPO: ~/Downloads/<file>` and is never suffic
 | PI-001 | READY | NOT_STARTED | NOT_REQUIRED | NOT_REQUIRED | PENDING | NOT_STARTED | NOT_STARTED | NOT_APPLICABLE |
 | PI-002 | BLOCKED | NOT_STARTED | NOT_REQUIRED | NOT_REQUIRED | PENDING | NOT_STARTED | NOT_STARTED | NOT_APPLICABLE |
 | PI-003 | BLOCKED | NOT_STARTED | NOT_REQUIRED | NOT_REQUIRED | PENDING | NOT_STARTED | NOT_STARTED | NOT_APPLICABLE |
+| PI-004 | IMPLEMENTED | PASS | PASS | PENDING | PENDING | PENDING | PENDING | WORKTREE_ONLY |
+| PI-005 | IN_PROGRESS | NOT_REQUIRED | PENDING | PENDING | PENDING | PENDING | PENDING | WORKTREE_ONLY |
 | BLUE-001 | BACKLOG | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_APPLICABLE |
 | CONTOUR-001 | BACKLOG | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_APPLICABLE |
 | FRAG-001 | BACKLOG | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_APPLICABLE |
@@ -1343,6 +1345,83 @@ NOT_APPLICABLE
 
 Last Updated:
 2026-10-05
+
+### PI-004 — CRT Phosphor Lean profile: `mask_lut` fused-pass optimization and Pi qualification
+
+Status: IMPLEMENTED
+Owner: Raspberry Pi Runtime & Performance
+Architecture Gate: UNKNOWN (Architecture to confirm)
+
+Depends On:
+- CRT Lean v2 candidate (Lean Stage 2): reported hardware-qualified for the bounded P0 configuration
+
+Current Evidence:
+- OFF-REPO (owner-reported; the 600 s run evidence was not available to the registering agent): v2 on ROCK Pi 4B, executable SHA-256 `ea220fd3b3cb0d62ac8b5359bd55ecb7aa14d1c6396150075cd0de11db6e43ad`, 1280x720, 600 s, median 42.50 ms (23.53 FPS), p95 49.05, p99 51.00, CPU peak 76.875 C, GPU peak 75 C, no new serious GPU/DRM faults, no GL errors, restoration complete.
+- OFF-REPO: `~/crt-lean-validation/v3/` — desktop validation of `mask_lut` (off by default) and the v3 qualification package. macOS desktop only.
+- OFF-REPO: v3 package `~/crt-lean-validation/v3/deploy/crt-lean-v3-masklut-deploy.tar.gz`, SHA-256 `fd3e11d4f26bf730e605aa681cb50b0821c642acf39c2c504d6ff873009a5fe2` (report: `docs/DESKTOP_REPORT.md` inside).
+- Earlier operator-reported native build attempts stopped on a build-time memory guard; `-j1` was overridden by openFrameworks `JOBS = -j2`.
+- OFF-REPO (build archive reviewed in the audit below): serial incremental v3 ARM64 build PASS on ROCK Pi 4B, executable SHA-256 `7dc4b77322e70fc8bcd618716728983e38f8edd28f92c1d640420f5b82d2c0d5`; 183 earlier objects not rebuilt; shared openFrameworks library, sources, monitored production files and v2 executable reported unchanged. Not launched by the build.
+- OFF-REPO: `~/crt-lean-validation/v3/audit/PI-004_BUILD_RECOVERY.md` — findings, management disposition (native build recovery authorized; coding agent owns build recovery and measurement execution; GPU workloads not authorized), read-only collector and serial build script. Build script only partly rehearsed on desktop.
+- OFF-REPO audit (`~/crt-lean-validation/v3/audit/PI-004_PI_EVIDENCE_AUDIT.md`): Pi package intact; corrected planner/verifier accepted; build archive confirms serial build PASS; plans A–C generated and dry-run afterwards (Checkpoint B report `cf6ee3a9…`). Supervisor tests 116 of 117 on the Pi; the failure is a stale `test_08` value (75.0 °C against the 78.0 °C limit).
+- **Production drift (affects more than this item):** on 2026-11-26 17:34–17:35 the production source/asset tree on the ROCK Pi was overwritten with files matching the desktop working tree. Operator confirmed running `scripts/deploy.sh` to check that it still works with this branch. Production executable and installation settings unchanged (no completed production build observed); production not started since. The synced branch is unvalidated on the Pi; production disposition pending.
+- Desktop side effect: a diagnostic repeat build rebuilt the Mac's shared openFrameworks release library and ofxOpenCv objects; no source change.
+- Hardware note: this item's target is a ROCK Pi 4B (Mali-T860, Panfrost). The frontier and PI-001 describe Raspberry Pi 3B/3B+; not reconciled here.
+- Operator-reported: `test_08` passes on a temporary copy with 78.5 °C (original package unchanged). Operator launched Gate A with `gateA_run.sh AUTHORIZED` on 2026-11-26 21:36: pasted output shows supervisor exit 0, no safety trigger, children and production verification OK, run-log check PASS (`mask_lut` built as RGBA32F and drawn on Panfrost). Archive `b13921db…` reviewed by the coding agent: no safety trigger, complete GPU-journal coverage with no fault, CPU/GPU peak 63.1 C, MemAvailable min 1471 MiB, 704 measured frames, production verification clean. Deviation: no runner `.sys.csv` (runner matches the process name `experience_runtime`, which Linux truncates to 15 characters), so the runner's own memory stop was inactive; the supervisor's 1 Hz limits were active and supply thermal/memory data. Gate B script prepared (`v3/audit/gateB_run.sh`). Operator reported the Gate A picture looked good.
+- OFF-REPO (`v3/audit/PI-004_GATE_B_RESULT.md`): Gate B off/on/on/off, 150 s each, operator-launched, all supervised runs clean. Median frame time 42.26 ms off vs 40.80 ms on (3.5% lower; pairs 3.1% and 3.8%); **owner-approved 5% speed rule not met**. No temperature saving in these uncapped runs. Gate C not run; adoption decision pending.
+
+- Owner decision (2026-11-26): include `mask_lut` in the final set of optimizations although the 5% speed rule was not met ("3% is better than 0%"). Gate C (thermal) and a 600 s stability run have not been done for `mask_lut`. No default or production setting changed.
+
+Next Gate:
+Domain-manager/Architecture review of the adoption decision; recommended before enablement: 600 s stability run of the final combined configuration.
+
+Next Action:
+Carry `mask_lut` into the PI-005 runs; decide the final combined configuration after PI-005.
+
+Blocked By:
+PI-005 outcome for the final configuration. Production-tree disposition open (tracked above; does not affect the isolated trees).
+
+Source State:
+WORKTREE_ONLY
+
+Last Updated:
+2026-11-26
+
+### PI-005 — CRT Lean Stage 2: signal-resolution scale 0.5 on top of `mask_lut`
+
+Status: IN_PROGRESS
+Owner: Raspberry Pi Runtime & Performance
+Architecture Gate: UNKNOWN (Architecture to confirm)
+
+Depends On:
+- PI-004 (same v3 executable; `mask_lut` on)
+
+Current Evidence:
+- Owner-authorized 2026-11-26. No source change or rebuild: existing selector `EXPERIENCE_RUNTIME_CRT_LEAN_SIGNAL_SCALE` (default 0.75).
+- OFF-REPO (`~/crt-lean-validation/signal-scale/`): macOS desktop CRT-only cost, `mask_lut` off, Neon Drip 1280x720, 6 rounds: 0.625 -2.6% (4/6 faster), 0.5 -5.6% (5/6) against 0.75. Owner reports lower scales are nearly indistinguishable visually (desktop, informal).
+- Pi plan and run scripts prepared (`signal-scale/pi/`): 60 s smoke at 0.5, then 150 s runs 0.75 / 0.5 / 0.5 / 0.75, `mask_lut` on, Neon Drip.
+- Operator-reported: plans generated; 60 s smoke at 0.5 passed; owner found the picture acceptable and proceeded under the proposed rule (faster in both pairs by more than the 0.75 off/off difference, p95/p99 not more than 2% worse, picture acceptable, no faults).
+- OFF-REPO (`~/crt-lean-validation/signal-scale/PI-005_RESULT.md`): four unattended supervised Pi runs passed. Median 40.47 ms at 0.75 vs 38.71 ms at 0.5 (4.4% lower; pairs 4.7% and 4.0%), `mask_lut` on, Neon Drip, 150 s runs. **Owner rule met.** No stability run.
+- Promotion to production source (2026-11-26, desktop only, uncommitted): in-code dial `crt::kProductionQuality` (default Reduced = signal 0.5; Full = 0.75), `mask_lut` always on; the CRT scene uses the Lean pipeline for Phosphor Portrait / Original / Classic Mono and Reference for every other look; CRT profile/stage/scale/opt environment selectors, stage 1, trim shaders and test hooks removed; standalone sketch restored to HEAD. Runtime and sketch build; CRT unit tests 201/201; two 20 s desktop runs (one per renderer) without errors. `hud_vitals_tests` 342/348 (6 non-CRT scene checks fail). Not visually verified; not built or run on the Pi. The campaign Pi selectors no longer apply to new builds. `sketches/crt-lean-gl-tests` no longer matches the pipeline (deletion pending).
+- Measurement-code removal (owner-directed, started 2026-11-26; affects acceptance harnesses of other work items): `ofApp` reduced to the production path (all harness, probe-driver, shot-schedule and capacity-capture wiring removed; start-scene options kept); runtime builds and a 20 s desktop run logged no errors. Owner deleted the unreferenced harness/measurement files with `wrapup/delete_harnesses.sh`; one of them (`SceneColorSamplerDiag.cpp`) defines production symbols (listing error) and was restored, leaving 72 removed. Runtime builds; 18 s desktop runs (default and CRT) logged no errors. Its diagnostic functions were then removed. All RT-004 timing-probe calls were removed from 12 production source files (shared, runtime and temporal-fields); `shared/src/Rt004StallProbe.h` is unreferenced and awaits owner deletion. Runtime builds; default, Temporal, Fragment and CRT desktop runs logged no GL errors (Fragment logs a missing backgrounds directory); lifecycle, scene-switch and scene-colour unit tests pass. `sketches/temporal-fields` does not build here (missing `SystemVitals.h` include path; not investigated). Owner continued with recommendations: group A (ring walk, readback timing, palette logging, RAW/FX co-issue) removed from sources and test makefile; groups D (placeholder `FakeScene`) and E (test accessors, diagnostic environment settings) pending; B (alternative colour sampling) and C (scene activity) kept. Runtime builds; default, Mosaic and CRT runs without errors (apart from the Fragment backgrounds path); five related test programs pass. Dead files listed in `wrapup/group_a_files.txt` await owner deletion.
+- 2026-11-27: group D removed (placeholder scene path in `SceneManager`/runtime, developer scene keys, manual scene capture key); 110 unused `*ForTesting` runtime members removed (2 kept for unit tests). Runtime builds; 28 runtime test programs pass; a 160 s desktop run with 10 s scene cycling activated 12 scenes with no failed transition or GL error. Lifecycle test of the placeholder scene retired. Dead files in `wrapup/group_d_files.txt` await owner deletion. Remaining in group E: about 39 diagnostic environment settings and the Blob capacity bench. Timing-probe calls, test accessors, OC-003 measurement additions and diagnostic environment variables remain. Safety copy: `wrapup/pre_removal_*`.
+- Owner decision (2026-11-27): campaign test results and artifacts are not to be retained. The off-repo `~/crt-lean-validation/` evidence, reports and safety copies cited in this entry and in PI-005 are no longer available; the measurements recorded here are the remaining record and cannot be re-verified from files.
+- Owner direction (2026-11-26): the CRT optimization campaign (PI-004, PI-005) is to be wrapped up after this test suite; valuable signal scales become quality tiers behind an in-code dial (no level-of-detail system); measurement tooling to be wrapped up and source returned to a production-deployable level. Proposal: `~/crt-lean-validation/wrapup/WRAPUP_PLAN.md`; no source change yet.
+- Owner request before the comparison: idle gap 600 s → 300 s for the timed runs, and unattended execution of the remaining runs (`scale_sequence.sh`; temperature, safety and no-retry rules unchanged; rehearsed on desktop with a stand-in run script).
+
+Next Gate:
+Domain-manager review; production validation of the cleaned build (including a stability run of at least 600 s).
+
+Next Action:
+Campaign wrap-up: quality tiers (0.75 / 0.5 with `mask_lut`), removal of measurement code, package and media cleanup (see `wrapup/WRAPUP_PLAN.md`).
+
+Blocked By:
+None
+
+Source State:
+WORKTREE_ONLY
+
+Last Updated:
+2026-11-26
 
 ## Remaining scene migrations
 

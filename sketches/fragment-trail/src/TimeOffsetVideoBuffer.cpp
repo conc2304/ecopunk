@@ -40,10 +40,6 @@ void TimeOffsetVideoBuffer::setup(const std::string& mediaFolderPath, const Sett
 	if (mediaLoaded) {
 		player.setLoopState(OF_LOOP_NORMAL);
 		player.play();
-		ofLogNotice("TimeOffsetVideoBuffer") << "found " << mediaFiles.size() << " file(s) in " << mediaFolderPath
-			<< " — loaded " << mediaFiles[currentFileIndex]
-			<< " — buffering " << settings.maxHistorySeconds << "s at "
-			<< settings.bufferWidth << "x" << settings.bufferHeight;
 	} else {
 		ofLogWarning("TimeOffsetVideoBuffer") << "failed to load " << mediaFiles[currentFileIndex];
 	}
@@ -85,7 +81,6 @@ void TimeOffsetVideoBuffer::advanceToNextMedia() {
 	if (mediaLoaded) {
 		player.setLoopState(OF_LOOP_NORMAL);
 		player.play();
-		ofLogNotice("TimeOffsetVideoBuffer") << "advanced to " << mediaFiles[currentFileIndex];
 	} else {
 		ofLogWarning("TimeOffsetVideoBuffer") << "failed to load " << mediaFiles[currentFileIndex];
 	}

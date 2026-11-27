@@ -1,0 +1,9 @@
+{
+  "format": "ecopunk-hud-layout-profile",
+  "version": 1,
+  "profileId": "canonical-1280",
+  "displayName": "Canonical (no placement overrides)",
+  "logicalSurface": { "width": 1280, "height": 720 },
+  "artwork": { "shell": "none" },
+  "placements": []
+}

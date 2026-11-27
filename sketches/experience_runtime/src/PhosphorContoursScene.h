@@ -60,25 +60,6 @@ public:
 	void reset() override;
 	void shutdown() override;
 
-	// --- test/seam hooks ------------------------------------------------------------------------
-	int presetIndexForTesting() const { return presetIdx_; }
-	phc::Algorithm algorithmForTesting() const { return look_.algorithm; }
-	int densityForTesting() const { return density_; }
-	int decayForTesting() const { return decay_; }
-	const phc::Params& lookForTesting() const { return look_; }
-	uint32_t seedForTesting() const { return seed_; }
-	uint64_t historyClearsForTesting() const { return historyClears_; }
-	bool pipelineUsableForTesting() const { return pipe_.usable(); }
-	bool pipelineAllocatedForTesting() const { return pipe_.allocated(); }
-	int pipelineWidthForTesting() const { return pipe_.width(); }
-	// Resize the scene's internal targets (e.g. a different native size). Clears history; never stale.
-	void resizeForTesting(int w, int h) { resizeTargets(w, h); }
-	phc::Pipeline& pipelineForTesting() { return pipe_; }
-	// GL state probe: when on, drawToCurrentTarget() compares blend/scissor/depth/viewport/FBO/program before and
-	// after and counts differences (the scene must leave the HUD's GL state exactly as it found it).
-	void enableGlStateProbeForTesting() { glProbe_ = true; }
-	int glProbeSamplesForTesting() const { return glProbeSamples_; }
-	int glStateMismatchesForTesting() const { return glMismatches_; }
 
 private:
 	void clearHistory();

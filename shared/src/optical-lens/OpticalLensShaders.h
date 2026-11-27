@@ -43,6 +43,9 @@ uniform int   uDebug;
 uniform int   uMerge;        // 1 = metaball smooth-union of all lenses
 uniform float uMergeK, uMergeDepth;  // px
 uniform vec4  uPh;        // continuous wrapped phases (x,y: wobble; z: light angle; w: specular drift)
+uniform vec2  uLight;     // (cos, sin) of uPh.z                              [OC-004: hoisted out of the per-pixel path]
+uniform vec3  uRimC, uRimS; // cos / sin of uPh.z, uPh.z-2.094, uPh.z+2.094  [OC-004]
+uniform vec3  uSpecH;     // normalize(0.45cos(uPh.w), 0.40sin(uPh.w)-0.30, 1) [OC-004]
 
 vec2 mirrorUV(vec2 u) { return 1.0 - abs(1.0 - mod(u, 2.0)); }
 
@@ -59,7 +62,6 @@ vec3 setSat(vec3 c, float s) { return mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.072
 void main() {
 	vec2 p = vPos;
 	vec2 baseUV = (p / uRes - 0.5) * uVidScale + 0.5;
-	vec3 base = setSat(texture2D(tex0, baseUV).rgb, kOutsideSat);
 
 	float bestCov = 0.0; int bestI = -1;
 	vec4 bA = vec4(0.0), bB = vec4(0.0), bC = vec4(0.0);
@@ -119,6 +121,10 @@ void main() {
 		}
 	}
 
+	// The outside-the-glass colour is only needed where the lens does not fully cover the pixel (outside, on the AA edge, or in a debug view): one fetch fewer for interior pixels.
+	vec3 base = vec3(0.0);
+	if (bestI < 0 || bestCov < 1.0 || uDebug != 0) base = setSat(texture2D(tex0, baseUV).rgb, kOutsideSat);
+
 	if (bestI < 0) {
 		gl_FragColor = vec4(base, 1.0);
 		if (uDebug == 1) gl_FragColor = vec4(base * 0.4, 1.0);
@@ -176,19 +182,23 @@ void main() {
 	float inner = max(-bD, 0.0);
 	float rw = max(uRimW * uScale, 0.5);
 	float rimMask = pow(1.0 - smoothstep(0.0, rw, inner), 1.6);
-	float ang = atan(dirW.y, dirW.x);
-	float w0 = 0.5 + 0.5 * cos(ang + uPh.z), w1 = 0.5 + 0.5 * cos(ang + uPh.z - 2.094), w2 = 0.5 + 0.5 * cos(ang + uPh.z + 2.094);
-	vec3 rimCol = (w0 * cC + w1 * cM + w2 * cA) / (w0 + w1 + w2);
-	float facing = 0.5 + 0.5 * dot(dirW, vec2(cos(uPh.z), sin(uPh.z)));
+	// cos(ang + phi) = cos(ang)cos(phi) - sin(ang)sin(phi), with (cos ang, sin ang) = dirW / |dirW| (atan(0,0) is taken as angle 0, as before): no atan, no per-pixel cos.
+	float dl2 = dot(dirW, dirW);
+	vec2 uDir = dl2 > 1e-12 ? dirW * inversesqrt(dl2) : vec2(1.0, 0.0);
+	vec3 wRim = 0.5 + 0.5 * (uDir.x * uRimC - uDir.y * uRimS);
+	vec3 rimCol = (wRim.x * cC + wRim.y * cM + wRim.z * cA) / (wRim.x + wRim.y + wRim.z);
+	float facing = 0.5 + 0.5 * dot(dirW, uLight);
 	col *= 1.0 - 0.14 * rimMask * uRimI;
 	col += rimCol * rimMask * (0.30 + 0.70 * facing) * uRimI * 0.55;
 	// weak fresnel (grazing) + thin outer thickness line
-	col += vec3(0.80, 0.90, 1.00) * pow(rho, 3.0) * 0.10 * uRimI;
+	col += vec3(0.80, 0.90, 1.00) * (rho * rho * rho) * 0.10 * uRimI;
 	col *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 2.0 * uScale, inner)) * min(uRimI, 1.0);
 
 	// soft moving specular blob (no solid ring)
-	vec3 H = normalize(vec3(0.45 * cos(uPh.w), 0.40 * sin(uPh.w) - 0.30, 1.0));
-	float spec = pow(max(dot(n3, H), 0.0), 40.0) * uSpec;
+	float sx = max(dot(n3, uSpecH), 0.0);
+	float sx2 = sx * sx, sx4 = sx2 * sx2, sx8 = sx4 * sx4, sx16 = sx8 * sx8;
+	float spec = (sx16 * sx16 * sx8) * uSpec;   // sx^40
+
 	col += vec3(1.0, 0.97, 0.92) * spec * 0.55;
 
 	vec3 outC = mix(base, col, bestCov);
@@ -196,6 +206,21 @@ void main() {
 	else if (uDebug == 2) outC = n3 * 0.5 + 0.5;
 	else if (uDebug == 3) outC = mix(base * 0.3, vec3(float(bestI == 0), float(bestI == 1), float(bestI >= 2) * (bestI == 2 ? 1.0 : 0.5)), bestCov);
 	gl_FragColor = vec4(outC, 1.0);
+}
+)GLSL";
+
+// Base pass: the video, cover-fitted and desaturated, exactly what the lens shader outputs where no lens covers the pixel (same coordinate math, same grade).
+// Used for the full frame when lenses are drawn only inside their own bounds.
+static const char* kBaseFrag = R"GLSL(
+uniform sampler2D tex0;
+varying vec2 vPos;
+uniform vec2 uRes;
+uniform vec2 uVidScale;
+const float kOutsideSat = 0.5;
+vec3 setSat(vec3 c, float s) { return mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, s); }
+void main() {
+	vec2 baseUV = (vPos / uRes - 0.5) * uVidScale + 0.5;
+	gl_FragColor = vec4(setSat(texture2D(tex0, baseUV).rgb, kOutsideSat), 1.0);
 }
 )GLSL";
 

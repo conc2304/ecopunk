@@ -1,12 +1,10 @@
 #include "BlobProductionScene.h"
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 #include "BlobSemanticMapping.h"
 #include "BlobDetectionProfileApply.h"
 #include "ofAppRunner.h"
 #include "ofLog.h"
 #include "ofUtils.h"
 #include <algorithm>
-#include <sstream>
 #include <cctype>
 #include <cstdlib>
 
@@ -51,24 +49,21 @@ void BlobProductionScene::setup(const SceneServices & services) {
 	{
 		std::string path = blobdetectionprofile::profilesPath();
 		BlobDetectionProfileStore::LoadStatus st = detectionProfiles_.load(path);
-		ofLogNotice("BlobDetectionProfile") << "profiles: "
-			<< (st == BlobDetectionProfileStore::LoadStatus::Loaded ? "loaded " + ofToString(detectionProfiles_.size()) + " from "
-				: st == BlobDetectionProfileStore::LoadStatus::Missing ? std::string("none at ") : std::string("REJECTED "))
-			<< path;
-		for (const std::string & m : detectionProfiles_.messages()) {
-			ofLogNotice("BlobDetectionProfile") << m;
+		if (st == BlobDetectionProfileStore::LoadStatus::Invalid) {
+			ofLogWarning("BlobDetectionProfile") << "profiles REJECTED: " << path;
+			for (const std::string & m : detectionProfiles_.messages()) {
+				ofLogWarning("BlobDetectionProfile") << m;
+			}
 		}
 	}
 
 	// Per-fragment treatments come from the production effect budget
 	// (BlobEffectBudget.h): chosen once at fragment creation, cost held
-	// until the fragment is gone. The capacity bench, when enabled,
-	// substitutes its own assignment except in its "budget" mode.
+	// until the fragment is gone.
 	if (const char * weights = std::getenv("EXPERIENCE_RUNTIME_BLOB_BUDGET_WEIGHTS")) {
 		// Art-direction tuning only; costs/eligibility are not overridable.
 		std::vector<std::string> ignored;
 		budget_.setTable(blobbudget::withWeights(blobbudget::defaultTable(), weights, &ignored));
-		ofLogNotice("BlobEffectBudget") << "weights override: " << weights;
 		for (const std::string & e : ignored) {
 			ofLogWarning("BlobEffectBudget") << "weights override entry ignored (not in the budget table): " << e;
 		}
@@ -83,15 +78,9 @@ void BlobProductionScene::setup(const SceneServices & services) {
 		float v = static_cast<float>(std::atof(scale));
 		if (v > 0.0f && v <= 60.0f) {
 			analysisTimeScale_ = v;
-			ofLogNotice("BlobAnalysis") << "EXPERIENCE_RUNTIME_BLOB_ANALYSIS_TIMESCALE=" << v << " (preview speed)";
 		}
 	}
-	core_.regionController().effectAssigner = [this](int id) {
-		if (capacityBench_ && capacityBench_->plan().mode != blobcapacity::AssignmentMode::Budget) {
-			return capacityBench_->plan().effectForId(id);
-		}
-		return budget_.assign(id);
-	};
+	core_.regionController().effectAssigner = [this](int id) { return budget_.assign(id); };
 	core_.regionController().effectReleaser = [this](int id) { budget_.release(id); };
 
 	// Blob production visual model: desaturated full-frame world, tracked
@@ -103,26 +92,6 @@ void BlobProductionScene::setup(const SceneServices & services) {
 	background.mode = 2;
 	background.effectName = blobeffects::backgroundEffectId();
 	background.effectAmount = 1.0f;
-	if (std::getenv("EXPERIENCE_RUNTIME_BLOB_BACKGROUND_NORMAL") != nullptr) {
-		// Profiling A/B only: the previous unshaded background.
-		background.mode = 1;
-		backgroundModeIndex_ = 0; // = Natural Background, so mode status stays truthful
-		ofLogNotice("BlobRenderProfile") << "EXPERIENCE_RUNTIME_BLOB_BACKGROUND_NORMAL set: background drawn unshaded (pre-desaturated-world model)";
-	}
-
-	// Blob Experiment 2 (opt-in only): per-track-id treatment assignment
-	// replaces the media-change policy while the capacity bench runs.
-	if (BlobEffectCapacityBench::isRequested()) {
-		capacityBench_ = std::make_unique<BlobEffectCapacityBench>();
-		capacityBench_->setup();
-		mediaPinPending_ = !capacityBench_->wantedMedia().empty();
-	}
-
-	renderProfileEnabled_ = std::getenv("EXPERIENCE_RUNTIME_BLOB_RENDER_PROFILE") != nullptr;
-	if (std::getenv("EXPERIENCE_RUNTIME_BLOB_RENDER_LEGACY") != nullptr) {
-		core_.regionController().renderer().setDirectOutputEnabled(false);
-		ofLogNotice("BlobRenderProfile") << "EXPERIENCE_RUNTIME_BLOB_RENDER_LEGACY set: fragment renderer forced to 3-stage path";
-	}
 }
 
 void BlobProductionScene::activate() {
@@ -166,30 +135,20 @@ void BlobProductionScene::update(float dt) {
 		// clip. Includes the region controller because its fragments are keyed
 		// by tracker id, and reset() restarts ids at 1.
 		core_.reset();
-		std::istringstream lines(describeProfile(applied->mediaId, applied->source, applied->effective));
-		std::string line;
-		while (std::getline(lines, line)) {
-			ofLogNotice("BlobDetectionProfile") << line;
-		}
 	}
 
 	if (mediaGeneration_.observeMedia(mediaId)) {
 		budget_.setGeneration(mediaGeneration_.generation());
-		ofLogNotice("BlobProductionScene") << "palette generation -> " << mediaGeneration_.generation();
-	}
-	if (capacityBench_) {
-		updateCapacityBench();
 	}
 
 	ofRectangle destRect(0, 0, static_cast<float>(kNativeWidth), static_cast<float>(kNativeHeight));
-	RT004_SCOPE("Blob.core.update");
 	if (analysisModeActive()) {
 		// Decide this frame's composition/look/growth BEFORE core update so the
 		// region cap and background settings apply to this frame's work.
 		director_.update(dt * analysisTimeScale_);
 		applyAnalysisState();
 	}
-	lastUpdateTimings_ = core_.update(dt, destRect);
+	core_.update(dt, destRect);
 	if (analysisModeActive()) {
 		float srcW = 0.0f, srcH = 0.0f;
 		if (core_.sourceSize(srcW, srcH)) {
@@ -221,17 +180,6 @@ void BlobProductionScene::applyAnalysisState() {
 		// exactly like a media-change generation (BlobEffectPolicy.h).
 		std::vector<std::string> ignored;
 		budget_.setTable(blobbudget::withWeights(baseBudgetTable_, blobanalysis::palette(s.paletteIndex).weightsSpec, &ignored));
-		ofLogNotice("BlobAnalysis") << "palette epoch -> " << blobanalysis::palette(s.paletteIndex).id;
-	}
-	if (changes.compositionChanged) {
-		ofLogNotice("BlobAnalysis") << "composition -> " << blobanalysis::composition(s.compositionIndex).id
-			<< " (cycle " << s.cycle + 1 << " stage " << s.stage + 1 << ", cap " << s.maxFragments << ")";
-	}
-	if (changes.lookChanged) {
-		ofLogNotice("BlobAnalysis") << "look -> " << blobanalysis::look(s.lookIndex).id;
-	}
-	if (changes.cycleChanged) {
-		ofLogNotice("BlobAnalysis") << "cycle collapsed -> cycle " << s.cycle + 1;
 	}
 }
 
@@ -273,158 +221,8 @@ void BlobProductionScene::drawToCurrentTarget() {
 	// (see class header comment / docs/hud-double-hud-prevention-and-
 	// migration-matrix.md's Blob row).
 	ofRectangle destRect(0, 0, static_cast<float>(kNativeWidth), static_cast<float>(kNativeHeight));
-	RT004_SCOPE("Blob.core.draw");
-	if (!renderProfileEnabled_ && !capacityBench_) {
-		core_.draw(destRect);
-		drawAnalysisOverlay(destRect);
-		return;
-	}
-	core_.regionController().renderer().resetStageTimings();
-	core_.backgroundEffectRenderer().resetStageTimings();
-	uint64_t t0 = ofGetElapsedTimeMicros();
 	core_.draw(destRect);
-	float drawMs = static_cast<float>(ofGetElapsedTimeMicros() - t0) / 1000.0f;
 	drawAnalysisOverlay(destRect);
-	if (renderProfileEnabled_) {
-		recordRenderProfileFrame(drawMs);
-	}
-	if (capacityBench_) {
-		BlobEffectCapacityBench::FrameSample s;
-		s.frameSeconds = static_cast<float>(ofGetLastFrameTime());
-		s.detectorMs = lastUpdateTimings_.detectorMs;
-		s.trackerMs = lastUpdateTimings_.trackerMs;
-		s.regionUpdateMs = lastUpdateTimings_.regionUpdateMs;
-		s.sceneDrawMs = drawMs;
-		s.fragment = core_.regionController().renderer().getStageTimings();
-		s.background = core_.backgroundEffectRenderer().getStageTimings();
-		core_.regionController().collectActiveEffectNames(capacityEffectNames_);
-		s.fragmentEffects = &capacityEffectNames_;
-		s.mediaId = video_.status().mediaId.value_or("");
-		capacityBench_->recordFrame(s);
-	}
-}
-
-void BlobProductionScene::updateCapacityBench() {
-	if (capacityBench_->takeResetRequest()) {
-		// New configuration: drop every fragment so the next window
-		// measures only fragments assigned under it.
-		core_.reset();
-	}
-	core_.setRegionOverride(capacityBench_->syntheticLoad() ? &capacityBench_->syntheticRegions(activeSeconds_) : nullptr);
-	if (!mediaPinPending_) {
-		return;
-	}
-	// Step through the canonical catalog (one navigation per frame) until
-	// the active media matches EXPERIENCE_RUNTIME_BLOB_CAPACITY_MEDIA.
-	VideoPlaybackStatus st = video_.status();
-	auto lower = [](std::string v) {
-		std::transform(v.begin(), v.end(), v.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-		return v;
-	};
-	std::string want = lower(capacityBench_->wantedMedia());
-	std::string id = lower(st.mediaId.value_or("") + " " + st.fallbackDisplayTitle.value_or(""));
-	if (id.find(want) != std::string::npos) {
-		mediaPinPending_ = false;
-		ofLogNotice("BlobCapacity") << "media pinned: " << st.mediaId.value_or("?");
-		core_.reset();
-		return;
-	}
-	bool moved = mediaPinForward_ ? video_.next() : video_.previous();
-	if (!moved) {
-		if (!mediaPinForward_) {
-			mediaPinPending_ = false;
-			ofLogError("BlobCapacity") << "no media matches '" << capacityBench_->wantedMedia() << "' — continuing on " << st.mediaId.value_or("?");
-			return;
-		}
-		mediaPinForward_ = false;
-	}
-}
-
-std::string BlobProductionScene::costByEffectLabel() const {
-	std::string out;
-	for (const auto & kv : budget_.activeCostByEffect()) {
-		out += (out.empty() ? "" : "+") + kv.first + ":" + ofToString(kv.second / 100.0);
-	}
-	return out.empty() ? std::string("-") : out;
-}
-
-bool BlobProductionScene::handleCapacityKey(int key) {
-	return capacityBench_ && capacityBench_->handleKey(key);
-}
-
-bool BlobProductionScene::takeCapacityCaptureRequest(std::string & label) {
-	return capacityBench_ && capacityBench_->takeCaptureRequest(label);
-}
-
-void BlobProductionScene::recordRenderProfileFrame(float drawMs) {
-	VideoRegionEffectRenderer & renderer = core_.regionController().renderer();
-	const VideoRegionEffectRenderer::StageTimings & frameStages = renderer.getStageTimings();
-	RenderProfileWindow & w = profileWindow_;
-	float frameSeconds = static_cast<float>(ofGetLastFrameTime());
-	w.elapsedSeconds += frameSeconds;
-
-	if (frameSeconds > kProfileStallSeconds) {
-		// Keep media-load stalls out of the renderer averages entirely.
-		w.stalls++;
-		w.maxStallMs = std::max(w.maxStallMs, static_cast<double>(frameSeconds) * 1000.0);
-	} else {
-		w.frames++;
-		w.frameMs += frameSeconds * 1000.0;
-		w.detectorMs += lastUpdateTimings_.detectorMs;
-		w.trackerMs += lastUpdateTimings_.trackerMs;
-		w.regionUpdateMs += lastUpdateTimings_.regionUpdateMs;
-		w.drawMs += drawMs;
-		const VideoRegionEffectRenderer::StageTimings & bg = core_.backgroundEffectRenderer().getStageTimings();
-		w.backgroundMs += bg.sourceMs + bg.shaderDirectMs + bg.shaderResultMs + bg.compositeMs;
-		w.fragments += core_.activeFragmentCount();
-		w.stages.directDraws += frameStages.directDraws;
-		w.stages.legacyDraws += frameStages.legacyDraws;
-		w.stages.sourceMs += frameStages.sourceMs;
-		w.stages.shaderDirectMs += frameStages.shaderDirectMs;
-		w.stages.shaderResultMs += frameStages.shaderResultMs;
-		w.stages.compositeMs += frameStages.compositeMs;
-	}
-
-	if (w.elapsedSeconds < kProfileWindowSeconds) {
-		return;
-	}
-
-	const VideoRegionEffectRenderer::StageTimings & st = w.stages;
-	int draws = st.directDraws + st.legacyDraws;
-	auto perFrame = [&](double total) { return w.frames > 0 ? total / w.frames : 0.0; };
-	auto perDraw = [](double total, int n) { return n > 0 ? total / n : 0.0; };
-
-	ofLogNotice("BlobRenderProfile")
-		<< "path=" << (renderer.isDirectOutputEnabled() ? "direct" : "legacy")
-		<< " frames=" << w.frames
-		<< " fps=" << (w.frameMs > 0.0 ? 1000.0 * w.frames / w.frameMs : 0.0)
-		<< " frameMs=" << perFrame(w.frameMs)
-		<< " detectorMs=" << perFrame(w.detectorMs)
-		<< " trackerMs=" << perFrame(w.trackerMs)
-		<< " regionUpdateMs=" << perFrame(w.regionUpdateMs)
-		<< " effectBudgetMax=" << budget_.maxCostCenti() / 100.0
-		<< " effectBudgetUsed=" << budget_.usedCostCenti() / 100.0
-		<< " activeOriginal=" << budget_.activeOriginalCount()
-		<< " activeShader=" << budget_.activeShaderCount()
-		<< " activeCostByEffect=" << costByEffectLabel()
-		<< " budgetFallbacks=" << budget_.fallbackCount()
-		<< " paletteGeneration=" << budget_.generation()
-		<< " background=" << (core_.backgroundConfig().mode == 2 ? core_.backgroundConfig().effectName : std::string("normal"))
-		<< " sceneDrawMs=" << perFrame(w.drawMs)
-		<< " backgroundMs=" << perFrame(w.backgroundMs)
-		<< " fragments=" << perFrame(w.fragments)
-		<< " directDraws=" << st.directDraws
-		<< " legacyDraws=" << st.legacyDraws
-		<< " sourceMsPerDraw=" << perDraw(st.sourceMs, draws)
-		<< " shaderDirectMsPerDraw=" << perDraw(st.shaderDirectMs, st.directDraws)
-		<< " shaderResultMsPerDraw=" << perDraw(st.shaderResultMs, st.legacyDraws)
-		<< " compositeMsPerDraw=" << perDraw(st.compositeMs, st.legacyDraws)
-		<< " regionRenderMsPerFrame=" << perFrame(st.sourceMs + st.shaderDirectMs + st.shaderResultMs + st.compositeMs)
-		<< " scratch=" << renderer.getScratchWidth() << "x" << renderer.getScratchHeight()
-		<< " stalls=" << w.stalls
-		<< " maxStallMs=" << w.maxStallMs;
-
-	profileWindow_ = RenderProfileWindow {};
 }
 
 glm::ivec2 BlobProductionScene::nativeRenderSize() const {
@@ -478,9 +276,7 @@ SceneHudStatus BlobProductionScene::hudStatus() const {
 	// running" when effects genuinely are.
 	// One entry per distinct shader treatment on a live fragment; Original
 	// runs no effect, so it adds none.
-	if (capacityBench_) {
-		status.activeEffects.push_back("region: capacity-experiment " + capacityBench_->plan().caseId);
-	} else if (core_.regionParams().fragmentsEnabled) {
+	if (core_.regionParams().fragmentsEnabled) {
 		std::vector<std::string> names;
 		core_.regionController().collectActiveEffectNames(names);
 		std::sort(names.begin(), names.end());
@@ -533,7 +329,6 @@ void BlobProductionScene::applyBackgroundMode() {
 		overlay_.reset();
 		applyAnalysisState();
 	}
-	ofLogNotice("BlobProductionScene") << "mode -> " << kBackgroundModes[backgroundModeIndex_].name;
 }
 
 SceneSemanticData BlobProductionScene::buildSemanticData() const {

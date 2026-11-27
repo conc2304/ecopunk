@@ -3,6 +3,7 @@
 #include "ofMain.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -47,6 +48,7 @@ void MosaicAssemblyScene::setup(const SceneServices& services) {
 	uint64_t seed = 20261114;
 	if (const char* s = env("EXPERIENCE_RUNTIME_MOSAIC_SEED")) seed = std::strtoull(s, nullptr, 10);
 	engine_.configure(kNativeWidth, kNativeHeight, pi_, seed);
+	// Effective configuration, stated once (OC-003 qualification evidence; the controls themselves are unchanged).
 	// Mode cycling is scheduled by the runtime (installation modeAutoCycle -> SceneCommand::NextMode), not by
 	// the scene. The env var remains a development-only opt-in to the engine's own legacy timer.
 	engine_.setAutoCycle(false);
@@ -91,7 +93,8 @@ void MosaicAssemblyScene::sampleColors() {
 	if (colorClock_ < (pi_ ? 0.5f : 0.25f) || !haveFrame_) return;
 	colorClock_ = 0;
 	colorFbo_.begin(); ofDisableAlphaBlending(); ofSetColor(255); srcFbo_.getTexture().draw(0, 0, mosaic::kCols, mosaic::kRows); colorFbo_.end();
-	ofPixels px; colorFbo_.readToPixels(px);
+	ofPixels px;
+	colorFbo_.readToPixels(px);
 	if (px.getWidth() != mosaic::kCols || px.getHeight() != mosaic::kRows) return;
 	std::vector<float> rgb(size_t(mosaic::kCells) * 3);
 	for (int i = 0; i < mosaic::kCells; ++i) for (int k = 0; k < 3; ++k) rgb[size_t(i) * 3 + size_t(k)] = float(px.getData()[size_t(i) * px.getNumChannels() + size_t(k)]) / 255.f;

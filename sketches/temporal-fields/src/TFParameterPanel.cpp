@@ -523,7 +523,7 @@ void TFParameterPanel::setup() {
 
 	buildTimelineBindings();
 	timeline.onWarning = [](const std::string& msg) { ofLogWarning("TFPresetTimeline") << msg; };
-	timeline.onNotice = [](const std::string& msg) { ofLogNotice("TFPresetTimeline") << msg; };
+	timeline.onNotice = [](const std::string& msg) { };
 
 	applyDefaultGuiCollapseState();
 }
@@ -645,7 +645,6 @@ void TFParameterPanel::update(float dt) {
 
 void TFParameterPanel::pickNewWaypoint() {
 	if (presetFiles.empty()) {
-		ofLogNotice("TFParameterPanel") << "no presets found — evolution has nothing to hover toward yet";
 		return;
 	}
 
@@ -697,7 +696,6 @@ void TFParameterPanel::pickNewWaypoint() {
 	pendingWaypointPattern = presetPattern;
 	waypointPatternSwitchPending = true;
 
-	ofLogNotice("TFParameterPanel") << "new waypoint -> " << presetFiles[idx] << " (" << patternStr << ")";
 }
 
 bool TFParameterPanel::consumeWaypointPatternSwitch(TFPatternType& outPattern) {
@@ -1003,9 +1001,7 @@ void TFParameterPanel::savePreset(TFPatternType activePattern) {
 		}
 	}
 
-	if (ofSavePrettyJson(path, json)) {
-		ofLogNotice("TFParameterPanel") << "saved preset -> " << path;
-	} else {
+	if (!ofSavePrettyJson(path, json)) {
 		ofLogError("TFParameterPanel") << "failed to save preset -> " << path;
 	}
 
@@ -1014,7 +1010,6 @@ void TFParameterPanel::savePreset(TFPatternType activePattern) {
 
 bool TFParameterPanel::loadNextPreset(TFPatternType& outPattern) {
 	if (presetFiles.empty()) {
-		ofLogNotice("TFParameterPanel") << "no presets found in bin/data/presets/";
 		return false;
 	}
 
@@ -1092,7 +1087,6 @@ bool TFParameterPanel::loadNextPreset(TFPatternType& outPattern) {
 		}
 	}
 
-	ofLogNotice("TFParameterPanel") << "loaded preset -> " << path;
 	return true;
 }
 

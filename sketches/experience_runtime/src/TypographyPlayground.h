@@ -75,30 +75,11 @@ public:
 	int fontLoads() const { return fontLoads_; }          // successful ofTrueTypeFont::load calls (cache misses)
 	int fontLoadFailures() const { return fontLoadFailures_; }
 	int labelDraws() const { return labelDraws_; }
-	bool dayPaletteForTesting() const { return dayPalette_; }
-	// One line per group: font / size / colours, as currently applied (harness + logs).
-	std::string styleSummaryForTesting() const {
-		static const char* names[3] = {"buttons", "title", "info"};
-		std::string out;
-		for (int g = 0; g < 3; ++g) {
-			const Style& s = styles_[g];
-			out += std::string(names[g]) + "=" + fonts_[std::clamp(s.font, 0, int(fonts_.size()) - 1)].name + " " + std::to_string(s.size)
-				+ "px night:" + colors_[std::clamp(s.color, 0, int(colors_.size()) - 1)].name
-				+ " day:" + colors_[std::clamp(s.colorDay, 0, int(colors_.size()) - 1)].name;
-			for (const auto& [skin, idx] : s.skin) out += " " + skin + ":" + colors_[std::clamp(idx, 0, int(colors_.size()) - 1)].name;
-			out += "; ";
-		}
-		return out;
-	}
 	// Last drawn glyph box per region (canvas px), for centring checks.
 	const std::map<std::string, ofRectangle>& lastLabelBoxes() const { return lastBoxes_; }
 	const std::string& presetPath() const { return presetPath_; }
 	bool save();      // writes preset.json; false on I/O failure
 	void reload() { load(directory_); }
-	// Harness-only: put the style in a known state (no font I/O here).
-	void setStyleForTesting(int sizePx, float spacing, int colorIndex, float glow) {
-		sizePx_ = sizePx; letterSpacing_ = spacing; colorIndex_ = colorIndex; glow_ = glow; colorEdited_ = true;
-	}
 
 private:
 	struct ColorPreset {

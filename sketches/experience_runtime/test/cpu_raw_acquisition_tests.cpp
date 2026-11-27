@@ -130,12 +130,12 @@ int main() {
 		check(s.onFrame(view(r, 960, 540, 3), 960, 540, 10.5, 0, 0) == Sampler::Outcome::Sampled && s.stats().samples == 2, "due again after 0.5 s");
 		check(s.last().valid && s.last().domValid && s.last().r > 0.5f && s.last().b < 0.01f, "red scene: valid AVG, DOM valid, red dominates");
 		check(s.series().generation() == 1 && s.series().size() == 2, "two samples in generation 1");
-		// new generation: history cleared, tracker reset, blue never blends with red
+		// new generation: history ACCUMULATES (Orbit), tracker reset, blue never blends with red
 		s.beginGeneration(2, 20.0);
-		check(s.series().generation() == 2 && s.series().size() == 0, "new generation clears history");
+		check(s.series().generation() == 2 && s.series().size() == 2, "new generation keeps the Orbit history");
 		check(s.onFrame(view(b, 960, 540, 3), 960, 540, 20.0, 0, 0) == Sampler::Outcome::Sampled, "sample in generation 2");
 		check(s.last().generation == 2 && s.last().b > 0.5f && s.last().r < 0.01f && s.last().domValid && s.last().domB > s.last().domR, "generation 2 sample is blue only: no stale red, DOM tracker restarted");
-		check(s.series().size() == 1, "exactly one sample in generation 2");
+		check(s.series().size() == 3 && s.series().at(2).generation == 2 && s.series().at(1).generation == 1, "history accumulates: 2 old + 1 new sample, each keeps its generation");
 		// dimension mismatch -> explicit gap, counted, tracker reset
 		check(s.onFrame(view(r, 960, 540, 3), 1280, 720, 20.5, 0, 0) == Sampler::Outcome::Gap && s.stats().dimMismatch == 1 && !s.last().valid, "dimension mismatch is a gap, not a guess");
 		// null pixels while eligible -> gap

@@ -190,3 +190,6 @@ Release Debug: sync-temporal-runtime-assets
 .PHONY: sync-temporal-runtime-assets
 sync-temporal-runtime-assets:
 	@python3 ../../scripts/sync-temporal-runtime-assets.py $(CURDIR)
+
+# Shared HUD vitals headers include SystemVitals.h, which lives in the runtime sources.
+PROJECT_CFLAGS = -I../experience_runtime/src

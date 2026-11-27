@@ -50,6 +50,7 @@ enum class RowId {
 	MinimalBackground,
 	ButtonLabels,
 	ClockFormat,
+	PerformanceProfile,
 	Timezone,
 	TimeSync,
 	DateTime,
@@ -72,6 +73,7 @@ inline const char* rowKey(RowId r) {
 		case RowId::MinimalBackground: return "settings.minimal_background";
 		case RowId::ButtonLabels: return "settings.button_labels";
 		case RowId::ClockFormat: return "settings.clock_format";
+		case RowId::PerformanceProfile: return "settings.performance_profile";
 		case RowId::Timezone: return "settings.timezone";
 		case RowId::TimeSync: return "settings.time_sync";
 		case RowId::DateTime: return "settings.datetime";
@@ -82,7 +84,7 @@ inline const char* rowKey(RowId r) {
 	}
 	return "";
 }
-constexpr int kRowCount = 18;
+constexpr int kRowCount = 19;
 
 // Tabs: Left/Right (when not editing) switch between them. Each tab shows only its own rows
 // (plus the two Return rows, which every tab carries), so the page never outgrows its frame.
@@ -101,7 +103,7 @@ inline bool isReturnRow(RowId r) { return r == RowId::ReturnTop || r == RowId::R
 // The tab a (non-Return) row lives on; Return rows report Automation but appear on every tab.
 inline Tab tabOf(RowId r) {
 	switch (r) {
-		case RowId::SystemMode: case RowId::MinimalBackground: case RowId::ButtonLabels: case RowId::ClockFormat: return Tab::Display;
+		case RowId::SystemMode: case RowId::MinimalBackground: case RowId::ButtonLabels: case RowId::ClockFormat: case RowId::PerformanceProfile: return Tab::Display;
 		case RowId::Timezone: case RowId::TimeSync: case RowId::DateTime: case RowId::ApplyClock: return Tab::DateTime;
 		case RowId::ImportMedia: case RowId::UploadMedia: return Tab::Media;
 		default: return Tab::Automation;
@@ -146,6 +148,17 @@ inline int buttonLabelIndex(const std::string& id) {
 	return 0;
 }
 
+// Performance-profile tiers, in dial order (value stored in installation settings, label shown on the page).
+inline const std::vector<std::pair<std::string, std::string>>& performanceProfileOptions() {
+	static const std::vector<std::pair<std::string, std::string>> v = {{"aggressive", "AGGRESSIVE"}, {"balanced", "BALANCED"}, {"original", "ORIGINAL"}};
+	return v;
+}
+inline int performanceProfileIndex(const std::string& id) {
+	const auto& o = performanceProfileOptions();
+	for (size_t i = 0; i < o.size(); ++i) if (o[i].first == id) return int(i);
+	return int(o.size()) - 1; // unknown -> original
+}
+
 // What the runtime hands the page each frame (a snapshot; the page owns no
 // settings, clock or persistence state).
 struct Context {
@@ -175,7 +188,7 @@ struct Context {
 };
 
 struct Action {
-	enum class Kind { Close, SetSceneAuto, SetSceneInterval, SetModeAuto, SetModeInterval, SetMediaAuto, SetMediaInterval, SetClock24, ApplyClock, SetSystemMode, SetMinimalBackground, SetButtonLabels, OpenUploadMedia, OpenImportMedia };
+	enum class Kind { Close, SetSceneAuto, SetSceneInterval, SetModeAuto, SetModeInterval, SetMediaAuto, SetMediaInterval, SetClock24, ApplyClock, SetSystemMode, SetMinimalBackground, SetButtonLabels, SetPerformanceProfile, OpenUploadMedia, OpenImportMedia };
 	Kind kind = Kind::Close;
 	bool flag = false;
 	float seconds = 0.0f;
@@ -419,6 +432,7 @@ private:
 				break;
 			}
 			case RowId::ButtonLabels: pendingIdx_ = buttonLabelIndex(ctx_.settings.buttonLabels); break;
+			case RowId::PerformanceProfile: pendingIdx_ = performanceProfileIndex(ctx_.settings.performanceProfile); break;
 			case RowId::SystemMode: pendingIdx_ = currentModeIndex(); if (ctx_.modeOptions.empty()) editing_ = false; break;
 			case RowId::MinimalBackground:
 				if (!minimalActive() || activeBackgrounds().empty()) { editing_ = false; break; }
@@ -479,6 +493,7 @@ private:
 			case RowId::MediaInterval:
 				pendingIdx_ = std::clamp(pendingIdx_ + dir, 0, int(mediaIntervalSteps().size()) - 1); break;
 			case RowId::ButtonLabels: { const int n = int(buttonLabelOptions().size()); pendingIdx_ = ((pendingIdx_ + dir) % n + n) % n; break; }
+			case RowId::PerformanceProfile: { const int n = int(performanceProfileOptions().size()); pendingIdx_ = ((pendingIdx_ + dir) % n + n) % n; break; }
 			case RowId::SystemMode:
 				if (!ctx_.modeOptions.empty()) { const int n = int(ctx_.modeOptions.size()); pendingIdx_ = ((pendingIdx_ + dir) % n + n) % n; }
 				break;
@@ -551,6 +566,9 @@ private:
 			}
 			case RowId::ButtonLabels: {
 				Action a; a.kind = Action::Kind::SetButtonLabels; a.text = buttonLabelOptions()[size_t(std::clamp(pendingIdx_, 0, int(buttonLabelOptions().size()) - 1))].first; out.push_back(a); break;
+			}
+			case RowId::PerformanceProfile: {
+				Action a; a.kind = Action::Kind::SetPerformanceProfile; a.text = performanceProfileOptions()[size_t(std::clamp(pendingIdx_, 0, int(performanceProfileOptions().size()) - 1))].first; out.push_back(a); break;
 			}
 			case RowId::SystemMode:
 				if (pendingIdx_ >= 0 && size_t(pendingIdx_) < ctx_.modeOptions.size()) {
@@ -653,6 +671,11 @@ private:
 				r.label = "Time display"; r.value = s.clock24Hour ? "24-hour" : "12-hour";
 				r.note = "App preference (saved). It does not change the OS clock.";
 				break;
+			case RowId::PerformanceProfile:
+				r.label = "Performance profile";
+				r.value = performanceProfileOptions()[size_t(performanceProfileIndex(s.performanceProfile))].second;
+				r.note = "OK to choose a tier. Saved on confirm. Not connected yet: scenes look and perform the same.";
+				break;
 			case RowId::Timezone:
 				r.label = "Timezone"; r.value = ctx_.clock.timezone.empty() ? std::string("(unknown)") : ctx_.clock.timezone;
 				if (stagedTz_) r.value += "  ->  " + *stagedTz_ + " (staged)";
@@ -711,6 +734,8 @@ private:
 			}
 			case RowId::ButtonLabels:
 				return "< " + bracket(slot_ == 0, buttonLabelOptions()[size_t(std::clamp(pendingIdx_, 0, int(buttonLabelOptions().size()) - 1))].second) + " >" + cancel();
+			case RowId::PerformanceProfile:
+				return "< " + bracket(slot_ == 0, performanceProfileOptions()[size_t(std::clamp(pendingIdx_, 0, int(performanceProfileOptions().size()) - 1))].second) + " >" + cancel();
 			case RowId::TimeSync: return "< " + bracket(slot_ == 0, pendingNtp_ ? "AUTOMATIC" : "MANUAL") + " >" + cancel();
 			case RowId::Timezone: {
 				std::string z = ctx_.zones && zoneIdx_ < ctx_.zones->size() ? (*ctx_.zones)[zoneIdx_] : std::string("?");

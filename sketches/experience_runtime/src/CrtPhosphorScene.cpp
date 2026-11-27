@@ -36,11 +36,21 @@ void CrtPhosphorScene::setup(const SceneServices& services) {
 	fromEnv("EXPERIENCE_RUNTIME_CRT_PALETTE", crt::Axis::Palette);
 	pipe_.loadShaders(); // failure is reported via hudStatus(); the scene then passes video through untreated
 	pipe_.allocate(kNativeWidth, kNativeHeight, 0);
+	lean_.setProfile(crt::Profile::Lean, crt::leanSignalScale(crt::kProductionQuality));
+	lean_.loadShaders();
+	lean_.allocate(kNativeWidth, kNativeHeight, 0);
+	if (!lean_.usable())
+		ofLogError("CrtPhosphorScene") << "optimized CRT unusable (" << lean_.status() << "): its look is shown as untreated video";
 	didSetup_ = true;
+}
+
+bool CrtPhosphorScene::useLean() const {
+	return crt::leanSupports(selection_.mode(), selection_.structure(), selection_.colorMap());
 }
 
 void CrtPhosphorScene::clearHistory() {
 	if (pipe_.allocated()) pipe_.clearHistory();
+	if (lean_.allocated()) lean_.clearHistory();
 	historyClears_++;
 }
 
@@ -74,6 +84,10 @@ void CrtPhosphorScene::update(float dt) {
 void CrtPhosphorScene::drawToCurrentTarget() {
 	if (!didSetup_ || didShutdown_) return;
 	const ofTexture* tex = video_.currentTexture();
+	// The renderer follows the selected look. History of the renderer being switched to is stale: clear it.
+	const bool lean = useLean();
+	if (lean != leanLastFrame_) { clearHistory(); leanLastFrame_ = lean; }
+	if (lean) { drawLean(tex); return; }
 
 	// Source into the pipeline's own target, cover-fit.
 	ofFbo& src = pipe_.sourceFbo();
@@ -101,6 +115,32 @@ void CrtPhosphorScene::drawToCurrentTarget() {
 	(pipe_.usable() ? pipe_.output() : src).draw(0, 0, kNativeWidth, kNativeHeight);
 }
 
+// Optimized path: the pipeline samples the shared video texture directly at a bounded reduced resolution. If it is
+// unusable the picture is shown untreated; it never silently renders a different look.
+void CrtPhosphorScene::drawLean(const ofTexture* tex) {
+	const bool have = tex != nullptr && tex->isAllocated() && tex->getWidth() > 0 && tex->getHeight() > 0;
+	if (lean_.usable()) {
+		crt::Pipeline::Options opt; // bloom + persistence on
+		opt.mode = selection_.mode();
+		opt.display.structure = selection_.structure();
+		opt.display.cmap = selection_.colorMap();
+		opt.leanSource = have ? tex : nullptr;
+		lean_.process(presets_[presetIdx_], time_, dt_, opt);
+		if (lean_.usable() && lean_.presentable()) {
+			ofSetColor(255);
+			lean_.output().draw(0, 0, kNativeWidth, kNativeHeight);
+			return;
+		}
+	}
+	if (have) {
+		const float vw = tex->getWidth(), vh = tex->getHeight();
+		const float s = std::max(kNativeWidth / vw, kNativeHeight / vh);
+		const float dw = vw * s, dh = vh * s;
+		ofSetColor(255);
+		tex->draw((kNativeWidth - dw) * 0.5f, (kNativeHeight - dh) * 0.5f, dw, dh);
+	}
+}
+
 SceneHudStatus CrtPhosphorScene::hudStatus() const {
 	SceneHudStatus status;
 	status.schemaVersion = 1;
@@ -108,9 +148,9 @@ SceneHudStatus CrtPhosphorScene::hudStatus() const {
 	status.displayName = displayName();
 	if (!didSetup_ || !active_) {
 		status.health = SceneHealth::Loading;
-	} else if (!pipe_.usable()) {
+	} else if (!(useLean() ? lean_.usable() : pipe_.usable())) {
 		status.health = SceneHealth::Degraded;
-		status.message = std::string("CRT shaders failed; untreated video");
+		status.message = "CRT shaders failed; untreated video";
 	} else {
 		status.health = SceneHealth::Ready;
 	}
@@ -163,9 +203,11 @@ SceneCapabilities CrtPhosphorScene::capabilities() const {
 	SceneCommandDescriptor prev;
 	prev.command = SceneCommand::PreviousMedia; prev.label = "Previous"; prev.shortLabel = "PREV";
 	caps.commands.push_back(prev);
-	SceneCommandDescriptor mode;
-	mode.command = SceneCommand::NextMode; mode.label = "Next mode"; mode.shortLabel = "NEXT MODE";
-	caps.commands.push_back(mode);
+	if (selection_.count(crt::Axis::Composition) > 1) { // lean offers a single composition: no dead "next mode" command
+		SceneCommandDescriptor mode;
+		mode.command = SceneCommand::NextMode; mode.label = "Next mode"; mode.shortLabel = "NEXT MODE";
+		caps.commands.push_back(mode);
+	}
 	for (auto [id, axis] : {std::pair<const char*, crt::Axis>{"pixels", crt::Axis::Structure}, {"palette", crt::Axis::Palette}}) {
 		SceneOptionAxis a;
 		a.id = id; a.label = id; a.count = selection_.count(axis);
@@ -180,6 +222,7 @@ bool CrtPhosphorScene::executeCommand(SceneCommand command) {
 		case SceneCommand::NextMedia: return video_.next();
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::NextMode:
+			if (selection_.count(crt::Axis::Composition) <= 1) return false;
 			selection_.step(crt::Axis::Composition, +1); // composition axis only; wraps; forward-only (no PreviousMode command exists)
 			return true;
 		case SceneCommand::Reset:

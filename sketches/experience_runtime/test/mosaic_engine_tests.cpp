@@ -127,18 +127,18 @@ static void testBlockSlide() {
 static void testOpenSlotPuzzle() {
 	Engine e; e.configure(1280, 720, false, 31); e.setAutoCycle(false); e.setMode(ModeId::OPEN_SLOT_PUZZLE); e.setDial(ModeId::OPEN_SLOT_PUZZLE, 0, 0.6f);
 	const auto st0 = e.puzzleStats(); std::printf("open-slot puzzle start: %d pieces, %d at home, %d blank slots\n", st0.pieces, st0.atHome, st0.blanks);
-	CHECK(st0.pieces > 60 && st0.atHome * 10 < st0.pieces * 4, "puzzle starts scrambled (%d of %d pieces at home)", st0.atHome, st0.pieces);
+	CHECK(st0.pieces > 60 && st0.atHome * 100 >= st0.pieces * 40 && st0.atHome * 100 <= st0.pieces * 60, "puzzle starts ~50%% mismatched (%d of %d pieces at home)", st0.atHome, st0.pieces);
 	for (const Tile& t : e.allTiles()) if (t.live) CHECK(std::fabs(t.span - 1.25f) < 1e-4f, "tiles are 25%% larger (1.25 cells), span %.3f", t.span);
 	int minHome = 999, solved = 0, scrambles = 0, lastPhase = 0; bool sawScrambling = false; int prevHome = st0.atHome, mono = 0;
 	for (int i = 0; i < 60 * 600; ++i) {
 		e.update(i % 13 == 0 ? 0.05f : 1.f / 60); const std::string err = e.validate(); CHECK(err.empty(), "puzzle step %d: %s", i, err.c_str()); if (!err.empty()) break;
-		const auto st = e.puzzleStats(); if (i == 60 * 30) mono = st.atHome; prevHome = st.atHome;
+		const auto st = e.puzzleStats(); if (i < 60 * 60) mono = std::max(mono, st.atHome); prevHome = st.atHome;
 		if (st.phase == 1 && lastPhase != 1) ++solved; if (st.phase == 2 && lastPhase != 2) { ++scrambles; sawScrambling = true; } lastPhase = st.phase; minHome = std::min(minHome, st.atHome);
 		if (st.phase == 1 && e.movers() == 0 && i % 120 == 0) CHECK(st.atHome == st.pieces, "solved phase = whole picture (%d/%d at home)", st.atHome, st.pieces);
 	}
-	std::printf("open-slot puzzle 10 min: solved %d times, scrambled %d times, min pieces at home %d, pieces home after 30 s %d\n", solved, scrambles, minHome, mono);
+	std::printf("open-slot puzzle 10 min: solved %d times, scrambled %d times, min pieces at home %d, best pieces home in first 60 s %d\n", solved, scrambles, minHome, mono);
 	CHECK(solved >= 3 && scrambles >= 2 && sawScrambling, "puzzle is put back together, shuffled, and put back again (%d solved, %d scrambles)", solved, scrambles);
-	CHECK(mono > st0.atHome + 25, "pieces visibly return home over time (%d -> %d after 30 s)", st0.atHome, mono);
+	CHECK(mono >= st0.pieces - 2, "pieces return home, completing the picture within a minute (%d -> %d of %d)", st0.atHome, mono, st0.pieces);
 	// live dials
 	Engine g; g.configure(1280, 720, false, 8); g.setAutoCycle(false); g.setMode(ModeId::OPEN_SLOT_PUZZLE); Rng r(5);
 	for (int i = 0; i < 60 * 150; ++i) { if (i % 240 == 0) { g.setDial(ModeId::OPEN_SLOT_PUZZLE, 0, r.f()); g.setDial(ModeId::OPEN_SLOT_PUZZLE, 1, r.f()); } g.update(1.f / 60); const std::string err = g.validate(); CHECK(err.empty(), "puzzle live dials %d: %s", i, err.c_str()); if (!err.empty()) break; }

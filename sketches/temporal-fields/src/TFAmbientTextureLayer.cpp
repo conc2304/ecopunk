@@ -1,7 +1,6 @@
 #include "TFAmbientTextureLayer.h"
 #include "TFAmbientSelection.h"
 #include <cstdlib>
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 #include <set>
 #include "ofFileUtils.h"
 #include "ofGraphics.h"
@@ -83,18 +82,16 @@ bool TFAmbientTextureLayer::ensureMaskLoaded(size_t index) {
 	if (index >= textures.size()) return false;
 	TFBackgroundTexture& tex = textures[index];
 	if (tex.mask.getTexture().isAllocated()) return true;
-	RT004_SCOPE("TFAmbient.lazyLoad.mask");
 	// Same result as ofImage::load() (decode into the image's pixels, then
 	// update() uploads), split so decode and upload are timed separately.
 	ofPixels px;
 	bool ok;
-	{ RT004_SCOPE("TFAmbient.lazyLoad.mask.decode"); ok = ofLoadImage(px, tex.maskPath); }
+	{ ok = ofLoadImage(px, tex.maskPath); }
 	if (!ok) {
 		ofLogWarning("TFAmbientTextureLayer") << "lazy mask load failed: " << tex.maskPath;
 		return false;
 	}
 	{
-		RT004_SCOPE("TFAmbient.lazyLoad.mask.upload");
 		tex.mask.getPixels() = std::move(px);
 		tex.mask.update();
 	}
@@ -105,7 +102,6 @@ bool TFAmbientTextureLayer::ensureMaskLoaded(size_t index) {
 bool TFAmbientTextureLayer::releaseMask(size_t index) {
 	if (index >= textures.size()) return false;
 	TFBackgroundTexture& tex = textures[index];
-	RT004_SCOPE("TFAmbient.releaseMask");
 	tex.mask.clear(); // CPU pixels + GL texture; maskPath and the file on disk are kept
 	return !tex.mask.getTexture().isAllocated();
 }
@@ -176,7 +172,7 @@ void TFAmbientTextureLayer::setup(int canvasW_, int canvasH_, const std::string&
 		std::string maskPath = ofFilePath::join(folderPath, maskName);
 
 		bool tintOk;
-		{ RT004_SCOPE("TFAmbient.load.tint"); tintOk = tex.tint.load(tintPath); }
+		{ tintOk = tex.tint.load(tintPath); }
 		if (!tintOk) {
 			ofLogWarning("TFAmbientTextureLayer") << "failed to load tint image, skipping: " << tintPath;
 			textures.pop_back();
@@ -185,7 +181,7 @@ void TFAmbientTextureLayer::setup(int canvasW_, int canvasH_, const std::string&
 		tex.maskPath = maskPath;
 		if (!bounded) {
 			bool maskOk;
-			{ RT004_SCOPE("TFAmbient.load.mask"); maskOk = tex.mask.load(maskPath); }
+			{ maskOk = tex.mask.load(maskPath); }
 			if (!maskOk) {
 				ofLogWarning("TFAmbientTextureLayer") << "failed to load mask image, skipping: " << maskPath;
 				textures.pop_back();
@@ -268,7 +264,6 @@ void TFAmbientTextureLayer::setup(int canvasW_, int canvasH_, const std::string&
 	hasSelection_ = false;
 
 	loaded = true;
-	ofLogNotice("TFAmbientTextureLayer") << "loaded " << textures.size() << " background texture(s) from " << folderPath;
 
 	const GLenum glErr = glGetError(); // one check after the whole load, not per-frame polling
 	const double rssAfter = residentMiB();
@@ -281,8 +276,6 @@ void TFAmbientTextureLayer::setup(int canvasW_, int canvasH_, const std::string&
 		+ " tintPixelsKept=" + ofToString(tintPixelsKept)
 		+ " rssBeforeMiB=" + ofToString(rssBefore, 0) + " rssAfterMiB=" + ofToString(rssAfter, 0)
 		+ " glError=0x" + ofToHex(static_cast<int>(glErr));
-	ofLogNotice("TFAmbientTextureLayer") << report;
-	rt004::Probe::get().note("temporal.ambientResidency", report);
 	if (glErr != GL_NO_ERROR) ofLogError("TFAmbientTextureLayer") << "GL error after ambient load: 0x" << ofToHex(static_cast<int>(glErr));
 }
 
@@ -315,8 +308,6 @@ void TFAmbientTextureLayer::selectForCycle(uint64_t generation, int cycleSeed) {
 	selectedOverlay_ = pick(overlayIndices_, selectedOverlay_, tfambient::kOverlaySalt);
 	selectionGeneration_ = generation;
 	hasSelection_ = true;
-	ofLogNotice("TFAmbientTextureLayer") << "cycle " << generation << " (seed " << cycleSeed << "): underlay="
-		<< selectedId(selectedUnderlay_) << " overlay=" << selectedId(selectedOverlay_);
 }
 
 void TFAmbientTextureLayer::drawLayer(TFBackgroundTexture::Layer layer, bool allLayers) const {

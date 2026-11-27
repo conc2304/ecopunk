@@ -4,7 +4,6 @@
 #include "BlobAnalysisOverlay.h"
 #include "BlobDetectionProfileStore.h"
 #include "BlobEffectBudget.h"
-#include "BlobEffectCapacityBench.h"
 #include "BlobEffectPolicy.h"
 #include "BlobSceneCore.h"
 #include "SceneContract.h"
@@ -13,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 // BlobProductionScene — Blob First Complete Production Migration: the
 // first real IEcopunkScene implementation hosted by SceneManager/
@@ -80,63 +80,13 @@ public:
 	// (see each method's own comment); nothing new is computed here.
 	// Reached in test code via ExperienceRuntime::blobSceneForTesting().
 
-	// VideoRegionController's own per-fragment scratch FBO pair (shared
-	// across all managed fragments, not one-per-fragment — see that
-	// class's own header comment). Not const: BlobSceneCore::
-	// backgroundEffectRenderer() below only has a non-const overload, and
-	// these are test-only diagnostic getters (always called through a
-	// non-const BlobProductionScene& from the harness), so there's no
-	// reason to fight for const-correctness here.
-	int fragmentScratchFboWidthForTesting() { return core_.regionController().getScratchFboWidth(); }
-	int fragmentScratchFboHeightForTesting() { return core_.regionController().getScratchFboHeight(); }
 
-	// The SEPARATE VideoRegionEffectRenderer instance BlobSceneCore uses
-	// for the full-frame background effect pass (backgroundMode==2) — see
-	// BlobSceneCore.h's own comment on why this is a second scratch-FBO
-	// pair, not shared with the fragment path above. Production uses mode 2
-	// (desaturated world, see setup()), so this grows to the full native
-	// size; it stays 0x0 only under EXPERIENCE_RUNTIME_BLOB_BACKGROUND_NORMAL.
-	int backgroundScratchFboWidthForTesting() { return core_.backgroundEffectRenderer().getScratchWidth(); }
-	int backgroundScratchFboHeightForTesting() { return core_.backgroundEffectRenderer().getScratchHeight(); }
 
-	// The real, currently-configured production caps — BlobDetector::
-	// Config::maxBlobs and VideoRegionController::Params::maxActiveFragments.
-	// Both are fixed at their struct defaults in production (no GUI/command
-	// path changes them for BlobProductionScene) but read live here rather
-	// than duplicated as a second magic-number constant.
-	int configuredMaxBlobsForTesting() const { return core_.detectionConfig().maxBlobs; }
-	int configuredMaxActiveFragmentsForTesting() const { return core_.regionParams().maxActiveFragments; }
 
-	// Production effect budget and the live (region id, effect) assignments
-	// it is accounting for ("" = Original).
-	const blobbudget::EffectBudget & effectBudgetForTesting() const { return budget_; }
-	uint64_t paletteGenerationForTesting() const { return mediaGeneration_.generation(); }
-	void collectFragmentAssignmentsForTesting(std::vector<std::pair<int, std::string>> & out) const {
-		core_.regionController().collectActiveAssignments(out);
-	}
-	const BlobSceneCore::BackgroundConfig & backgroundConfigForTesting() const { return core_.backgroundConfig(); }
 
-	// Per-video detection presets: live detector config, the loaded
-	// (read-only) store, and the last applied {media, source, values}.
-	const BlobDetector::Config & detectionConfigForTesting() const { return core_.detectionConfig(); }
-	const BlobDetectionProfileStore & detectionProfilesForTesting() const { return detectionProfiles_; }
-	const std::optional<BlobDetectionProfileTracker::Applied> & lastDetectionProfileForTesting() const {
-		return detectionProfileTracker_.last();
-	}
-
-	// Blob Experiment 2 capacity bench (opt-in via
-	// EXPERIENCE_RUNTIME_BLOB_EFFECT_CAPACITY; inert otherwise). Keys are
-	// offered by the host before normal runtime routing; capture requests
-	// are served by the host, which owns the scene FBO and window.
-	bool capacityBenchEnabled() const { return capacityBench_ != nullptr; }
-	bool handleCapacityKey(int key);
-	bool takeCapacityCaptureRequest(std::string & label);
 
 private:
 	SceneSemanticData buildSemanticData() const;
-	void updateCapacityBench();
-	std::string costByEffectLabel() const;
-	void recordRenderProfileFrame(float drawMs);
 
 	VideoPlaybackService & video_; // not owned, see constructor comment
 	BlobSceneCore core_;
@@ -152,37 +102,6 @@ private:
 	BlobDetectionProfileStore detectionProfiles_;
 	BlobDetectionProfileTracker detectionProfileTracker_;
 	blobbudget::EffectBudget budget_;
-
-	std::unique_ptr<BlobEffectCapacityBench> capacityBench_;
-	std::vector<std::string> capacityEffectNames_;
-	bool mediaPinPending_ = false;
-	bool mediaPinForward_ = true;
-
-	// Opt-in Pi profiling of the fragment renderer
-	// (EXPERIENCE_RUNTIME_BLOB_RENDER_PROFILE): accumulates a window of
-	// frames and logs one averaged line every kProfileWindowSeconds. Frames
-	// longer than kProfileStallSeconds (media-load stalls) are counted
-	// separately and kept out of the averages.
-	// EXPERIENCE_RUNTIME_BLOB_RENDER_LEGACY forces the 3-stage path for A/B.
-	struct RenderProfileWindow {
-		int frames = 0;
-		double frameMs = 0.0;
-		double detectorMs = 0.0;
-		double trackerMs = 0.0;
-		double regionUpdateMs = 0.0;
-		double drawMs = 0.0;
-		double backgroundMs = 0.0; // background effect renderer stages (0 when background is unshaded)
-		double fragments = 0.0;
-		VideoRegionEffectRenderer::StageTimings stages;
-		int stalls = 0;
-		double maxStallMs = 0.0;
-		float elapsedSeconds = 0.0f;
-	};
-	static constexpr float kProfileWindowSeconds = 5.0f;
-	static constexpr float kProfileStallSeconds = 0.25f;
-	bool renderProfileEnabled_ = false;
-	BlobSceneCore::UpdateTimings lastUpdateTimings_;
-	RenderProfileWindow profileWindow_;
 
 	// Real, scene-owned timing state for SceneSemanticData.timing — reset
 	// on every activate()/reset(), never fabricated.

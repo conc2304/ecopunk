@@ -49,7 +49,7 @@ PROJECT_EXTERNAL_SOURCE_PATHS = ../../shared/src/hud-compositor
 # system" reason already documented above and in
 # sketches/experience_runtime/config.make.
 ################################################################################
-PROJECT_CFLAGS = -I../../shared/src/scene -I../../shared/src/hud-runtime -I../../shared/src/video-playback \
+PROJECT_CFLAGS = -I../experience_runtime/src -I../../tools/hud-layout-composer/core -I../../shared/src/scene -I../../shared/src/hud-runtime -I../../shared/src/video-playback \
 	-I../../shared/src/video-effects/core \
 	-I../../shared/src/video-effects/evolution \
 	-I../../shared/src/video-effects/knowledge

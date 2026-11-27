@@ -1,10 +1,12 @@
 #pragma once
 
-#include "FakeScene.h"
 #include "SceneContract.h"
+#include <cstdint>
+#include "EffectActivityStatus.h" // shared/src/video-effects/knowledge/ — the real,
 #include "SceneSwitchController.h"
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -37,11 +39,6 @@
 //      it, including reallocation when an incoming scene's native size
 //      differs, and retains the outgoing scene's last rendered frame in it
 //      during non-live frames.
-//
-// With no production scenes registered (the GlRestorationHarness path), the
-// tooling-only FakeScene remains the one resident scene, exactly as before
-// RT-003; it is never a production registry entry and never a production
-// effect source.
 class SceneManager {
 public:
 	using EffectActivitySource = std::function<std::optional<videoeffects::EffectActivityStatus>()>;
@@ -95,7 +92,7 @@ public:
 	bool beginFrame();
 
 	// True if the frame most recently planned by beginFrame() is a live
-	// active-scene frame (always true on the FakeScene-only tooling path).
+	// active-scene frame (false when no scene is registered).
 	bool activeSceneLiveThisFrame() const { return lastPlanLive_; }
 
 	// True exactly on the frame an incoming scene's activation succeeded —
@@ -118,20 +115,14 @@ public:
 	//   2. Registered production scenes: the owner's own effect source on live
 	//      frames (std::nullopt when the owner has none — Blob); the frozen
 	//      outgoing value during FadingOut; std::nullopt during Loading/Failed.
-	//   3. No production scenes registered (tooling only): FakeScene's value.
 	void captureEffectActivityStatus();
 
-	// Test-only. Installs (or, with an empty function, removes) an override
-	// source for captureEffectActivityStatus(). Never used by production code.
-	void setEffectActivitySourceOverrideForTesting(EffectActivitySource source) {
-		effectActivitySourceOverride_ = std::move(source);
-	}
 
 	void drawActiveScene();
 	void deactivateScene();
 
 	// Final teardown: shuts down every registered scene that was ever set up
-	// (each exactly once), or FakeScene on the tooling path.
+	// (each exactly once).
 	void shutdown();
 
 	// Scene-HUD-Contract-v1.md §9: "the scene's own executeCommand() returning
@@ -140,7 +131,7 @@ public:
 	bool dispatchSceneCommand(SceneCommand command);
 	// Additive Tier C: typed option step for the owner scene (same gating as dispatchSceneCommand).
 	bool dispatchSceneOption(int axisIndex, int delta);
-	// Option axes the current owner advertised at activation (cached; empty on the tooling path / none).
+	// Option axes the current owner advertised at activation (cached; empty when none).
 	int activeOptionAxisCount() const { return static_cast<int>(cachedCapabilities_.optionAxes.size()); }
 
 	// NextScene/PreviousScene (RuntimeCommand). Only accepted while Idle with
@@ -157,16 +148,9 @@ public:
 	SceneManagerStatus status() const;
 	glm::ivec2 activeSceneNativeRenderSize() const;
 
-	// -- Development/test-only access --------------------------------------
-
-	FakeScene& devScene() { return fakeScene_; }
-	const FakeScene& devScene() const { return fakeScene_; }
+	// -- Queries --------------------------------------------------------------
 
 	bool hasProductionScenes() const { return !entries_.empty(); }
-	std::vector<std::string> registeredSceneIdsForTesting() const;
-	const EntryCounters* countersForTesting(const std::string& sceneId) const;
-	const sceneswitch::Controller& switchControllerForTesting() const { return controller_; }
-	int transitionStatusPublicationsForTesting() const { return neutralStatusPublications_; }
 
 	// Transition timing (frames). Internal runtime constants, not
 	// product-facing tuning — see SceneSwitchController.h.
@@ -207,7 +191,6 @@ private:
 	const Entry* ownerEntry() const;
 	std::string sceneIdAt(int index) const;
 
-	FakeScene fakeScene_;
 	std::vector<Entry> entries_;
 	int startupIndex_ = 0;
 	sceneswitch::Controller controller_;

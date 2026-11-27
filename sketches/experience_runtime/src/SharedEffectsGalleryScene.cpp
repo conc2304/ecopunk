@@ -99,9 +99,7 @@ void SharedEffectsGalleryScene::buildRoster() {
 	add("caustics", {N("caustics", "scale", "SCALE", 0.01, 0.2, 0.01), N("caustics", "intensity", "GLOW", 0.2, 2.0, 0.2)}); // excluded below by canonical eligibility
 
 	controller_ = std::make_unique<scenefx::ModeController>(std::move(modes));
-	for (const auto& e : excluded_) ofLogNotice("SharedEffectsGallery") << "excluded: " << e;
 	if (!controller_->ok()) ofLogError("SharedEffectsGallery") << "invalid roster: " << controller_->error();
-	else ofLogNotice("SharedEffectsGallery") << "roster: " << controller_->modeCount() << " canonical effects";
 }
 
 void SharedEffectsGalleryScene::setup(const SceneServices& services) {
@@ -115,11 +113,6 @@ void SharedEffectsGalleryScene::setup(const SceneServices& services) {
 	didSetup_ = true;
 }
 
-bool SharedEffectsGalleryScene::instanceReadyForTesting() const {
-	if (!controller_ || !controller_->ok()) return false;
-	const auto it = instances_.find(controller_->mode().effectId);
-	return it != instances_.end() && it->second && it->second->isReady();
-}
 
 // Lazily creates (and caches) the active mode's canonical instance; a failure is remembered so the
 // scene stays operable and reports Degraded honestly while the user cycles to another effect.

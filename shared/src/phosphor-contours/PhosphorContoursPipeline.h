@@ -470,8 +470,7 @@ private:
 		const bool ok = s.setupShaderFromSource(GL_VERTEX_SHADER, std::string(kHeader) + kVert)
 			&& s.setupShaderFromSource(GL_FRAGMENT_SHADER, std::string(kHeader) + frag)
 			&& s.linkProgram();
-		if (ok) ofLogNotice("phosphor-contours") << "shader " << label << ": OK" << tag;
-		else ofLogError("phosphor-contours") << "shader " << label << ": FAILED" << tag;
+		if (!ok) ofLogError("phosphor-contours") << "shader " << label << ": FAILED" << tag;
 		return ok;
 	}
 	// RowCache target: one float32 texel per cell row (the smallest cell pitch is 1.5 px, so rows <= ceil(H / 1.5) + 1). NEAREST, clamp-to-edge, no depth. Returns false if the
@@ -536,8 +535,6 @@ private:
 		const int tag = int(contourEff_) * 100000 + int(contourReq_) * 10000000;
 		if (contourLogged_ != tag + cw * 1000 + ch) {
 			contourLogged_ = tag + cw * 1000 + ch;
-			ofLogNotice("phosphor-contours") << "contour quality: requested=" << contourLevelName(contourReq_) << " effective=" << contourLevelName(contourEff_) << " target=" << cw << "x" << ch
-				<< (quality_ == Quality::Desktop && contourReq_ != ContourLevel::Current ? " (Desktop quality ignores the level)" : "");
 		}
 	}
 	static void allocOne(ofFbo& f, int w, int h) {

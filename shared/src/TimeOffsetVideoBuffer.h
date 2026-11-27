@@ -322,7 +322,4 @@ class TimeOffsetVideoBuffer {
 		// RT-004 diagnostics only (counters, no behavior): whether update()
 		// pushed a frame this tick, per-frame upload generations, and the
 		// source format last seen (logged once per change).
-		bool diagPushedThisFrame = false;
-		std::vector<uint64_t> diagUploadedGenerationsThisFrame;
-		std::string diagLastSourceFormat;
 };

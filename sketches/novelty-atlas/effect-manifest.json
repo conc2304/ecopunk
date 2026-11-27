@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "effects": {
+    "desaturate": { "enabled": true },
+    "chromatic_aberration": { "enabled": true },
+    "heatmap_recolor": { "enabled": true }
+  }
+}

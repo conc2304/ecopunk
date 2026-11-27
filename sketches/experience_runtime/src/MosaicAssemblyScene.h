@@ -59,7 +59,6 @@ public:
 	void reset() override;
 	void shutdown() override;
 
-	mosaic::Engine& engineForTesting() { return engine_; }
 
 private:
 	void renderSource(const ofTexture* tex);

@@ -127,7 +127,7 @@ void test_tabs() {
 
 	p.handle(Dpad::Right);
 	check(p.tab() == Tab::Display && p.focusedRow() == RowId::SystemMode, "Right -> DISPLAY, focus on its first real row");
-	check(has(p, RowId::ClockFormat) && has(p, RowId::ButtonLabels) && !has(p, RowId::SceneAuto) && listed(p).size() == 6, "DISPLAY lists its 4 rows + 2 Return");
+	check(has(p, RowId::ClockFormat) && has(p, RowId::ButtonLabels) && !has(p, RowId::SceneAuto) && listed(p).size() == 7, "DISPLAY lists its 5 rows + 2 Return");
 	p.handle(Dpad::Right);
 	check(p.tab() == Tab::DateTime && p.focusedRow() == RowId::Timezone, "Right -> DATE & TIME, focus on Timezone");
 	check(has(p, RowId::ApplyClock) && listed(p).size() == 6, "DATE & TIME lists its 4 rows + 2 Return");
@@ -426,6 +426,47 @@ void test_button_labels() {
 	check(!ctl.submit(r).accepted && ctl.settings().buttonLabels == "icon", "controller rejects an unknown mode");
 }
 
+void test_performance_profile() {
+	Page p;
+	p.open(makeContext(false));
+	gotoRow(p, RowId::PerformanceProfile);
+	check(p.focusedRow() == RowId::PerformanceProfile && p.tab() == Tab::Display, "Performance profile is reachable on the DISPLAY tab");
+	auto value = [](Page& pg) { for (const auto& r : pg.rows()) if (r.id == RowId::PerformanceProfile) return r.value; return std::string(); };
+	check(value(p) == "ORIGINAL", "defaults to ORIGINAL");
+	press(p, Dpad::Ok);
+	check(p.editing() && press(p, Dpad::Left).empty(), "stepping the dial emits no action");
+	auto a = press(p, Dpad::Ok);
+	check(a.size() == 1 && a[0].kind == Action::Kind::SetPerformanceProfile && a[0].text == "balanced", "one step left from original is balanced");
+	press(p, Dpad::Ok);
+	press(p, Dpad::Left, 2);
+	a = press(p, Dpad::Ok);
+	check(a.size() == 1 && a[0].text == "aggressive", "two steps left from original is aggressive");
+	press(p, Dpad::Ok);
+	press(p, Dpad::Right);
+	a = press(p, Dpad::Ok);
+	check(a.size() == 1 && a[0].text == "aggressive", "options wrap");
+	press(p, Dpad::Ok);
+	press(p, Dpad::Left);
+	check(press(p, Dpad::Back).empty() && !p.editing(), "Back abandons the dial edit");
+
+	installation::Controller ctl;
+	check(ctl.settings().performanceProfile == "original", "controller default is original");
+	installation::Request r;
+	r.kind = installation::Request::Kind::SetPerformanceProfile;
+	for (const char* v : {"aggressive", "balanced", "original"}) {
+		r.text = v;
+		check(ctl.submit(r).accepted && ctl.settings().performanceProfile == v && ctl.takeSettingsChanged(), std::string("controller accepts ") + v);
+	}
+	r.text = "Balanced";
+	check(!ctl.submit(r).accepted && ctl.settings().performanceProfile == "original" && !ctl.takeSettingsChanged(), "controller rejects an unknown tier without a write");
+	installation::Settings loaded;
+	loaded.performanceProfile = "balanced";
+	check(ctl.load(loaded).empty() && ctl.settings().performanceProfile == "balanced", "a saved tier survives load()");
+	loaded.performanceProfile = "turbo";
+	const auto rejected = ctl.load(loaded);
+	check(rejected.size() == 1 && rejected[0] == "performanceProfile" && ctl.settings().performanceProfile == "original", "an invalid saved tier falls back to original");
+}
+
 void test_clock_service() {
 	systemclock::Snapshot s;
 	systemclock::SystemClockService::parseTimedatectlShow("Timezone=Europe/Madrid\nNTP=yes\nNTPSynchronized=no\nCanNTP=yes\n", s);
@@ -483,6 +524,7 @@ int main() {
 	test_clock_format_and_labels();
 	test_system_mode_and_minimal_theme();
 	test_button_labels();
+	test_performance_profile();
 	test_clock_service();
 	std::cout << (g_total - g_failures) << "/" << g_total << " checks passed\n";
 	return g_failures == 0 ? 0 : 1;

@@ -7,7 +7,6 @@
 #include "ExperienceSettingsPageView.h"
 #include "MediaUploadScreenView.h"
 #include "MediaImportScreenView.h"
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 
 #include "SceneRenderGuard.h"
 
@@ -34,6 +33,8 @@ ExperienceRuntime::ExperienceRuntime()
 	, shredReconstructionScene_(runtimeServices_.video())
 	, mosaicAssemblyScene_(runtimeServices_.video())
 	, opticalLensScene_(runtimeServices_.video())
+	, temporalSeismographScene_(runtimeServices_.video())
+	, noveltyAtlasScene_(runtimeServices_.video())
 	, sharedEffectsGalleryScene_(runtimeServices_.video()) {
 	regionOptionSink_ = [this](int row, int delta) { return sceneManager_.dispatchSceneOption(row, delta); };
 	// See ExperienceRuntime.h's constructor comment and blobScene_'s own
@@ -46,7 +47,7 @@ ExperienceRuntime::ExperienceRuntime()
 
 void ExperienceRuntime::installProductionScenes(const std::string& startupSceneId, ProductionRoster roster) {
 	if (!productionScenesInstalled_) {
-		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, OpticalLens, SharedEffectsGallery (second to last), RawVideo (always last).
+		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, OpticalLens, TemporalSeismograph, NoveltyAtlas, SharedEffectsGallery (second to last), RawVideo (always last).
 		sceneManager_.registerProductionScene(&blobScene_); // no canonical effect producer -> effects = nullopt
 		sceneManager_.registerProductionScene(
 			&temporalScene_, [this] { return temporalScene_.currentEffectActivitySnapshot(); });
@@ -79,6 +80,10 @@ void ExperienceRuntime::installProductionScenes(const std::string& startupSceneI
 			sceneManager_.registerProductionScene(&mosaicAssemblyScene_);
 			// Optical Lens (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
 			sceneManager_.registerProductionScene(&opticalLensScene_);
+			// Temporal Seismograph (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
+			sceneManager_.registerProductionScene(&temporalSeismographScene_);
+			// Novelty Atlas (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
+			sceneManager_.registerProductionScene(&noveltyAtlasScene_);
 			// ---- ROSTER RULE: Shared Effects Gallery then Raw Video are ALWAYS the LAST TWO scenes ---------------
 			// They are the most basic scenes, so they close the ring (product direction). Add any NEW scene ABOVE
 			// this line, never after it. Enforced by the "last two scenes" check in PhosphorContoursHarness.
@@ -120,6 +125,7 @@ double steadySeconds() {
 	return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 } // namespace
+
 
 // -- Experience Settings page v0.1 -------------------------------------------
 void ExperienceRuntime::refreshSettingsContext(bool rereadOsClock) {
@@ -222,6 +228,8 @@ void ExperienceRuntime::performSettingsAction(const settingspage::Action& a) {
 			r.kind = installation::Request::Kind::SetMinimalBackground; r.flag = a.dark; r.steps = a.index; break;
 		case K::SetButtonLabels:
 			r.kind = installation::Request::Kind::SetButtonLabels; r.text = a.text; break;
+		case K::SetPerformanceProfile:
+			r.kind = installation::Request::Kind::SetPerformanceProfile; r.text = a.text; break;
 		case K::ApplyClock: {
 			const systemclock::ApplyResult res = clockService_.apply(a.change);
 			clockResult_ = res.message;
@@ -468,6 +476,7 @@ void ExperienceRuntime::loadInstallationSettings() {
 		s.launchFullscreen = flag(j, "launchFullscreen", s.launchFullscreen);
 		s.clock24Hour = flag(j, "clock24Hour", s.clock24Hour);
 		if (j.contains("buttonLabels") && j["buttonLabels"].is_string()) s.buttonLabels = j["buttonLabels"].get<std::string>();
+		if (j.contains("performanceProfile") && j["performanceProfile"].is_string()) s.performanceProfile = j["performanceProfile"].get<std::string>();
 		if (j.contains("systemMode") && j["systemMode"].is_string()) s.systemMode = j["systemMode"].get<std::string>();
 		if (j.contains("minimalBackground") && j["minimalBackground"].is_object()) {
 			auto idx = [](const ofJson& o, const char* k, int d) { return o.contains(k) && o[k].is_number_integer() ? o[k].get<int>() : d; };
@@ -497,7 +506,7 @@ void ExperienceRuntime::loadInstallationSettings() {
 		<< applied.sceneAutoCycle.durationSeconds << " s, mediaAutoCycle " << (applied.mediaAutoCycle.enabled ? "on" : "off") << " "
 		<< applied.mediaAutoCycle.durationSeconds << " s, modeAutoCycle " << (applied.modeAutoCycle.enabled ? "on" : "off") << " "
 		<< applied.modeAutoCycle.durationSeconds << " s, launchFullscreen " << (applied.launchFullscreen ? "on" : "off")
-		<< ", energy.target " << applied.energyTarget;
+		<< ", energy.target " << applied.energyTarget << ", performanceProfile " << applied.performanceProfile;
 	applyOrbitSettingsToHud();
 	installationLoaded_ = true;
 }
@@ -535,6 +544,7 @@ void ExperienceRuntime::saveInstallationSettings() {
 	j["energy"] = {{"target", s.energyTarget}};
 	j["clock24Hour"] = s.clock24Hour;
 	j["buttonLabels"] = s.buttonLabels;
+	j["performanceProfile"] = s.performanceProfile;
 	j["systemMode"] = s.systemMode;
 	j["minimalBackground"] = {{"light", s.minimalBackgroundLight}, {"dark", s.minimalBackgroundDark}};
 	j["orbitObservations"] = {{"a", {{"source", s.orbitA.source}, {"metric", s.orbitA.metric}}},
@@ -738,7 +748,6 @@ void ExperienceRuntime::setup() {
 	// them froze the runtime for ~1.6 s. Scene setup/activation stay lazy and
 	// unchanged (SceneManager still sets Temporal up on first use).
 	if (productionScenesInstalled_) {
-		RT004_SCOPE("Temporal.prepareImmutableAssets");
 		temporalScene_.prepareImmutableAssets();
 	}
 
@@ -746,73 +755,11 @@ void ExperienceRuntime::setup() {
 	sceneFbo_.allocate(nativeSize.x, nativeSize.y, GL_RGBA);
 	presentationCounters_.sceneFboAllocations++;
 
-	// Orbit Console Scene Sampling v0.1 switches (read once).
-	if (const char* v = std::getenv("EXPERIENCE_RUNTIME_SCENE_COLOR")) sceneColorEnabled_ = std::string(v) != "0";
-	if (const char* v = std::getenv("EXPERIENCE_RUNTIME_SCENE_COLOR_MODE"))
-		sceneColor_.setMode(std::string(v) == "async" ? scenecolorsampling::ReadbackMode::Async
-			: std::string(v) == "deferred" ? scenecolorsampling::ReadbackMode::Deferred : scenecolorsampling::ReadbackMode::Sync);
-	if (const char* v = std::getenv("EXPERIENCE_RUNTIME_SCENE_COLOR_STATS")) sceneColorLogStats_ = std::string(v) == "1";
-	// OC-003 dominant/vibrant colour (Tier C additive): OFF unless exactly "1". Applies to the FX sampler and, when RAW
-	// sampling is itself enabled, to the RAW sampler. Needs the GPU linear path; otherwise DOM/VIB stay NOT AVAILABLE.
-	const bool predominantRequested = rawvideo::videoColorEnabledFromEnv(std::getenv("EXPERIENCE_RUNTIME_PREDOMINANT_COLOR"));
-	sceneColor_.setPredominantEnabled(predominantRequested);
-	// OC-003 EXPERIMENTAL readback format for BOTH samplers: EXPERIENCE_RUNTIME_SCENE_COLOR_READBACK=float (default)|half|half-verify.
-	// Anything else is reported and the baseline float path is used (stated in the log, never silent).
-	scenecolorsampling::ReadbackFormat readbackFormat = scenecolorsampling::ReadbackFormat::Float;
-	if (const char* v = std::getenv("EXPERIENCE_RUNTIME_SCENE_COLOR_READBACK")) {
-		const std::string s = v;
-		if (s == "half") readbackFormat = scenecolorsampling::ReadbackFormat::Half;
-		else if (s == "half-verify") readbackFormat = scenecolorsampling::ReadbackFormat::HalfVerify;
-		else if (s != "float") ofLogError("SceneColor") << "EXPERIENCE_RUNTIME_SCENE_COLOR_READBACK='" << s << "' is not float|half|half-verify: using the float baseline";
-	}
-	sceneColor_.setReadbackFormat(readbackFormat);
-	videoColor_.setReadbackFormat(readbackFormat);
-	if (readbackFormat != scenecolorsampling::ReadbackFormat::Float) ofLogWarning("SceneColor") << "EXPERIMENTAL readback format: " << sceneColor_.readbackName();
-	if (predominantRequested) ofLogNotice("SceneColor") << "DOMINANT/VIBRANT colour sampling REQUESTED (EXPERIENCE_RUNTIME_PREDOMINANT_COLOR=1)";
-	// OC-003B RAW VIDEO sampler: OFF unless exactly "1". Deferred readback by default (no GPU stall).
-	videoColorEnabled_ = rawvideo::videoColorEnabledFromEnv(std::getenv("EXPERIENCE_RUNTIME_VIDEO_COLOR"));
-	if (videoColorEnabled_) {
-		videoColor_.setSourceKind(rawvideo::SourceKind::DecodedVideo);
-		videoColor_.setPredominantEnabled(predominantRequested);
-		const char* m = std::getenv("EXPERIENCE_RUNTIME_VIDEO_COLOR_MODE");
-		videoColor_.setMode(m && std::string(m) == "sync" ? scenecolorsampling::ReadbackMode::Sync
-			: m && std::string(m) == "async" ? scenecolorsampling::ReadbackMode::Async : scenecolorsampling::ReadbackMode::Deferred);
-		if (const char* v = std::getenv("EXPERIENCE_RUNTIME_VIDEO_COLOR_STATS")) videoColorStats_ = std::string(v) == "1";
-		if (const char* v = std::getenv("EXPERIENCE_RUNTIME_VIDEO_COLOR_DIAG")) videoColorDiag_ = std::string(v) == "1";
-		ofLogNotice("VideoColor") << "RAW VIDEO sampling ENABLED (EXPERIENCE_RUNTIME_VIDEO_COLOR=1), mode="
-			<< (videoColor_.mode() == scenecolorsampling::ReadbackMode::Sync ? "sync" : videoColor_.mode() == scenecolorsampling::ReadbackMode::Async ? "async" : "deferred");
-	}
-
-	// OC-003-F acquisition-isolation diagnostics. EVERY control below is off unless set; with none of them set nothing here changes behaviour.
-	//   EXPERIENCE_RUNTIME_CPU_RAW=1            CPU RAW prototype: reduces the decoder's existing CPU-resident frame (no GPU work, no second decoder)
-	//   EXPERIENCE_RUNTIME_CPU_RAW_STATS=1      10 s `stream=CPURAW` stat line
-	//   EXPERIENCE_RUNTIME_PALETTE_DIAG=<dir>   palette analyzer sink on the grids the active samplers already acquired
-	//   EXPERIENCE_RUNTIME_PALETTE_DIAG_GRIDS=N / _EVERY=seconds   bounded grid snapshots (defaults 48 per stream / 10 s)
-	cpuRawEnabled_ = rawvideo::videoColorEnabledFromEnv(std::getenv("EXPERIENCE_RUNTIME_CPU_RAW"));
-	if (cpuRawEnabled_) {
-		cpuRaw_.setPredominant(predominantRequested);
-		cpuRawStats_ = rawvideo::videoColorEnabledFromEnv(std::getenv("EXPERIENCE_RUNTIME_CPU_RAW_STATS"));
-	}
-	if (const char* dir = std::getenv("EXPERIENCE_RUNTIME_PALETTE_DIAG")) {
-		if (*dir) {
-			int cap = 48; double every = 10.0;
-			if (const char* g = std::getenv("EXPERIENCE_RUNTIME_PALETTE_DIAG_GRIDS")) cap = std::max(0, std::atoi(g));
-			if (const char* e = std::getenv("EXPERIENCE_RUNTIME_PALETTE_DIAG_EVERY")) every = std::max(0.5, std::atof(e));
-			if (paletteSink_.open(dir, cap, every)) {
-				paletteOn_ = true;
-				sceneColor_.setPaletteSink(&paletteSink_, palette::kFx);
-				videoColor_.setPaletteSink(&paletteSink_, palette::kRawGpu);
-			} else {
-				ofLogError("AcquisitionMode") << "EXPERIENCE_RUNTIME_PALETTE_DIAG='" << dir << "' could not be created: palette analysis NOT active";
-			}
-		}
-	}
-	if (cpuRawEnabled_ || paletteOn_ || std::getenv("EXPERIENCE_RUNTIME_FRAME_PHASE_PROBE")) {
-		// One machine-readable line per process: which acquisition paths this run really has (checked by scripts/oc003/verify_run.py).
-		ofLogNotice("AcquisitionMode") << "fxGpu=" << (sceneColorEnabled_ ? "on" : "off") << " rawGpu=" << (videoColorEnabled_ ? "on" : "off")
-			<< " cpuRaw=" << (cpuRawEnabled_ ? "on" : "off") << " palette=" << (paletteOn_ ? "on" : "off")
-			<< " predominant=" << (predominantRequested ? "on" : "off") << " contract=oc003f-1";
-	}
+	// Colour acquisition: CPU RAW is the only source. It reduces the decoder's CPU-resident frame (no GPU work,
+	// no second decoder) and publishes AVG / DOMINANT / VIBRANT as HudFrameData::sceneColorRaw.
+	// EXPERIENCE_RUNTIME_CPU_RAW_STATS=1 logs a 10 s statistics line.
+	cpuRaw_.setPredominant(true);
+	if (const char* v = std::getenv("EXPERIENCE_RUNTIME_CPU_RAW_STATS")) cpuRawStats_ = std::string(v) == "1";
 
 	// Engineering Session 2: real HudCompositor bridge setup — establishes
 	// the canonical 1280x720 canvas (see HudCompositorBridge's own header
@@ -887,6 +834,14 @@ void ExperienceRuntime::setup() {
 		const char* envSkin = std::getenv("EXPERIENCE_RUNTIME_HUD_SKIN");
 		const std::string& mode = installation_.settings().systemMode;
 		if ((envSkin == nullptr || envSkin[0] == '\0') && mode != "auto") applySystemMode(mode, "saved setting");
+	}
+	// HUD Layout Profiles Stage 1: optional placement profile, explicit selection only. The canonical
+	// layout is the default; an invalid profile is rejected whole and the canonical layout stays.
+	// Applied after the skin / system mode so the shell policy sees the final look.
+	if (const char* layout = std::getenv("EXPERIENCE_RUNTIME_HUD_LAYOUT")) {
+		if (layout[0] != '\0') {
+			hudCompositorBridge_.requestLayoutProfile(layout, ofToDataPath("../../../../assets/hud/layout-profiles", true));
+		}
 	}
 	// RT-007 precedence for NATIVE host fullscreen at startup (one authority
 	// per launch): an explicit EXPERIENCE_RUNTIME_FULLSCREEN=1/0 wins — main.cpp
@@ -1200,13 +1155,13 @@ void ExperienceRuntime::update(float dt) {
 	// that frame's lifecycle calls (incoming setup()/activate(), capability
 	// caching) and reports whether the active scene runs live this frame.
 	bool live;
-	{ RT004_SCOPE("SceneManager.beginFrame"); live = sceneManager_.beginFrame(); }
+	{ live = sceneManager_.beginFrame(); }
 	applyMediaCadence(live); // before the scene/video updates below read or advance media
 
 	if (live) {
-		{ RT004_SCOPE("SceneManager.updateActiveScene"); sceneManager_.updateActiveScene(dt); } // step 3
+		{ sceneManager_.updateActiveScene(dt); } // step 3
 
-		{ RT004_SCOPE("SceneManager.captureSceneStatus"); sceneManager_.captureSceneStatus(); }  // step 4 — hudStatus() pulled
+		{ sceneManager_.captureSceneStatus(); }  // step 4 — hudStatus() pulled
 		                                      // exactly once for this frame;
 		                                      // nothing else may call it again
 		                                      // until the next updateActiveScene().
@@ -1221,9 +1176,9 @@ void ExperienceRuntime::update(float dt) {
 
 	lastSceneManagerStatus_ = sceneManager_.status(); // step 6
 
-	{ RT004_SCOPE("RuntimeServices.update"); runtimeServices_.update(dt); } // step 7 — also drives step 8's VideoPlaybackStatus
+	{ runtimeServices_.update(dt); } // step 7 — also drives step 8's VideoPlaybackStatus
 
-	{ RT004_SCOPE("SceneManager.captureEffectActivityStatus"); sceneManager_.captureEffectActivityStatus(); } // step 9 — a separate pull from
+	{ sceneManager_.captureEffectActivityStatus(); } // step 9 — a separate pull from
 	                                              // step 4; never derived from
 	                                              // SceneHudStatus::activeEffects.
 }
@@ -1245,70 +1200,20 @@ void ExperienceRuntime::reallocateSceneFboForActiveSceneIfNeeded() {
 									 << " for incoming scene \"" << lastSceneManagerStatus_.activeSceneId << "\"";
 }
 
-namespace {
-// RT-008 diagnostic switches (off by default; read every frame so the RT-004
-// ab-compact driver can toggle them in-process). Measurement only — they
-// change what is rendered and must never ship as an optimization.
-//   EXPERIENCE_RUNTIME_DIAG_SCENE_CONTROL=clear  scene FBO cleared, active
-//     scene not drawn (scene/video update() still run; draw-time work such as
-//     Temporal's lazy playhead uploads is skipped with the draw).
-//   EXPERIENCE_RUNTIME_DIAG_HUD_OMIT=1  HUD update/draw skipped; the window
-//     shows only the background.
-bool diagSwitchOn(const char* name, const char* value, bool& last) {
-	const char* v = std::getenv(name);
-	const bool on = v != nullptr && std::string(v) == value;
-	if (on != last) {
-		ofLogNotice("ExperienceRuntime") << "RT-008 diagnostic " << name << " " << (on ? "ON" : "off");
-		last = on;
-	}
-	return on;
-}
-}
-
 void ExperienceRuntime::draw() {
-	// Measurement only (EXPERIENCE_RUNTIME_SCENE_COLOR_STATS=1): mean/max CPU time of the whole runtime draw()
-	// call, logged every 600 frames, so enabled-vs-disabled scene-colour cost can be compared under
-	// identical conditions (vsync-bound frame rate hides a few ms; CPU draw time does not).
-	struct DrawTimer {
-		bool on; uint64_t t0;
-		explicit DrawTimer(bool o) : on(o), t0(o ? ofGetElapsedTimeMicros() : 0) {}
-		~DrawTimer() {
-			if (!on) return;
-			static double sum = 0, mx = 0; static int n = 0;
-			const double us = static_cast<double>(ofGetElapsedTimeMicros() - t0);
-			sum += us; mx = std::max(mx, us);
-			if (++n == 600) {
-				ofLogNotice("DrawCost") << "frames=600 meanDrawCpuUs=" << sum / 600.0 << " maxDrawCpuUs=" << mx;
-				sum = mx = 0; n = 0;
-			}
-		}
-	} drawTimer(sceneColorLogStats_);
-	frameAcq_ = FrameAcquisition{}; // OC-003-F: per-frame accounting for the frame stream (observation only)
-	static bool lastSceneControlClear = false;
-	static bool lastHudOmit = false;
-	const bool diagSceneClear = diagSwitchOn("EXPERIENCE_RUNTIME_DIAG_SCENE_CONTROL", "clear", lastSceneControlClear);
-	const bool diagHudOmit = diagSwitchOn("EXPERIENCE_RUNTIME_DIAG_HUD_OMIT", "1", lastHudOmit);
 
 	// RT-003: the incoming scene's first active frame — make the runtime-owned
 	// scene FBO match its native size before it draws.
 	if (sceneManager_.activationSucceededThisFrame()) {
-		RT004_SCOPE("ExperienceRuntime.reallocateSceneFbo");
 		reallocateSceneFboForActiveSceneIfNeeded();
 	}
-	// Orbit Console Scene Sampling: a new activation is a new scene
-	// generation (history cleared, in-flight readback dropped).
-	// The startup scene is activated in setup(), not through
-	// activationSucceededThisFrame(), so generation 1 is begun lazily on the
+	// A new activation is a new scene generation. The startup scene is activated in setup(), not through
+	// activationSucceededThisFrame(), so generation 1 begins lazily on the first frame with a scene identity.
 	// first frame that has an active scene identity.
 	if (sceneManager_.activationSucceededThisFrame()
 		|| (sceneColorGeneration_ == 0 && !lastSceneManagerStatus_.activeSceneId.empty())) {
 		sceneColorGeneration_++;
 		sceneColorSceneId_ = lastSceneManagerStatus_.activeSceneId;
-		if (sceneColorLogStats_) {
-			ofLogNotice("SceneColor") << "generation " << sceneColorGeneration_ << " begins: scene=" << sceneColorSceneId_
-				<< " (previous generation held " << sceneColor_.series().size() << " samples; cleared)";
-		}
-		sceneColor_.beginGeneration(sceneColorGeneration_, steadySeconds());
 		sceneActivityProbe_.beginGeneration(sceneColorGeneration_, sceneColorSceneId_, steadySeconds()); // OC-004
 		clipActivity_.beginGeneration(sceneColorGeneration_, sceneColorSceneId_); // OC-004 clip curves
 	}
@@ -1316,7 +1221,6 @@ void ExperienceRuntime::draw() {
 	if (sceneManager_.activeSceneLiveThisFrame()) {
 		// Step 8: bind + clear the scene FBO, sized to the active scene's
 		// nativeRenderSize().
-		RT004_SCOPE("ExperienceRuntime.sceneFboPass");
 		sceneFbo_.begin();
 		ofClear(0, 0, 0, 0);
 
@@ -1326,9 +1230,8 @@ void ExperienceRuntime::draw() {
 		// regardless of what the scene left behind. Drawing must not trigger
 		// another status pull — drawActiveScene() only calls
 		// drawToCurrentTarget(), never hudStatus().
-		if (!diagSceneClear) {
+		{
 			SceneRenderGuard guard(sceneFbo_);
-			RT004_SCOPE("SceneManager.drawActiveScene");
 			sceneManager_.drawActiveScene();
 		}
 
@@ -1336,12 +1239,6 @@ void ExperienceRuntime::draw() {
 		sceneFbo_.end();
 		presentationCounters_.liveSceneFrames++;
 		sceneActivityProbe_.onLiveFrame(sceneFbo_.getTexture(), steadySeconds()); // OC-004, inert unless opted in
-		// Sample the rendered SceneFBO before HUD composition (cadence-gated).
-		if (sceneColorEnabled_) {
-			RT004_SCOPE("ExperienceRuntime.sceneColorSample");
-			sceneColor_.onLiveFrame(sceneFbo_.getTexture(), steadySeconds());
-			sceneColor_.diagFrame(sceneFbo_.getTexture(), steadySeconds(), sceneColorSceneId_, sceneColorGeneration_); // OC-003A diagnostic, inert unless EXPERIENCE_RUNTIME_SCENE_COLOR_PREDOM is set
-		}
 	} else {
 		// RT-003 static-frame transition: no scene is asked to render. The
 		// runtime-owned scene FBO still holds the outgoing scene's last live
@@ -1351,48 +1248,9 @@ void ExperienceRuntime::draw() {
 		// a dual-live-scene render.
 		presentationCounters_.staticSceneFrames++;
 		sceneActivityProbe_.onStaticFrame(steadySeconds()); // OC-004
-		if (sceneColorEnabled_) {
-			sceneColor_.onStaticFrame(steadySeconds());
-			sceneColor_.diagStaticFrame(steadySeconds(), sceneColorSceneId_, sceneColorGeneration_);
-		}
 	}
 	sceneActivityProbe_.poll(steadySeconds()); // OC-004
-	if (sceneColorEnabled_) {
-		sceneColor_.poll(steadySeconds());
-		if (sceneColorLogStats_ && steadySeconds() - sceneColorLastLogAt_ >= 10.0) {
-			sceneColorLastLogAt_ = steadySeconds();
-			const auto& st = sceneColor_.stats();
-			const auto* nv = sceneColor_.series().newestValid();
-			ofLogNotice("SceneColor") << "stream=FX mono=" << std::fixed << std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count() << std::defaultfloat // OC-003 attribution: aligns with the frame CSV
-				<< " effMode=" << (sceneColor_.effectiveMode() == scenecolorsampling::ReadbackMode::Sync ? "sync" : sceneColor_.effectiveMode() == scenecolorsampling::ReadbackMode::Deferred ? "deferred" : "async") << " gpuLinear=" << (sceneColor_.gpuLinearPath() ? 1 : 0)
-				<< " scene=" << sceneColorSceneId_ << " gen=" << sceneColorGeneration_
-				<< " mode=" << (sceneColor_.mode() == scenecolorsampling::ReadbackMode::Sync ? "sync" : sceneColor_.mode() == scenecolorsampling::ReadbackMode::Deferred ? "deferred" : "async")
-				<< " issued=" << st.issued << " done=" << st.completed << " gaps=" << st.gaps
-				<< " busy=" << st.droppedBusy << " dropGen=" << st.droppedGeneration
-				<< " issueAvgMs=" << (st.issued ? st.issueMsTotal / st.issued : 0.0) << " issueMaxMs=" << st.issueMsMax
-				<< " collectMaxMs=" << st.collectMsMax
-				<< " unsupported=" << st.unsupportedFormat << " snapshotRebuilds=" << sceneColorPublisher_.rebuilds()
-				<< " rebuildMsAvg=" << (sceneColorPublisher_.rebuilds() ? sceneColorPublisher_.rebuildMsTotal() / sceneColorPublisher_.rebuilds() : 0.0)
-				<< " rebuildMsMax=" << sceneColorPublisher_.rebuildMsMax()
-				<< " stageMs[p50/p95/max] submit=" << st.submit.pct(0.5) << "/" << st.submit.pct(0.95) << "/" << st.submit.max
-				<< " wait=" << st.wait.pct(0.5) << "/" << st.wait.pct(0.95) << "/" << st.wait.max
-				<< " convert=" << st.convert.pct(0.5) << "/" << st.convert.pct(0.95) << "/" << st.convert.max
-				<< " push=" << st.push.pct(0.5) << "/" << st.push.pct(0.95) << "/" << st.push.max
-				<< " total=" << st.total.pct(0.5) << "/" << st.total.pct(0.95) << "/" << st.total.max
-				<< " defer=" << sceneColor_.deferStrategy() << "/" << sceneColor_.deferFrames() << " latencyMs[p50/p95/max]=" << st.latency.pct(0.5) << "/" << st.latency.pct(0.95) << "/" << st.latency.max
-				<< " notReady=" << st.notReadyPolls << " discardTimeout=" << st.discardedTimeout << " discardWaitFailed=" << st.discardedWaitFailed // OC-003 / A7 (no blocking fallback)
-				<< " readbacks=" << st.gpuReadbacks << " readbackBytes=" << st.gpuReadbackBytes << " predominant=" << (sceneColor_.predominantActive() ? 1 : 0)
-				<< " predCpuMs[p50/p95/max]=" << st.predominantCpu.pct(0.5) << "/" << st.predominantCpu.pct(0.95) << "/" << st.predominantCpu.max
-				<< " " << sceneColor_.readbackSummary() << " domValid=" << st.domValid << " vibValid=" << st.vibValid << " vibInvalid=" << st.vibInvalid
-				<< " invalid=" << st.invalidSamples << " telemetryDisabled=" << (sceneColor_.telemetryDisabled() ? 1 : 0) << " disabledSkips=" << st.telemetryDisabledSkips
-				<< " rgb(linear)=" << (nv ? nv->r : -1.f) << "," << (nv ? nv->g : -1.f) << "," << (nv ? nv->b : -1.f)
-				<< " luma=" << (nv ? nv->luma : -1.f);
-		}
-	}
-	sampleRawVideo(); // OC-003B RAW VIDEO (borrowed decoder texture), inert unless EXPERIENCE_RUNTIME_VIDEO_COLOR=1
-	sampleCpuRaw(); // OC-003-F CPU RAW prototype (borrowed decoder pixels), inert unless EXPERIENCE_RUNTIME_CPU_RAW=1
-	if (paletteOn_) frameAcq_.palUs += sceneColor_.takePaletteUs() + videoColor_.takePaletteUs();
-	frameAcq_.videoNew = runtimeServices_.video().isFrameNew();
+	sampleCpuRaw();
 	frameNumber_++; // monotonically increasing, once per presented frame
 
 	// Step 12: construct this frame's read-only SceneFrame.
@@ -1415,14 +1273,9 @@ void ExperienceRuntime::draw() {
 	// System Telemetry v1: shared_ptr copy only (refcount bump) — the
 	// immutable snapshot is rebuilt in RuntimeServices::update, never here.
 	currentHudFrameData_.systemVitals = runtimeServices_.systemVitalsSnapshot();
-	// Orbit Console v0.1: the runtime-owned scene-colour snapshot (sampled from the SceneFBO above,
-	// before HUD composition). Republished only when the series revision / state / scene changes, so
-	// this is a shared_ptr copy per frame. Null while disabled or before the first scene activation.
-	// OC-003B: RAW VIDEO series (null unless EXPERIENCE_RUNTIME_VIDEO_COLOR=1). Rebuilt only on a RAW sample/gap,
-	// generation, state or media change (SnapshotPublisher), otherwise the same shared_ptr: a refcount bump.
-	currentHudFrameData_.sceneColorRaw = videoColorEnabled_
-		? videoColorPublisher_.publish(videoColor_.series(), steadySeconds(), videoColorMediaId_, videoColor_.predominantActive())
-		: nullptr;
+	// Immutable CPU RAW snapshot; rebuilt only on a sample, gap, generation, state or media change.
+	// HudFrameData::sceneColor (the retired SceneFBO series) stays null.
+	currentHudFrameData_.sceneColorRaw = cpuRawPublisher_.publish(cpuRaw_.series(), steadySeconds(), cpuRawMediaId_, cpuRaw_.predominant());
 	// OC-004: scene visual activity (scene.visual.activity). Null unless EXPERIENCE_RUNTIME_SCENE_VISUAL_ACTIVITY=1
 	// (production default OFF). Rebuilt only on a new observation / state / generation change.
 	currentHudFrameData_.sceneVisualActivity = sceneActivityProbe_.publishing()
@@ -1441,9 +1294,27 @@ void ExperienceRuntime::draw() {
 				<< " level=" << (vs ? vs->level : 0.0f) << " rev=" << (vs ? vs->revision : 0);
 		}
 	}
-	currentHudFrameData_.sceneColor = sceneColorEnabled_
-		? sceneColorPublisher_.publish(sceneColor_.series(), steadySeconds(), sceneColorSceneId_, sceneColor_.predominantActive())
-		: nullptr;
+	{ // Verification only (EXPERIENCE_RUNTIME_RAW_PUBLISH_LOG=1, default OFF): what is actually PUBLISHED to the HUD, ~1 Hz. Read-only.
+		static const bool logOn = [] { const char* v = std::getenv("EXPERIENCE_RUNTIME_RAW_PUBLISH_LOG"); return v && std::string(v) == "1"; }();
+		static double nextLogAt = 0.0;
+		if (logOn && steadySeconds() >= nextLogAt) {
+			nextLogAt = steadySeconds() + 1.0;
+			static const char* names[] = {"unavailable", "valid", "stale"};
+			auto line = [&](const char* tag, const std::shared_ptr<const scenecolor::SceneColorSnapshot>& s) {
+				auto os = ofLogNotice("RawPublish");
+				os << tag << " source=cpu t=" << std::fixed << std::setprecision(3) << steadySeconds() << std::defaultfloat;
+				if (!s) { os << " snapshot=null"; return; }
+				os << " snapshot rev=" << s->revision << " gen=" << s->generation << " scene=" << s->sceneId << " state=" << names[static_cast<int>(s->state)]
+				   << " count=" << s->count << " predominant=" << (s->predominantProvided ? 1 : 0);
+				if (s->count > 0) {
+					const auto& n = s->at(s->count - 1);
+					os << std::fixed << std::setprecision(5) << " newest.t=" << n.t << " valid=" << (n.valid ? 1 : 0) << " rgb=" << n.r << "," << n.g << "," << n.b << " luma=" << n.luma
+					   << " dom=" << (n.domValid ? 1 : 0) << ":" << n.domR << "," << n.domG << "," << n.domB << " vib=" << (n.vibValid ? 1 : 0) << ":" << n.vibR << "," << n.vibG << "," << n.vibB;
+				}
+			};
+			line("RAW", currentHudFrameData_.sceneColorRaw);
+		}
+	}
 	// Captured once here, from RuntimeServices' already-updated (step 7)
 	// VideoPlaybackService — never polled again during the HUD draw call
 	// below, matching this same rule for every other HudFrameData field
@@ -1513,69 +1384,42 @@ void ExperienceRuntime::draw() {
 	// nothing else changes).
 	long long hudAllocBefore = alloccounter::newCount();
 	long long hudDeallocBefore = alloccounter::deleteCount();
-	if (!diagHudOmit) {
-		{ RT004_SCOPE("Hud.update"); hudCompositorBridge_.update(lastDt_, currentHudFrameData_); }
-		{ // Verification only (EXPERIENCE_RUNTIME_SCENE_VISUAL_ACTIVITY_LOG=1): snapshot + the region #6 gauge input, on change and at ~4 Hz.
-			static const bool logOn = [] { const char* v = std::getenv("EXPERIENCE_RUNTIME_SCENE_VISUAL_ACTIVITY_LOG"); return v && std::string(v) == "1"; }();
-			static std::string lastKey; static double nextAt = 0.0;
-			if (logOn) {
-				const auto& vs = currentHudFrameData_.sceneVisualActivity;
-				const auto* in = hudCompositorBridge_.renderer().widgetInputFor("universal.activity.bar");
-				const auto* gv = in ? in->findRole("value") : nullptr;
-				static const char* names[] = {"unavailable", "valid", "stale", "transition"};
-				const char* gauge = !gv || !gv->shouldRender ? "hidden" : gv->useAmbientFallback ? "ambient" : (gv->value.dataClass == hudpresent::HudDataClass::Ambient ? "placeholder" : "value");
-				const float gval = gv && gv->shouldRender && !gv->useAmbientFallback && gv->value.dataClass != hudpresent::HudDataClass::Ambient ? gv->value.numberValue : -1.0f;
-				const std::string key = std::string(vs ? names[static_cast<int>(vs->state)] : "none") + "/" + (vs ? std::to_string(vs->generation) : "0") + "/" + gauge;
-				if (key != lastKey || steadySeconds() >= nextAt) {
-					lastKey = key; nextAt = steadySeconds() + 0.25;
-					ofLogNotice("VisualActivityHud") << "t=" << steadySeconds() << " live=" << (sceneManager_.activeSceneLiveThisFrame() ? 1 : 0)
-						<< " scene=" << (vs ? vs->sceneId : std::string("-")) << " gen=" << (vs ? vs->generation : 0)
-						<< " state=" << (vs ? names[static_cast<int>(vs->state)] : "none") << " raw=" << (vs ? vs->raw : 0.0f) << " level=" << (vs ? vs->level : 0.0f)
-						<< " gauge=" << gauge << " gaugeValue=" << gval << " rev=" << (vs ? vs->revision : 0);
-				}
-			}
-		}
-		if (immersive_) {
-			// IMMERSIVE (HUD & Scene Experience v0.3): the HUD keeps updating
-			// (focus/status stay current) but is not drawn; the runtime-owned
-			// scene FBO fills the CURRENT framebuffer instead — aspect-
-			// preserving cover scale, centred crop. No window/fullscreen
-			// change, no per-scene rendering. Independent of RT-007's
-			// contain transform (scene-only presentation, by design).
-			RT004_SCOPE("Immersive.draw");
-			drawImmersiveScene();
-		} else if (presentation_.isIdentity()) {
-			// 1280x720 framebuffer: draw the canonical composition directly,
-			// exactly as before RT-007 (no extra target, no extra pass).
-			RT004_SCOPE("Hud.draw");
-			ofBackground(canvasBackground_);
-			drawComposition();
-			presentationCounters_.directPresentationFrames++;
-		} else {
-			// Any other framebuffer: compose once at the canonical 1280x720
-			// (shell, widgets, native-size bitmap text and the beveled
-			// MediaViewportMesh all keep their 1:1 pixel layout), then scale
-			// the finished image once. A plain ofScale() around the HUD is NOT
-			// equivalent: OF's default bitmap-string mode billboards only the
-			// translation and draws glyphs at native size, so text would
-			// shrink relative to the shell.
-			RT004_SCOPE("Hud.drawComposed");
-			if (!presentationFbo_.isAllocated()) {
-				presentationFbo_.allocate(static_cast<int>(PresentationTransform::kCanvasWidth),
-					static_cast<int>(PresentationTransform::kCanvasHeight), GL_RGBA);
-				presentationFbo_.getTexture().setTextureMinMagFilter(GL_LINEAR, GL_LINEAR);
-				presentationCounters_.presentationFboAllocations++;
-				ofLogNotice("Presentation") << "canonical composition FBO allocated 1280x720 RGBA (once)";
-			}
-			presentationFbo_.begin();
-			ofClear(canvasBackground_.r, canvasBackground_.g, canvasBackground_.b, 255);
-			drawComposition();
-			presentationFbo_.end();
-			presentComposedFrame();
-			presentationCounters_.composedPresentationFrames++;
-		}
-	} else {
+	hudCompositorBridge_.update(lastDt_, currentHudFrameData_);
+	if (immersive_) {
+		// IMMERSIVE (HUD & Scene Experience v0.3): the HUD keeps updating
+		// (focus/status stay current) but is not drawn; the runtime-owned
+		// scene FBO fills the CURRENT framebuffer instead — aspect-
+		// preserving cover scale, centred crop. No window/fullscreen
+		// change, no per-scene rendering. Independent of RT-007's
+		// contain transform (scene-only presentation, by design).
+		drawImmersiveScene();
+	} else if (presentation_.isIdentity()) {
+		// 1280x720 framebuffer: draw the canonical composition directly,
+		// exactly as before RT-007 (no extra target, no extra pass).
 		ofBackground(canvasBackground_);
+		drawComposition();
+		presentationCounters_.directPresentationFrames++;
+	} else {
+		// Any other framebuffer: compose once at the canonical 1280x720
+		// (shell, widgets, native-size bitmap text and the beveled
+		// MediaViewportMesh all keep their 1:1 pixel layout), then scale
+		// the finished image once. A plain ofScale() around the HUD is NOT
+		// equivalent: OF's default bitmap-string mode billboards only the
+		// translation and draws glyphs at native size, so text would
+		// shrink relative to the shell.
+		if (!presentationFbo_.isAllocated()) {
+			presentationFbo_.allocate(static_cast<int>(PresentationTransform::kCanvasWidth),
+				static_cast<int>(PresentationTransform::kCanvasHeight), GL_RGBA);
+			presentationFbo_.getTexture().setTextureMinMagFilter(GL_LINEAR, GL_LINEAR);
+			presentationCounters_.presentationFboAllocations++;
+			ofLogNotice("Presentation") << "canonical composition FBO allocated 1280x720 RGBA (once)";
+		}
+		presentationFbo_.begin();
+		ofClear(canvasBackground_.r, canvasBackground_.g, canvasBackground_.b, 255);
+		drawComposition();
+		presentationFbo_.end();
+		presentComposedFrame();
+		presentationCounters_.composedPresentationFrames++;
 	}
 	lastHudOnlyNewCount_ = alloccounter::newCount() - hudAllocBefore;
 	lastHudOnlyDeleteCount_ = alloccounter::deleteCount() - hudDeallocBefore;
@@ -1583,101 +1427,14 @@ void ExperienceRuntime::draw() {
 	// Step 15: present — openFrameworks swaps buffers after draw() returns.
 }
 
-// OC-003B: RAW VIDEO sampling. Runs once per frame on the main GL thread, after the service update and
-// before any further playback operation, so the borrowed VideoPlaybackService::currentTexture() is the one
-// the decoder just produced. The texture is re-acquired here every frame and never cached. FX is untouched.
-void ExperienceRuntime::sampleRawVideo() {
-	if (!videoColorEnabled_) return;
-	RT004_SCOPE("ExperienceRuntime.videoColorSample");
-	const double now = steadySeconds();
-	const VideoPlaybackService& video = runtimeServices_.video();
-	const auto status = runtimeServices_.videoPlaybackStatus();
-	const ofTexture* tex = video.currentTexture();
-	const glm::ivec2 src = video.sourceSize();
-
-	rawvideo::Observation o;
-	o.healthReady = status && status->health == VideoPlaybackHealth::Ready;
-	o.hasMediaId = status && status->mediaId.has_value();
-	o.textureAllocated = tex != nullptr && tex->isAllocated();
-	if (o.textureAllocated) { o.texW = static_cast<int>(tex->getWidth()); o.texH = static_cast<int>(tex->getHeight()); }
-	o.srcW = src.x;
-	o.srcH = src.y;
-	o.frameNew = video.isFrameNew();
-	o.activationCount = video.activationCount();
-	o.sceneGeneration = sceneColorGeneration_;
-	o.nowSeconds = now;
-
-	const rawvideo::Decision d = videoColorGate_.observe(o);
-	if (d.newGeneration) {
-		videoColorMediaId_ = (status && status->mediaId) ? *status->mediaId : std::string();
-		// Half a period after FX's phase so the two reductions never land in the same frame.
-		videoColor_.beginGeneration(d.rawGeneration, now + scenecolorsampling::kPeriodSeconds * 0.5);
-		if (videoColorStats_) {
-			ofLogNotice("VideoColor") << "generation " << d.rawGeneration << " begins: media=" << (status && status->mediaId ? *status->mediaId : std::string("-"))
-				<< " activation=" << o.activationCount << " scene_gen=" << o.sceneGeneration << " verdict=" << static_cast<int>(d.verdict);
-		}
-	}
-	if (d.verdict == rawvideo::Verdict::Eligible) {
-		videoColor_.onLiveFrame(*tex, now);
-	} else if (d.verdict == rawvideo::Verdict::Gap) {
-		videoColor_.onStaticFrame(now); // a due sample becomes an explicit gap, never a guess
-	}
-	videoColor_.poll(now);
-
-	if (videoColorDiag_ && d.verdict == rawvideo::Verdict::Eligible && videoColor_.series().revision() != videoColorLastDiagRev_ && videoColor_.series().size() > 0) {
-		videoColorLastDiagRev_ = videoColor_.series().revision();
-		const auto& td = tex->getTextureData();
-		const scenecolorsampling::Sample& m = videoColor_.series().at(videoColor_.series().size() - 1);
-		float rr = 0, rg = 0, rb = 0;
-		bool haveRef = false;
-		if (const ofPixels* px = video.currentPixels()) { // CPU reference: the decoder's own pixels, independent of the GL texture
-			const size_t n = static_cast<size_t>(px->getWidth()) * px->getHeight();
-			const size_t ch = px->getNumChannels();
-			if ((ch == 3 || ch == 4) && n > 0) {
-				const auto& lut = scenecolorsampling::srgbLut();
-				double sr = 0, sg = 0, sb = 0;
-				const uint8_t* p = px->getData();
-				for (size_t i = 0; i < n; ++i) { sr += lut[p[i * ch]]; sg += lut[p[i * ch + 1]]; sb += lut[p[i * ch + 2]]; }
-				rr = static_cast<float>(sr / n); rg = static_cast<float>(sg / n); rb = static_cast<float>(sb / n);
-				haveRef = true;
-			}
-		}
-		ofLogNotice("VideoColorDiag") << "tex target=0x" << std::hex << td.textureTarget << " internalFormat=0x" << td.glInternalFormat << std::dec
-			<< " id=" << td.textureID << " " << o.texW << "x" << o.texH << " src=" << o.srcW << "x" << o.srcH
-			<< " gen=" << d.rawGeneration << " valid=" << m.valid << " Y=" << m.luma << " rgb=" << m.r << "," << m.g << "," << m.b
-			<< (haveRef ? " refY=" + ofToString(scenecolorsampling::luma709(rr, rg, rb), 5) + " dY=" + ofToString(m.luma - scenecolorsampling::luma709(rr, rg, rb), 5) : std::string(" ref=n/a"));
-	}
-	if (videoColorStats_ && now - videoColorLastLogAt_ >= 10.0) {
-		videoColorLastLogAt_ = now;
-		const auto& st = videoColor_.stats();
-		ofLogNotice("VideoColor") << "stream=RAW mono=" << std::fixed << std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count() << std::defaultfloat // OC-003 attribution
-			<< " effMode=" << (videoColor_.effectiveMode() == scenecolorsampling::ReadbackMode::Sync ? "sync" : videoColor_.effectiveMode() == scenecolorsampling::ReadbackMode::Deferred ? "deferred" : "async") << " gpuLinear=" << (videoColor_.gpuLinearPath() ? 1 : 0)
-			<< " notReady=" << st.notReadyPolls << " discardTimeout=" << st.discardedTimeout << " discardWaitFailed=" << st.discardedWaitFailed << " invalid=" << st.invalidSamples
-			<< " latencyMs[p50/p95/max]=" << st.latency.pct(0.5) << "/" << st.latency.pct(0.95) << "/" << st.latency.max
-			<< " gen=" << d.rawGeneration << " gate=" << static_cast<int>(d.verdict) << " issued=" << st.issued << " completed=" << st.completed
-			<< " droppedGen=" << st.droppedGeneration << " droppedBusy=" << st.droppedBusy << " gaps=" << st.gaps << " unsupported=" << st.unsupportedFormat
-			<< " stageMs[p50/p95/max] submit=" << st.submit.pct(0.5) << "/" << st.submit.pct(0.95) << "/" << st.submit.max
-			<< " wait=" << st.wait.pct(0.5) << "/" << st.wait.pct(0.95) << "/" << st.wait.max
-			<< " convert=" << st.convert.pct(0.5) << "/" << st.convert.pct(0.95) << "/" << st.convert.max
-			<< " total=" << st.total.pct(0.5) << "/" << st.total.pct(0.95) << "/" << st.total.max
-			<< " readbacks=" << st.gpuReadbacks << " readbackBytes=" << st.gpuReadbackBytes << " predominant=" << (videoColor_.predominantActive() ? 1 : 0)
-			<< " predCpuMs[p50/p95/max]=" << st.predominantCpu.pct(0.5) << "/" << st.predominantCpu.pct(0.95) << "/" << st.predominantCpu.max
-			<< " " << videoColor_.readbackSummary() << " domValid=" << st.domValid << " vibValid=" << st.vibValid << " vibInvalid=" << st.vibInvalid;
-	}
-}
-
-// OC-003-F: CPU RAW prototype. Consumes VideoPlaybackService::currentPixels() -- the decoder's existing CPU-resident frame -- on the
-// main thread in the same frame as the decoder update, reduces it to the 160x90 linear-light grid (cpuraw::reduceToGrid, same arithmetic
-// as the GPU RAW shader) and derives AVG/DOM/VIB with the production code. No GPU work, no second decoder, nothing published to the HUD.
-// Eligibility / generations use a SEPARATE rawvideo::Gate with the same rules as the GPU RAW gate. Pixels are only requested when a
-// sample is due (on macOS ofAVFoundationPlayer::getPixels converts lazily, so asking every frame would add cost that is not acquisition).
+// CPU RAW sampling. Consumes VideoPlaybackService::currentPixels() -- the decoder's CPU-resident frame -- on the main thread in
+// the same frame as the decoder update, reduces it to the 160x90 linear-light grid (cpuraw::reduceToGrid) and derives
+// AVG/DOM/VIB. Pixels are only requested when a sample is due (on macOS ofAVFoundationPlayer::getPixels converts lazily).
 void ExperienceRuntime::sampleCpuRaw() {
-	if (!cpuRawEnabled_) return;
-	RT004_SCOPE("ExperienceRuntime.cpuRawSample");
 	const double now = steadySeconds();
 	const VideoPlaybackService& video = runtimeServices_.video();
 	const auto status = runtimeServices_.videoPlaybackStatus();
-	const ofTexture* tex = video.currentTexture(); // eligibility only (cheap, identical rule to the GPU RAW gate); pixels are read below
+	const ofTexture* tex = video.currentTexture(); // eligibility only; pixels are read below
 	const glm::ivec2 src = video.sourceSize();
 
 	rawvideo::Observation o;
@@ -1694,9 +1451,9 @@ void ExperienceRuntime::sampleCpuRaw() {
 
 	const rawvideo::Decision d = cpuRawGate_.observe(o);
 	if (d.newGeneration) {
-		// Half a period after the FX phase, exactly like the GPU RAW sampler; history, tracker and palette temporal state restart.
+		// First sample half a period after the generation begins.
+		cpuRawMediaId_ = (status && status->mediaId) ? *status->mediaId : std::string(); // published snapshot's media identity
 		cpuRaw_.beginGeneration(d.rawGeneration, now + scenecolorsampling::kPeriodSeconds * 0.5);
-		if (paletteOn_) paletteSink_.gap(palette::kRawCpu);
 		if (cpuRawStats_) ofLogNotice("CpuRaw") << "generation " << d.rawGeneration << " begins: media=" << (status && status->mediaId ? *status->mediaId : std::string("-"))
 			<< " activation=" << o.activationCount << " scene_gen=" << o.sceneGeneration << " verdict=" << static_cast<int>(d.verdict);
 	}
@@ -1716,18 +1473,9 @@ void ExperienceRuntime::sampleCpuRaw() {
 			v.channels = (px->getBytesPerChannel() == 1 && (fmt == OF_PIXELS_RGB || fmt == OF_PIXELS_RGBA)) ? static_cast<int>(px->getNumChannels()) : 0;
 			v.rowBytes = static_cast<std::size_t>(v.w) * static_cast<std::size_t>(px->getNumChannels());
 		}
-		const auto out = cpuRaw_.onFrame(v, src.x, src.y, now, accessWall, accessCpu);
-		if (out == cpuraw::Sampler::Outcome::Sampled) {
-			frameAcq_.cpuRaw++;
-			frameAcq_.cpuRawUs = cpuRaw_.lastTotalWallMs() * 1000.0;
-			if (paletteOn_) frameAcq_.palUs += paletteSink_.add(palette::kRawCpu, cpuRaw_.series().generation(), now, cpuRaw_.grid(), cpuRaw_.last());
-		} else if (out == cpuraw::Sampler::Outcome::Gap) {
-			frameAcq_.cpuRawGap++;
-			frameAcq_.cpuRawUs = cpuRaw_.lastTotalWallMs() * 1000.0;
-			if (paletteOn_) paletteSink_.gap(palette::kRawCpu);
-		}
+		cpuRaw_.onFrame(v, src.x, src.y, now, accessWall, accessCpu);
 	} else if (d.verdict == rawvideo::Verdict::Gap) {
-		if (cpuRaw_.recordGap(now) == cpuraw::Sampler::Outcome::Gap) { frameAcq_.cpuRawGap++; if (paletteOn_) paletteSink_.gap(palette::kRawCpu); }
+		cpuRaw_.recordGap(now);
 	}
 
 	if (cpuRawStats_ && now - cpuRawLastLogAt_ >= 10.0) {
@@ -1769,9 +1517,6 @@ void ExperienceRuntime::exit() {
 	importSvc_.stop(); // same for the import service (and any copy it is running)
 	removableWatch_.stop();
 	portal_.stop(); // never leave the upload portal (listener, worker, ffprobe) running after the runtime
-	sceneColor_.shutdown(); // release sampler fences while the GL context is alive
-	paletteSink_.close(); // OC-003-F: flush CSVs + palette_summary.json (no-op when closed)
-	videoColor_.shutdown();
 	hudCompositorBridge_.shutdownSkins(); // release skin textures while the GL context is alive
 	sceneManager_.deactivateScene();
 	sceneManager_.shutdown(); // every registered scene that was ever set up
@@ -1813,8 +1558,7 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 			commitOrbitObservation(editedObs); // Done = commit + persist (only the edited observation)
 		}
 		const auto& oc = hudCompositorBridge_.orbitUi().config();
-		ofLogNotice("OrbitEditor") << (closed ? "done (committed)" : "selected") << ": A=" << hudpresent::orbitSourceText(oc.a.source) << "/"
-			<< hudpresent::orbitMetricText(oc.a.metric) << " B=" << hudpresent::orbitSourceText(oc.b.source) << "/" << hudpresent::orbitMetricText(oc.b.metric);
+		ofLogNotice("OrbitEditor") << (closed ? "done (committed)" : "selected") << ": A=" << hudpresent::orbitMetricText(oc.a.metric) << " B=" << hudpresent::orbitMetricText(oc.b.metric) << " (RAW)";
 		return;
 	}
 	// Interactive region (encoder path): rotation = step the selected row's value; click = next row,
@@ -2067,78 +1811,6 @@ void ExperienceRuntime::keyPressed(int key) {
 		return;
 	}
 
-	// Blob First Production Acceptance narrow patch: manual scene-only
-	// (pre-HUD-composite) capture, for visual-parity evidence gathering —
-	// see saveSceneFrameCaptureForTesting()'s own comment. Deliberately
-	// scene-agnostic (works for whichever scene is actually installed),
-	// unlike the FakeScene-only dev hooks below.
-	if (key == 's' || key == 'S') {
-		bool saved = saveSceneFrameCaptureForTesting("captures/scene_only_manual.png");
-		ofLogNotice("ExperienceRuntime") << "Scene-only capture "
-			<< (saved ? "saved to captures/scene_only_manual.png" : "FAILED (FBO not allocated?)");
-		return;
-	}
-
-	// -- Development-only test hooks, deliberately NOT part of the
-	//    contract command routing above -------------------------------
-	FakeScene& scene = sceneManager_.devScene();
-	switch (key) {
-		case '3':
-			// Direct IEcopunkScene::reset() — kept separate from
-			// SceneCommand::Reset ('1' above) on purpose.
-			scene.reset();
-			break;
-		case 'c':
-		case 'C':
-			scene.setContaminateGLStateOnDraw(!scene.contaminateGLStateOnDraw());
-			ofLogNotice("ExperienceRuntime") << "FakeScene GL contamination now "
-				<< (scene.contaminateGLStateOnDraw() ? "ON" : "off");
-			break;
-		case '4': {
-			// Cycles Ready -> Loading -> Degraded -> Failed -> Ready.
-			SceneHealth next;
-			switch (scene.testHealth()) {
-				case SceneHealth::Ready:    next = SceneHealth::Loading; break;
-				case SceneHealth::Loading:  next = SceneHealth::Degraded; break;
-				case SceneHealth::Degraded: next = SceneHealth::Failed; break;
-				case SceneHealth::Failed:   next = SceneHealth::Ready; break;
-				default:                    next = SceneHealth::Ready; break;
-			}
-			scene.setTestHealth(next);
-			break;
-		}
-		case '5': {
-			// Cycles through every SemanticVariant, in declaration order.
-			using SV = FakeScene::SemanticVariant;
-			SV next;
-			switch (scene.semanticVariant()) {
-				case SV::Absent:         next = SV::Complete; break;
-				case SV::Complete:       next = SV::MissingSignals; break;
-				case SV::MissingSignals: next = SV::ZeroSignals; break;
-				case SV::ZeroSignals:    next = SV::ZeroMetrics; break;
-				case SV::ZeroMetrics:    next = SV::ManyMetrics; break;
-				case SV::ManyMetrics:    next = SV::Absent; break;
-				default:                 next = SV::Absent; break;
-			}
-			scene.setSemanticVariant(next);
-			break;
-		}
-		case '6': {
-			// Cycles NoSnapshot -> PresentEmpty -> PresentActive -> NoSnapshot.
-			using ES = FakeScene::EffectActivityTestState;
-			ES next;
-			switch (scene.effectActivityTestState()) {
-				case ES::NoSnapshot:    next = ES::PresentEmpty; break;
-				case ES::PresentEmpty:  next = ES::PresentActive; break;
-				case ES::PresentActive: next = ES::NoSnapshot; break;
-				default:                next = ES::NoSnapshot; break;
-			}
-			scene.setEffectActivityTestState(next);
-			break;
-		}
-		default:
-			break;
-	}
 }
 
 void ExperienceRuntime::handleRuntimeCommand(RuntimeCommand command) {

@@ -315,11 +315,7 @@ public:
 		i.progress = n ? sum / float(n) : 1.f;
 		return i;
 	}
-	// Test / debug seams.
-	void forceInterruptForTesting() { interrupt(false); }
 	float computeCoherence() const { return coherenceNow(); }
-	bool forceEffectForTesting(int slot, const std::string& id) { return startSlot(slot, id, Pattern::Sweep, 0.11f); }
-	void clearEffectsForTesting() { for (int s = 0; s < 2; ++s) retire(s); }
 	// Hand-driven stress: assigns the first `n` eligible fragments (bypasses the governor's budget on
 	// purpose) so the enforcement pass can be tested.
 	void forceAssignForTesting(int slot, int n) { for (auto& f : frags) { if (n-- <= 0) break; f.effectSlot = slot; f.effAlpha = 1; f.effTarget = 1; } if (slots[size_t(slot)].id.empty()) slots[size_t(slot)].id = "test_fx"; }

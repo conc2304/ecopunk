@@ -65,3 +65,6 @@ PROJECT_EXCLUSIONS = $(SHARED_TEST_MAIN_EXCLUSIONS)
 # Uncomment/comment below to switch between C++11 and C++17 ( or newer ). On macOS C++17 needs 10.15 or above.
 # export MAC_OS_MIN_VERSION = 10.15
 # export MAC_OS_CPP_VER = -std=c++17
+
+# Shared HUD vitals headers include SystemVitals.h, which lives in the runtime sources.
+PROJECT_CFLAGS = -I../experience_runtime/src

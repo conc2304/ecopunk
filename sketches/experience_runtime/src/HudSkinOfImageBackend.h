@@ -40,16 +40,6 @@ public:
 	const ofTexture* texture(uint64_t handle) const;
 	unsigned int glTextureId(uint64_t handle) const;
 
-	// Deterministic GPU-upload-failure injection for the runtime harness
-	// (spec §7: "GPU upload failure (using a runtime-capable harness)").
-	// When set, the NEXT stageImage() performs the real decode, then fails
-	// at the upload stage exactly as a real upload failure would (texture
-	// released, error reported). Self-clearing after one use.
-	void failNextUploadForTesting() { failNextUpload_ = true; }
-	// Reactive Control Artwork v0.1: fail the upload of the stageImage() call
-	// AFTER `skipCalls` successful ones (1 = the optional artwork staged right
-	// after a skin's shell). Self-clearing after one use.
-	void failUploadAfterForTesting(int skipCalls) { failUploadSkips_ = skipCalls; }
 	// Total stageImage() calls (decode + upload) — proves assets are staged at
 	// skin load only, never per frame.
 	uint64_t stageCallCount() const { return stageCalls_; }

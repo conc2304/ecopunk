@@ -139,7 +139,7 @@ public:
 	void setPredominant(bool on) { predominant_ = on; }
 	bool predominant() const { return predominant_; }
 	void beginGeneration(uint64_t generation, double now) {
-		series_.beginGeneration(generation, now);
+		series_.beginGeneration(generation, now, /*keepHistory=*/true); // Orbit history accumulates across media changes
 		tracker_.reset(); // DOM/VIB history never crosses a generation (same rule as the GPU samplers)
 		haveGrid_ = false;
 	}

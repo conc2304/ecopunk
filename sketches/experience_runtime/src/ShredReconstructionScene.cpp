@@ -53,8 +53,6 @@ void ShredReconstructionScene::buildCandidates() {
 		}
 		candidates_.push_back(id);
 	}
-	for (const auto& e : excluded_) ofLogNotice("ShredReconstruction") << "effect excluded: " << e;
-	ofLogNotice("ShredReconstruction") << candidates_.size() << " canonical effect candidates (" << (pi_ ? "Pi profile" : "desktop") << ")";
 }
 
 void ShredReconstructionScene::ensureEffect(const std::string& id) {

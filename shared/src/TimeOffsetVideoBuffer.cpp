@@ -1,5 +1,4 @@
 #include "TimeOffsetVideoBuffer.h"
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 #include "ofFileUtils.h"
 #include "ofLog.h"
 #include "ofMath.h"
@@ -125,39 +124,19 @@ void TimeOffsetVideoBuffer::advanceToNextMedia() {
 }
 
 void TimeOffsetVideoBuffer::releaseForInactive() {
-	RT004_SCOPE("TimeOffsetVideoBuffer.releaseForInactive");
-	rt004::Probe& probe = rt004::Probe::get();
-	const size_t historyBytes = getHistoryPixelBytes();
-	const int historyFrames = getHistoryFrameCount();
-	const int playheadTextures = getAllocatedPlayheadTextureCount();
-	const size_t playheadBytes = getPlayheadTextureBytesEstimate(true);
-	const bool decoderWasLoaded = player.isLoaded();
-	const int64_t t0 = rt004::nowNs();
-	{ RT004_SCOPE("TimeOffsetVideoBuffer.releaseForInactive.resetHistory"); resetHistoryAndPlayheadTextures(); }
-	const int64_t t1 = rt004::nowNs();
-	{ RT004_SCOPE("TimeOffsetVideoBuffer.releaseForInactive.decoderClose"); pauseThenClose(player); }
-	const int64_t t2 = rt004::nowNs();
+	{ resetHistoryAndPlayheadTextures(); }
+	{ pauseThenClose(player); }
 	mediaLoaded = false;
 	pendingStartSeconds = 0.0f;
-	if (probe.enabled()) {
-		probe.note("temporal.releaseForInactive",
-			"historyFrames=" + std::to_string(historyFrames) + " historyPixMiB=" + ofToString(historyBytes / (1024.0 * 1024.0), 2)
-			+ " playheadTex=" + std::to_string(playheadTextures) + " playheadEstRgbaMiB=" + ofToString(playheadBytes / (1024.0 * 1024.0), 2)
-			+ " decoderWasLoaded=" + std::to_string(decoderWasLoaded) + " resetMs=" + ofToString((t1 - t0) / 1e6, 2)
-			+ " decoderCloseMs=" + ofToString((t2 - t1) / 1e6, 2) + " | after: historyFrames=" + std::to_string(getHistoryFrameCount())
-			+ " playheadTex=" + std::to_string(getAllocatedPlayheadTextureCount()) + " decoderLoaded=" + std::to_string(player.isLoaded()));
-	}
 }
 
 bool TimeOffsetVideoBuffer::loadExplicit(const std::string& absolutePath, float startSeconds) {
 	// No scan, no shuffle, no playlist mutation, no fallback selection —
 	// mediaFiles/currentFileIndex are deliberately untouched here (DEC-014).
-	RT004_SCOPE("TimeOffsetVideoBuffer.loadExplicit");
-	rt004::Probe::get().note("temporal.loadExplicit", ofFilePath::getFileName(absolutePath));
-	{ RT004_SCOPE("TimeOffsetVideoBuffer.resetHistory"); resetHistoryAndPlayheadTextures(); }
+	{ resetHistoryAndPlayheadTextures(); }
 
-	{ RT004_SCOPE("TimeOffsetVideoBuffer.player.close"); pauseThenClose(player); }
-	{ RT004_SCOPE("TimeOffsetVideoBuffer.player.load"); mediaLoaded = player.load(absolutePath); }
+	{ pauseThenClose(player); }
+	{ mediaLoaded = player.load(absolutePath); }
 	mediaElapsedTime = 0.0f;
 	mediaLoopCount = 0;
 	lastMediaPosition = 0.0f;
@@ -212,43 +191,21 @@ void TimeOffsetVideoBuffer::update(float dt) {
 		return;
 	}
 
-	diagPushedThisFrame = false;
-	{ RT004_SCOPE("TimeOffsetVideoBuffer.player.update"); player.update(); }
+	{ player.update(); }
 
 	if (pendingStartSeconds > 0.0f && player.getDuration() > 0.0f) {
 		applyStartSeconds(pendingStartSeconds);
 		pendingStartSeconds = 0.0f;
 	}
 
-	rt004::Probe& probe = rt004::Probe::get();
-	probe.count("TOVB.update.calls");
 	if (player.isFrameNew()) {
-		RT004_SCOPE("TimeOffsetVideoBuffer.historyPush(copy+resize)");
-		probe.count("TOVB.update.newSourceFrame");
-		if (probe.enabled()) {
-			const ofPixels& src = player.getPixels();
-			std::string fmt = std::to_string(src.getWidth()) + "x" + std::to_string(src.getHeight()) + " ch="
-				+ std::to_string(src.getNumChannels()) + " fmt=" + std::to_string(static_cast<int>(src.getPixelFormat()))
-				+ " -> " + std::to_string(settings.bufferWidth) + "x" + std::to_string(settings.bufferHeight);
-			if (fmt != diagLastSourceFormat) {
-				probe.note("temporal.historySourceFormat", fmt);
-				probe.count("TOVB.history.sourceFormatChanged");
-				diagLastSourceFormat = fmt;
-			}
-		}
 		// Nested inside historyPush: these scopes are its parts, not extra cost.
 		ofPixels frame;
 		const bool fast = downscaleIntoHistoryFrame(player.getPixels(), frame); // scoped inside as TOVB.history.fastDownscale
 		if (fast) {
-			probe.count("TOVB.history.fastPath");
-			probe.count("TOVB.history.heapAlloc", 1); // destination only
 		} else {
-			RT004_SCOPE("TOVB.history.legacyDownscale"); // copySource + resize below
-			{ RT004_SCOPE("TOVB.history.copySource"); frame = player.getPixels(); }
-			{ RT004_SCOPE("TOVB.history.resize"); frame.resize(settings.bufferWidth, settings.bufferHeight); }
-			probe.count("TOVB.history.legacyPath");
-			probe.count("TOVB.history.heapAlloc", 2); // full-size copy + resized destination
-			probe.count("TOVB.history.heapFree", 1);  // full-size copy released by resize()
+			{ frame = player.getPixels(); }
+			{ frame.resize(settings.bufferWidth, settings.bufferHeight); }
 		}
 		static const bool verifyDownscale = std::getenv("EXPERIENCE_RUNTIME_TEMPORAL_DOWNSCALE_VERIFY") != nullptr;
 		if (fast && verifyDownscale) {
@@ -259,18 +216,14 @@ void TimeOffsetVideoBuffer::update(float dt) {
 				&& reference.getPixelFormat() == frame.getPixelFormat() && reference.size() == frame.size()
 				&& std::equal(reference.begin(), reference.end(), frame.begin());
 			if (!same) ofLogError("TimeOffsetVideoBuffer") << "downscale verify: fast path differs from ofPixels::resize";
-			probe.count(same ? "TOVB.history.verifyMatch" : "TOVB.history.verifyMismatch");
 		}
 
-		RT004_SCOPE("TOVB.history.pushPop");
 		history.push_front(std::move(frame));
 		historyGeneration++;
-		diagPushedThisFrame = true;
 
 		size_t maxFrames = static_cast<size_t>(settings.maxHistorySeconds * settings.assumedSourceFps);
 		while (history.size() > maxFrames) {
 			history.pop_back();
-			probe.count("TOVB.history.heapFree");
 		}
 
 		mediaElapsedTime += dt;
@@ -300,7 +253,6 @@ void TimeOffsetVideoBuffer::update(float dt) {
 		ph.currentOffset = quantize(ph.currentOffset);
 		ph.uploadedThisFrame = false;
 	}
-	diagUploadedGenerationsThisFrame.clear();
 }
 
 void TimeOffsetVideoBuffer::jumpPlayhead(int playheadIndex, float normalizedOffset) {
@@ -328,12 +280,9 @@ float TimeOffsetVideoBuffer::getPlayheadOffset(int playheadIndex) const {
 const ofTexture& TimeOffsetVideoBuffer::getPlayheadTexture(int playheadIndex) {
 	Playhead& ph = playheads[playheadIndex];
 
-	rt004::Probe& probe = rt004::Probe::get();
-	probe.count("TOVB.playhead.getCalls");
 	if (!ph.uploadedThisFrame) {
-		RT004_SCOPE("TimeOffsetVideoBuffer.playheadUpload");
 		int idx;
-		{ RT004_SCOPE("TOVB.playhead.select"); idx = offsetToHistoryIndex(ph.currentOffset); } // offset -> history index
+		{ idx = offsetToHistoryIndex(ph.currentOffset); } // offset -> history index
 		if (idx >= 0) {
 			const ofPixels& px = history[idx];
 			// History frames are never modified after push, so a generation
@@ -342,15 +291,8 @@ const ofTexture& TimeOffsetVideoBuffer::getPlayheadTexture(int playheadIndex) {
 			if (!ph.texture.isAllocated()
 				|| ph.texture.getWidth() != px.getWidth()
 				|| ph.texture.getHeight() != px.getHeight()) {
-				RT004_SCOPE("TOVB.playhead.texAllocate");
 				ph.texture.allocate(px);
 				ph.uploadedGeneration = 0; // fresh storage: never treat as holding a frame
-				probe.count("TOVB.playhead.texAllocate");
-				if (probe.enabled()) {
-					probe.note("temporal.playheadTexFormat", std::to_string(px.getWidth()) + "x" + std::to_string(px.getHeight())
-						+ " ch=" + std::to_string(px.getNumChannels()) + " glInternalFormat=0x"
-						+ ofToHex(ph.texture.getTextureData().glInternalFormat));
-				}
 			}
 			// RT-004 playhead upload: skip only a provably redundant upload —
 			// this playhead's texture already holds exactly this history
@@ -359,13 +301,7 @@ const ofTexture& TimeOffsetVideoBuffer::getPlayheadTexture(int playheadIndex) {
 			const char* uploadMode = std::getenv("EXPERIENCE_RUNTIME_TEMPORAL_PLAYHEAD_UPLOAD");
 			const bool legacyUpload = uploadMode != nullptr && std::string(uploadMode) == "legacy";
 			const bool redundant = gen == ph.uploadedGeneration;
-			if (probe.enabled() && redundant) {
-				// Why the same frame came round again (diagnostic).
-				probe.count(diagPushedThisFrame ? "TOVB.playhead.sameFrame.newSourceThisFrame" : "TOVB.playhead.sameFrame.noNewSourceThisFrame");
-				probe.count(history.size() >= static_cast<size_t>(getHistoryCapacityFrames()) ? "TOVB.playhead.sameFrame.historyFull" : "TOVB.playhead.sameFrame.historyFilling");
-			}
 			if (redundant && !legacyUpload) {
-				probe.count("TOVB.playhead.uploadSkippedRedundant");
 				static const bool verifySkip = std::getenv("EXPERIENCE_RUNTIME_TEMPORAL_PLAYHEAD_UPLOAD_VERIFY") != nullptr;
 				if (verifySkip) {
 					// Verification only (desktop GL): the texture must already
@@ -374,25 +310,11 @@ const ofTexture& TimeOffsetVideoBuffer::getPlayheadTexture(int playheadIndex) {
 					ph.texture.readToPixels(held);
 					const bool same = held.size() == px.size() && std::equal(px.begin(), px.end(), held.begin());
 					if (!same) ofLogError("TimeOffsetVideoBuffer") << "playhead skip verify: texture differs from selected history frame";
-					probe.count(same ? "TOVB.playhead.skipVerifyMatch" : "TOVB.playhead.skipVerifyMismatch");
 				}
 			} else {
-				{ RT004_SCOPE("TOVB.playhead.loadData"); ph.texture.loadData(px); }
+				{ ph.texture.loadData(px); }
 				ph.uploadedGeneration = gen;
-				probe.count("TOVB.playhead.upload");
-				probe.count("TOVB.playhead.uploadBytes", px.size());
-				if (redundant) probe.count("TOVB.playhead.uploadSameFrameAsLast");
-				if (probe.enabled()) {
-					if (std::find(diagUploadedGenerationsThisFrame.begin(), diagUploadedGenerationsThisFrame.end(), gen)
-						!= diagUploadedGenerationsThisFrame.end()) {
-						probe.count("TOVB.playhead.uploadDuplicateInFrame");
-					} else {
-						diagUploadedGenerationsThisFrame.push_back(gen);
-					}
-				}
 			}
-		} else {
-			probe.count("TOVB.playhead.emptyHistory");
 		}
 		ph.uploadedThisFrame = true;
 	}
@@ -452,13 +374,10 @@ bool TimeOffsetVideoBuffer::downscaleIntoHistoryFrame(const ofPixels& src, ofPix
 		for (size_t y = 0; y < dstH; y++) m.rowByteOffset[y] = srcIndexPerRow[y] * channels;
 		for (size_t x = 0; x < dstW; x++) m.colByteOffset[x] = static_cast<size_t>(srcxPerCol[x]) * channels;
 		m.exact = exact;
-		rt004::Probe::get().note("temporal.downscaleMap", std::to_string(srcW) + "x" + std::to_string(srcH) + " -> "
-			+ std::to_string(dstW) + "x" + std::to_string(dstH) + " ch=" + std::to_string(channels) + (exact ? " exact" : " NOT exact (legacy path)"));
 		if (!exact) ofLogWarning("TimeOffsetVideoBuffer") << "cached downscale not provably identical for " << srcW << "x" << srcH << "; using ofPixels::resize()";
 	}
 	if (!m.exact) return false;
 
-	RT004_SCOPE("TOVB.history.fastDownscale"); // allocate + copy; excludes the one-time map build above
 	dst.allocate(dstW, dstH, src.getPixelFormat());
 	const unsigned char* srcData = src.getData();
 	unsigned char* out = dst.getData();

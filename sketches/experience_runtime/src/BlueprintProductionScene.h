@@ -57,7 +57,6 @@ public:
 	void reset() override;
 	void shutdown() override;
 
-	BlueprintSceneCore& coreForTesting() { return core_; }
 
 private:
 	SceneSemanticData buildSemanticData() const;

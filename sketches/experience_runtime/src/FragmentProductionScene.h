@@ -55,8 +55,6 @@ public:
 	void reset() override;
 	void shutdown() override;
 
-	fragmenttrail::FragmentSceneCore& coreForTesting() { return core_; }
-	const TimeOffsetPlaybackAdapter& videoAdapterForTesting() const { return videoAdapter_; }
 
 private:
 	void syncVideoAdapter();

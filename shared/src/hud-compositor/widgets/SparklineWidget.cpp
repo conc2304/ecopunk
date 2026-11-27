@@ -111,7 +111,7 @@ void SparklineWidget::drawOrbit(const ofRectangle& bounds, const HudWidgetColors
 
 	const OrbitObservationConfig cfg = d.ui.config().at(obs);
 	const OrbitSectionLayout& Ls = m.section();
-	const size_t slot = orbitSlotOf(cfg.source, cfg.metric); // OC-003: one model + draw slot per (source, metric)
+	const size_t slot = orbitSlotOf(OrbitSource::Raw, cfg.metric); // OC-006: RAW only; one model + draw slot per metric
 	const OrbitSourceModel& S = m.slot(slot);
 	const OrbitSourceDraw& D = d.src[slot];
 	// AVG is always published; DOM/VIB only when the runtime measures them for this source (opt-in). Otherwise an
@@ -122,13 +122,13 @@ void SparklineWidget::drawOrbit(const ofRectangle& bounds, const HudWidgetColors
 	const bool unavailable = !metricLive || S.state == OrbitState::Unavailable || !S.hasLatest;
 	const ofColor accent = upper ? colors.dataA : colors.dataB; // observation A / B series colours
 	char titleBuf[16];
-	std::snprintf(titleBuf, sizeof(titleBuf), "%s %s/%s", orbitObsText(obs), orbitSourceText(cfg.source), orbitMetricText(cfg.metric));
+	std::snprintf(titleBuf, sizeof(titleBuf), "%s %s", orbitObsText(obs), orbitMetricWord(cfg.metric));
 	const char* title = titleBuf;
 	char noDataBuf[24];
 	const char* noData = noDataBuf;
 	if (!metricLive) std::snprintf(noDataBuf, sizeof(noDataBuf), "%s NOT AVAILABLE", orbitMetricText(cfg.metric));
 	else if (cfg.metric != OrbitMetric::Avg) std::snprintf(noDataBuf, sizeof(noDataBuf), "NO %s COLOR", orbitMetricText(cfg.metric)); // measured, but no such colour right now
-	else std::snprintf(noDataBuf, sizeof(noDataBuf), "%s", cfg.source == OrbitSource::Fx ? "NO DATA" : "NO RAW VIDEO");
+	else std::snprintf(noDataBuf, sizeof(noDataBuf), "%s", "NO RAW VIDEO");
 
 	ofPushStyle();
 	ofEnableAlphaBlending();
@@ -238,9 +238,9 @@ void SparklineWidget::drawOrbit(const ofRectangle& bounds, const HudWidgetColors
 		drawText("A", lx + 14.0f, 12.0f);
 		drawText("B", lx + 14.0f, 37.0f);
 		ofSetColor(colors.muted);
-		std::snprintf(sub, sizeof(sub), "%s/%s", orbitSourceText(cc.a.source), orbitMetricText(cc.a.metric));
+		std::snprintf(sub, sizeof(sub), "%s", orbitMetricText(cc.a.metric));
 		drawText(sub, lx, 22.0f);
-		std::snprintf(sub, sizeof(sub), "%s/%s", orbitSourceText(cc.b.source), orbitMetricText(cc.b.metric));
+		std::snprintf(sub, sizeof(sub), "%s", orbitMetricText(cc.b.metric));
 		drawText(sub, lx, 47.0f);
 		drawText("AXES 0-1", lx, 62.0f);
 	}
@@ -342,16 +342,14 @@ void SparklineWidget::drawOrbitEditor(const ofRectangle& bounds, const HudWidget
 	ofSetColor(colors.warning);
 	drawText(buf, lay.title.x, lay.title.y + 10.5f);
 	ofSetColor(colors.caption);
-	drawText("SOURCE", lay.sourceHeader.x, lay.sourceHeader.y + 10.5f);
 	drawText("METRIC", lay.metricHeader.x, lay.metricHeader.y + 10.5f);
 
-	static const char* const kLabel[kOrbitEditItemCount] = {"FX", "RAW", "AVG", "DOM", "VIB", "DONE"};
+	static const char* const kLabel[kOrbitEditItemCount] = {"AVG", "DOM", "VIB", "DONE"};
 	for (int i = 0; i < kOrbitEditItemCount; ++i) {
 		const OrbitEditItem it = OrbitEditItem(i);
 		const OrbitEditRect& r = lay.item[size_t(i)];
 		const bool sel = ui.selected(it);
 		const bool cur = ui.cursor() == it;
-		const bool metricNa = (it == OrbitEditItem::MetDom || it == OrbitEditItem::MetVib);
 		if (sel) {
 			ofFill();
 			ofSetColor(colors.accent.r, colors.accent.g, colors.accent.b, 70);
@@ -365,12 +363,7 @@ void SparklineWidget::drawOrbitEditor(const ofRectangle& bounds, const HudWidget
 		const float tw = 8.0f * float(std::strlen(kLabel[i]));
 		ofSetColor(sel || cur ? colors.primary : colors.caption);
 		const bool done = it == OrbitEditItem::Done;
-		drawText(kLabel[i], r.x + (r.w - tw) * 0.5f, r.y + (done ? 10.5f : r.h * 0.5f - (metricNa ? 1.0f : -4.0f)));
-		if (metricNa) { // explicit: no production data behind DOM / VIB
-			const char* na = "NO DATA";
-			ofSetColor(colors.muted);
-			drawText(na, r.x + (r.w - 8.0f * float(std::strlen(na))) * 0.5f, r.y + r.h * 0.5f + 12.0f);
-		}
+		drawText(kLabel[i], r.x + (r.w - tw) * 0.5f, r.y + (done ? 10.5f : r.h * 0.5f + 4.0f));
 	}
 	ofPopMatrix();
 	ofPopStyle();

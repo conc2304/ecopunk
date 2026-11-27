@@ -42,8 +42,6 @@ SESSION2_CXXFLAGS = $(CXXFLAGS) \
 	-I../../../shared/src/video-effects/knowledge \
 	-I../../../../../../libs/glm/include
 
-LIFECYCLE_SRC = lifecycle_state_tests.cpp
-LIFECYCLE_BIN = lifecycle_state_tests
 
 # EffectActivityStatus.cpp itself is the only real-shared-effects
 # translation unit these tests need linked in -- see
@@ -72,10 +70,6 @@ BLOB_EFFECT_POLICY_BIN = blob_effect_policy_tests
 # Specimen Track Analysis Overlay director (../src/BlobAnalysisDirector.h/.cpp) — OF-free.
 BLOB_ANALYSIS_DIRECTOR_SRC = blob_analysis_director_tests.cpp ../src/BlobAnalysisDirector.cpp
 BLOB_ANALYSIS_DIRECTOR_BIN = blob_analysis_director_tests
-
-# Blob Experiment 2 capacity plan (../src/BlobCapacityPlan.h/.cpp) — OF-free.
-BLOB_CAPACITY_PLAN_SRC = blob_capacity_plan_tests.cpp ../src/BlobCapacityPlan.cpp
-BLOB_CAPACITY_PLAN_BIN = blob_capacity_plan_tests
 
 # Blob production effect budget (../src/BlobEffectBudget.h/.cpp) — OF-free.
 BLOB_EFFECT_BUDGET_SRC = blob_effect_budget_tests.cpp ../src/BlobEffectBudget.cpp
@@ -154,9 +148,6 @@ WALL_CLOCK_BIN = wall_clock_sampler_tests
 SCENE_COLOR_SRC = scene_color_series_tests.cpp
 SCENE_COLOR_BIN = scene_color_series_tests
 
-# A7 deferred-readback gate (SceneColorDeferredGate.h, OF-free, header-only).
-SCENE_COLOR_GATE_SRC = scene_color_deferred_gate_tests.cpp
-SCENE_COLOR_GATE_BIN = scene_color_deferred_gate_tests
 
 # OC-004 visual-activity tracker/publisher (../src/SceneVisualActivityTracker.h) - OF-free.
 VISUAL_ACTIVITY_SRC = visual_activity_tracker_tests.cpp
@@ -185,7 +176,7 @@ SCHEDULE_BIN = hud_skin_schedule_tests
 PRESENTATION_SRC = presentation_transform_tests.cpp
 PRESENTATION_BIN = presentation_transform_tests
 
-.PHONY: test media-portal media-import oc003f visual-activity clip-activity raw-video session2 skin focus wall-clock installation clean
+.PHONY: test crt-lean media-portal media-import novelty-atlas oc003f visual-activity clip-activity raw-video session2 skin focus wall-clock installation clean
 
 focus: $(FOCUS_BIN)
 	./$(FOCUS_BIN)
@@ -247,34 +238,17 @@ $(FOCUS_BIN): $(FOCUS_SRC) ../src/HudFocusNavigator.h ../src/HudRegionInteractio
 	$(CXX) $(CXXFLAGS) $(FOCUS_SRC) -o $(FOCUS_BIN)
 
 
-# OC-003-F diagnostic CPU RAW acquisition / palette analyzer / palette sink (all OF-free, header-only).
+# OC-003-F diagnostic CPU RAW acquisition / and related color selection (all OF-free, header-only).
 OC003F_CXXFLAGS = $(CXXFLAGS) -I../src -I../../../shared/src/hud-runtime
 CPU_RAW_BIN = cpu_raw_acquisition_tests
-PALETTE_BIN = palette_analyzer_tests
-PALETTE_SINK_BIN = palette_sink_tests
 PREDOMINANT_BIN = predominant_color_tests
 
-PALETTE_REPLAY_BIN = palette_replay
 
-oc003f: $(CPU_RAW_BIN) $(PALETTE_BIN) $(PALETTE_SINK_BIN) $(PALETTE_REPLAY_BIN)
+oc003f: $(CPU_RAW_BIN)
 	./$(CPU_RAW_BIN)
-	./$(PALETTE_BIN)
-	./$(PALETTE_SINK_BIN)
 
 $(CPU_RAW_BIN): cpu_raw_acquisition_tests.cpp ../src/CpuRawAcquisition.h ../src/RawVideoGate.h ../src/SceneColorSeries.h ../src/PredominantColor.h
 	$(CXX) $(OC003F_CXXFLAGS) cpu_raw_acquisition_tests.cpp -o $(CPU_RAW_BIN)
-
-$(PALETTE_BIN): palette_analyzer_tests.cpp ../src/PaletteAnalyzer.h
-	$(CXX) $(OC003F_CXXFLAGS) palette_analyzer_tests.cpp -o $(PALETTE_BIN)
-
-palette_fixture_gen: palette_fixture_gen.cpp ../src/PaletteSink.h ../src/PaletteAnalyzer.h
-	$(CXX) $(OC003F_CXXFLAGS) palette_fixture_gen.cpp -o palette_fixture_gen
-
-$(PALETTE_REPLAY_BIN): palette_replay.cpp ../src/PaletteAnalyzer.h
-	$(CXX) $(OC003F_CXXFLAGS) palette_replay.cpp -o $(PALETTE_REPLAY_BIN)
-
-$(PALETTE_SINK_BIN): palette_sink_tests.cpp ../src/PaletteSink.h ../src/PaletteAnalyzer.h ../src/SceneColorSeries.h
-	$(CXX) $(OC003F_CXXFLAGS) palette_sink_tests.cpp -o $(PALETTE_SINK_BIN)
 
 raw-video: $(RAW_VIDEO_BIN)
 	./$(RAW_VIDEO_BIN)
@@ -287,12 +261,6 @@ scene-color: $(SCENE_COLOR_BIN)
 
 $(SCENE_COLOR_BIN): $(SCENE_COLOR_SRC) ../src/SceneColorSeries.h ../../../shared/src/hud-runtime/SceneColorSnapshot.h
 	$(CXX) $(CXXFLAGS) -I../src -I../../../shared/src/hud-runtime $(SCENE_COLOR_SRC) -o $(SCENE_COLOR_BIN)
-
-scene-color-gate: $(SCENE_COLOR_GATE_BIN)
-	./$(SCENE_COLOR_GATE_BIN)
-
-$(SCENE_COLOR_GATE_BIN): $(SCENE_COLOR_GATE_SRC) ../src/SceneColorDeferredGate.h ../src/SceneColorSeries.h ../../../shared/src/hud-runtime/SceneColorSnapshot.h
-	$(CXX) $(CXXFLAGS) -I../src -I../../../shared/src/hud-runtime $(SCENE_COLOR_GATE_SRC) -o $(SCENE_COLOR_GATE_BIN)
 
 visual-activity: $(VISUAL_ACTIVITY_BIN)
 	./$(VISUAL_ACTIVITY_BIN)
@@ -314,20 +282,25 @@ MOSAIC_ENGINE_BIN = mosaic_engine_tests
 $(MOSAIC_ENGINE_BIN): mosaic_engine_tests.cpp ../src/MosaicEngine.h ../src/MosaicShape.h
 	$(CXX) $(CXXFLAGS) -O1 mosaic_engine_tests.cpp -o $(MOSAIC_ENGINE_BIN)
 
-test: $(SHRED_ENGINE_BIN) $(MOSAIC_ENGINE_BIN) $(LIFECYCLE_BIN) $(SESSION2_BIN) $(BLOB_SEMANTIC_BIN) $(BLOB_EFFECT_POLICY_BIN) $(BLOB_ANALYSIS_DIRECTOR_BIN) $(BLOB_CAPACITY_PLAN_BIN) $(BLOB_EFFECT_BUDGET_BIN) $(BLOB_DETECTION_PROFILE_BIN) $(TEMPORAL_SEMANTIC_BIN) $(BLUEPRINT_SEMANTIC_BIN) $(FRAGMENT_SEMANTIC_BIN) $(QUADRANT_SEMANTIC_BIN) $(SCENE_SWITCH_BIN) $(SKIN_LOADER_BIN) $(FOCUS_BIN) $(WALL_CLOCK_BIN) $(SYSTEM_VITALS_BIN) $(INSTALLATION_BIN) $(SETTINGS_PAGE_BIN) $(PRESENTATION_BIN) $(SCHEDULE_BIN) $(SCENE_COLOR_BIN) $(SCENE_COLOR_GATE_BIN) $(VISUAL_ACTIVITY_BIN) $(CLIP_ACTIVITY_BIN) $(PHC_BIN) $(RAW_VIDEO_BIN)
+# Novelty Atlas core (OF-free header). Run: make -C test -f Makefile.tests novelty-atlas
+NOVELTY_ATLAS_BIN = novelty_atlas_tests
+$(NOVELTY_ATLAS_BIN): novelty_atlas_tests.cpp ../../../shared/src/novelty-atlas/AtlasCore.h
+	$(CXX) $(CXXFLAGS) -O1 -I../../../shared/src/novelty-atlas novelty_atlas_tests.cpp -o $(NOVELTY_ATLAS_BIN)
+novelty-atlas: $(NOVELTY_ATLAS_BIN)
+	./$(NOVELTY_ATLAS_BIN)
+
+test: $(SHRED_ENGINE_BIN) $(MOSAIC_ENGINE_BIN) $(SESSION2_BIN) $(BLOB_SEMANTIC_BIN) $(BLOB_EFFECT_POLICY_BIN) $(BLOB_ANALYSIS_DIRECTOR_BIN) $(BLOB_EFFECT_BUDGET_BIN) $(BLOB_DETECTION_PROFILE_BIN) $(TEMPORAL_SEMANTIC_BIN) $(BLUEPRINT_SEMANTIC_BIN) $(FRAGMENT_SEMANTIC_BIN) $(QUADRANT_SEMANTIC_BIN) $(SCENE_SWITCH_BIN) $(SKIN_LOADER_BIN) $(FOCUS_BIN) $(WALL_CLOCK_BIN) $(SYSTEM_VITALS_BIN) $(INSTALLATION_BIN) $(SETTINGS_PAGE_BIN) $(PRESENTATION_BIN) $(SCHEDULE_BIN) $(SCENE_COLOR_BIN) $(VISUAL_ACTIVITY_BIN) $(CLIP_ACTIVITY_BIN) $(PHC_BIN) $(RAW_VIDEO_BIN)
 	./$(SHRED_ENGINE_BIN)
 	./$(MOSAIC_ENGINE_BIN)
 	./$(PHC_BIN)
 	./$(RAW_VIDEO_BIN)
 	./$(SCENE_COLOR_BIN)
-	./$(SCENE_COLOR_GATE_BIN)
 	./$(VISUAL_ACTIVITY_BIN)
 	./$(CLIP_ACTIVITY_BIN)
 	./$(SESSION2_BIN)
 	./$(BLOB_SEMANTIC_BIN)
 	./$(BLOB_EFFECT_POLICY_BIN)
 	./$(BLOB_ANALYSIS_DIRECTOR_BIN)
-	./$(BLOB_CAPACITY_PLAN_BIN)
 	./$(BLOB_EFFECT_BUDGET_BIN)
 	./$(BLOB_DETECTION_PROFILE_BIN)
 	./$(TEMPORAL_SEMANTIC_BIN)
@@ -371,9 +344,6 @@ $(SKIN_LOADER_BIN): $(SKIN_LOADER_SRC) ../src/HudSkinLoader.h ../src/HudSkinPng.
 session2: $(SESSION2_BIN)
 	./$(SESSION2_BIN)
 
-$(LIFECYCLE_BIN): $(LIFECYCLE_SRC) ../src/FakeSceneLifecycleState.h
-	$(CXX) $(CXXFLAGS) $(LIFECYCLE_SRC) -o $(LIFECYCLE_BIN)
-
 $(SESSION2_BIN): $(SESSION2_SRC)
 	$(CXX) $(SESSION2_CXXFLAGS) $(SESSION2_SRC) -o $(SESSION2_BIN)
 
@@ -385,9 +355,6 @@ $(BLOB_EFFECT_POLICY_BIN): $(BLOB_EFFECT_POLICY_SRC) ../src/BlobEffectPolicy.h
 
 $(BLOB_ANALYSIS_DIRECTOR_BIN): $(BLOB_ANALYSIS_DIRECTOR_SRC) ../src/BlobAnalysisDirector.h
 	$(CXX) $(CXXFLAGS) $(BLOB_ANALYSIS_DIRECTOR_SRC) -o $(BLOB_ANALYSIS_DIRECTOR_BIN)
-
-$(BLOB_CAPACITY_PLAN_BIN): $(BLOB_CAPACITY_PLAN_SRC) ../src/BlobCapacityPlan.h
-	$(CXX) $(CXXFLAGS) $(BLOB_CAPACITY_PLAN_SRC) -o $(BLOB_CAPACITY_PLAN_BIN)
 
 $(BLOB_EFFECT_BUDGET_BIN): $(BLOB_EFFECT_BUDGET_SRC) ../src/BlobEffectBudget.h
 	$(CXX) $(CXXFLAGS) $(BLOB_EFFECT_BUDGET_SRC) -o $(BLOB_EFFECT_BUDGET_BIN)
@@ -402,4 +369,12 @@ $(SCENE_SWITCH_BIN): $(SCENE_SWITCH_SRC) ../src/SceneSwitchController.h
 	$(CXX) $(CXXFLAGS) $(SCENE_SWITCH_SRC) -o $(SCENE_SWITCH_BIN)
 
 clean:
-	rm -f $(SETTINGS_PAGE_BIN) $(LIFECYCLE_BIN) $(SESSION2_BIN) $(BLOB_SEMANTIC_BIN) $(BLOB_EFFECT_POLICY_BIN) $(BLOB_ANALYSIS_DIRECTOR_BIN) $(BLOB_CAPACITY_PLAN_BIN) $(BLOB_EFFECT_BUDGET_BIN) $(BLOB_DETECTION_PROFILE_BIN) $(TEMPORAL_SEMANTIC_BIN) $(BLUEPRINT_SEMANTIC_BIN) $(FRAGMENT_SEMANTIC_BIN) $(QUADRANT_SEMANTIC_BIN) $(SCENE_SWITCH_BIN) $(SKIN_LOADER_BIN) $(FOCUS_BIN) $(WALL_CLOCK_BIN) $(SYSTEM_VITALS_BIN) $(INSTALLATION_BIN) $(PRESENTATION_BIN) $(SCHEDULE_BIN)
+	rm -f $(SETTINGS_PAGE_BIN) $(SESSION2_BIN) $(BLOB_SEMANTIC_BIN) $(BLOB_EFFECT_POLICY_BIN) $(BLOB_ANALYSIS_DIRECTOR_BIN) $(BLOB_EFFECT_BUDGET_BIN) $(BLOB_DETECTION_PROFILE_BIN) $(TEMPORAL_SEMANTIC_BIN) $(BLUEPRINT_SEMANTIC_BIN) $(FRAGMENT_SEMANTIC_BIN) $(QUADRANT_SEMANTIC_BIN) $(SCENE_SWITCH_BIN) $(SKIN_LOADER_BIN) $(FOCUS_BIN) $(WALL_CLOCK_BIN) $(SYSTEM_VITALS_BIN) $(INSTALLATION_BIN) $(PRESENTATION_BIN) $(SCHEDULE_BIN)
+
+# CRT LEAN render profile: OF-free registries/selection/geometry tests (make -C test -f Makefile.tests crt-lean)
+CRT_LEAN_BIN = crt_lean_profile_tests
+CRT_LEAN_CXXFLAGS = $(CXXFLAGS) -I../../../shared/src/crt-phosphor
+crt-lean: $(CRT_LEAN_BIN)
+	./$(CRT_LEAN_BIN)
+$(CRT_LEAN_BIN): crt_lean_profile_tests.cpp ../../../shared/src/crt-phosphor/CrtRegistries.h ../../../shared/src/crt-phosphor/CrtLeanGeometry.h
+	$(CXX) $(CRT_LEAN_CXXFLAGS) crt_lean_profile_tests.cpp -o $(CRT_LEAN_BIN)

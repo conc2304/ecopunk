@@ -3,6 +3,9 @@
 #include "AllocationCounter.h"
 
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 
 using namespace hudpresent;
 
@@ -73,6 +76,27 @@ void ofApp::setup() {
 		{"quadrant-crosshair", FakeCasePhase::MaxEffectList, 1.0f, "quadrant-crosshair_MaxEffectList_t1.00"},
 		{"quadrant-crosshair", FakeCasePhase::MaxMetricCount, 1.0f, "quadrant-crosshair_MaxMetricCount_t1.00"},
 	};
+
+	buildComposer();
+	// HUD Layout Profiles Stage 1: preview a production profile through the REAL renderer path
+	// (same setPlacementOverrides() the runtime uses). HUD_STUDIO_LAYOUT=<path to profile .json>.
+	if (const char* lp = std::getenv("HUD_STUDIO_LAYOUT")) {
+		std::ifstream in(lp, std::ios::binary);
+		std::stringstream ss;
+		ss << in.rdbuf();
+		auto parsed = parseLayoutProfile(ss.str(), renderer_.regionCatalog());
+		if (parsed.ok) {
+			renderer_.setPlacementOverrides(parsed.profile.placementMap());
+			ofLogNotice("hud_validation_studio") << "layout profile '" << parsed.profile.profileId << "' applied (" << parsed.profile.placements.size() << " placements)";
+			if (std::getenv("HUD_STUDIO_LAYOUT_SHOT")) layoutShotStage_ = 0;
+		} else {
+			for (const auto& e : parsed.errors) ofLogError("hud_validation_studio") << "layout profile rejected: " << e;
+		}
+	}
+	if (std::getenv("HUD_COMPOSER_AUTOCAPTURE") != nullptr) {
+		composerOpen_ = true;
+		composerProofStage_ = 0;
+	}
 
 	if (std::getenv("HUD_STUDIO_AUTOCAPTURE") != nullptr) {
 		autoCaptureThenExit_ = true;
@@ -535,6 +559,28 @@ void ofApp::runProfileSwitchAllocationMeasurement() {
 void ofApp::draw() {
 	ofBackground(8, 10, 9);
 
+	if (composerOpen_) {
+		drawComposerFrame();
+		return;
+	}
+
+	if (layoutShotStage_ >= 0) {
+		// Scripted desktop proof of a layout profile through the real renderer: a textured real-frame case.
+		if (layoutShotStage_ == 0) {
+			renderer_.setRenderScope(HudWireframeRenderer::RenderScope::FullProfile);
+			const auto& c = realFrameCases_.back(); // real_media_viewport_textured
+			renderer_.update(kFixedDt, c.frame);
+		}
+		renderer_.draw();
+		if (++layoutShotStage_ >= 3) {
+			const char* tag = std::getenv("HUD_STUDIO_LAYOUT_SHOT");
+			ofSaveScreen(std::string("captures/layout_profile_studio_") + (tag ? tag : "shot") + ".png");
+			ofLogNotice("hud_validation_studio") << "captured layout_profile_studio_" << (tag ? tag : "shot");
+			ofExit();
+		}
+		return;
+	}
+
 	if (capturing_) {
 		if (baselineIndex_ < baselineCases_.size()) {
 			const auto& c = baselineCases_[baselineIndex_];
@@ -703,6 +749,18 @@ void ofApp::drawInspectorPanel() const {
 }
 
 void ofApp::keyPressed(int key) {
+	if (composerOpen_) {
+		if (composer_.textFieldFocused()) { composer_.keyPressed(key); return; }
+		if (key == 'l') { composerOpen_ = false; return; }
+		if (key == 'p') { ofSaveScreen(composer_.screenshotFileName()); ofLogNotice("hud_validation_studio") << "captured " << composer_.screenshotFileName(); return; }
+		composer_.keyPressed(key);
+		return;
+	}
+	if (key == 'l') {
+		composerOpen_ = true;
+		composer_.restoreLastSession();
+		return;
+	}
 	const auto& ids = scenarioRegistry_.sceneIds();
 	if (key >= '1' && key <= '6') {
 		size_t idx = static_cast<size_t>(key - '1');
@@ -745,3 +803,153 @@ void ofApp::keyPressed(int key) {
 		default: break;
 	}
 }
+
+// ---------------------------------------------------------------------------
+// Layout Composer glue (experimental, Studio-only). Footprints are READ from
+// the canonical catalog at the canonical 1280x720 canvas; nothing is ever
+// written back to the renderer or catalog.
+// ---------------------------------------------------------------------------
+void ofApp::buildComposer() {
+	// Source of truth: the HUD-006 v3 blueprint reference (regions.json). The catalog is only a
+	// cross-check and a fallback if the file cannot be found/parsed.
+	namespace fs = std::filesystem;
+	std::string path;
+	if (const char* env = std::getenv("HUD_COMPOSER_BLUEPRINT")) path = env;
+	else {
+		std::error_code ec;
+		fs::path p = fs::absolute(ofFilePath::getCurrentExeDir(), ec);
+		for (int i = 0; i < 12 && !p.empty(); ++i) {
+			fs::path c = p / "docs" / "hud-art" / "blueprint-v3-reference" / "regions.json";
+			if (fs::is_regular_file(c, ec)) { path = c.string(); break; }
+			if (p == p.parent_path()) break;
+			p = p.parent_path();
+		}
+	}
+	hudlayout::BlueprintLoad bp;
+	if (!path.empty()) {
+		std::ifstream in(path, std::ios::binary);
+		std::stringstream ss;
+		ss << in.rdbuf();
+		bp = hudlayout::parseBlueprintRegions(ss.str());
+		for (const auto& e : bp.errors) ofLogError("hud_validation_studio") << "blueprint v3 regions.json: " << e;
+	}
+	if (bp.ok) {
+		// cross-check against the compiled catalog; report (never silently remap) any disagreement
+		int mismatches = 0;
+		for (const auto& f : bp.footprints) {
+			const auto* r = renderer_.regionCatalog().find(f.id);
+			const ofRectangle b = r ? renderer_.pixelBoundsFor(f.id) : ofRectangle();
+			if (!r || std::fabs(b.x - f.canonX) > 0.01 || std::fabs(b.y - f.canonY) > 0.01 || std::fabs(b.width - f.w) > 0.01 || std::fabs(b.height - f.h) > 0.01) {
+				ofLogWarning("hud_validation_studio") << "Composer: v3 region " << f.id << " differs from HudRegionCatalog";
+				++mismatches;
+			}
+		}
+		if (renderer_.regionCatalog().all().size() != bp.footprints.size()) { ofLogWarning("hud_validation_studio") << "Composer: v3 has " << bp.footprints.size() << " regions, catalog has " << renderer_.regionCatalog().all().size(); ++mismatches; }
+		for (auto& f : bp.footprints) {
+			if (f.kind == hudlayout::Kind::Viewport) f.note = "Translation only: W/H and cover-fit aspect unchanged, video is never stretched.";
+			else if (f.kind == hudlayout::Kind::Control) f.note = "Control: overlaps/clipping flagged critical (hit target).";
+		}
+		composer_.setup(std::move(bp.footprints), "blueprint v3 regions.json" + std::string(mismatches ? " (catalog MISMATCH, see log)" : ""));
+		composer_.setCatalog(&renderer_.regionCatalog());
+		return;
+	}
+	ofLogWarning("hud_validation_studio") << "Composer: falling back to HudRegionCatalog (regions.json not found/invalid)";
+	std::vector<hudlayout::Footprint> footprints;
+	int index = 0;
+	for (const auto& region : renderer_.regionCatalog().all()) {
+		hudlayout::Footprint f;
+		f.id = region.regionId;
+		const ofRectangle b = renderer_.pixelBoundsFor(region.regionId);
+		f.canonX = b.x; f.canonY = b.y; f.w = b.width; f.h = b.height;
+		f.kind = region.regionId == "media_viewport" ? hudlayout::Kind::Viewport
+			: (region.role == hudpresent::HudRegionRole::Controls ? hudlayout::Kind::Control : hudlayout::Kind::Functional);
+		f.z = f.kind == hudlayout::Kind::Viewport ? 0 : 1 + index;
+		++index;
+		footprints.push_back(std::move(f));
+	}
+	composer_.setup(std::move(footprints), "HudRegionCatalog FALLBACK (v3 json missing)");
+	composer_.setCatalog(&renderer_.regionCatalog());
+}
+
+namespace {
+
+// Deterministic example used by the HUD_COMPOSER_AUTOCAPTURE proof run and saved as
+// tools/hud-layout-composer/experiments/autocapture-proof.json. Two warnings are
+// DELIBERATE (an overlay overlap and a right-edge overflow) so the proof shows them.
+void applyPortraitStackExample(hudlayout::LayoutModel& m) {
+	hudlayout::SurfaceLimits lim;
+	m.loadCanonical();
+	m.setProfileName("autocapture-proof");
+	m.setSurface(1080, 1920, lim);
+	auto put = [&](const char* id, double x, double y) {
+		std::string err;
+		if (!m.setPosition(id, x, y, &err)) ofLogError("hud_validation_studio") << "composer example: " << id << ": " << err;
+	};
+	put("overlay.health", 40, 40);
+	put("overlay.transition", 40, 70); // deliberate: overlaps overlay.health
+	put("media_viewport", 156, 200);
+	double y = 744;
+	const char* column[] = {"universal.scene_title", "universal.media_title", "universal.primary_state", "universal.activity",
+		"universal.effect_summary", "universal.timing", "universal.activity_trace", "universal.secondary_trace", "flexible.primary"};
+	for (const char* id : column) {
+		put(id, id == std::string("universal.timing") ? 900 : 335.2, y); // deliberate: timing overflows the right edge
+		y += m.rectOf(id).h + 8;
+	}
+	put("flexible.secondary_a", 335.2, y);
+	put("flexible.secondary_b", 335.2 + 192 + 8, y);
+	const char* nav[] = {"controls.scene_previous", "controls.scene_next", "controls.mode", "controls.media_previous",
+		"controls.media_next", "controls.fullscreen", "controls.menu"};
+	for (int i = 0; i < 7; ++i) put(nav[i], 40 + i * 80, 1700);
+}
+
+} // namespace
+
+void ofApp::drawComposerFrame() {
+	if (composerProofStage_ == 1) {
+		// Drag-accuracy proof at a non-1.0 zoom, through the REAL pointer path (same handlers as the mouse):
+		// grab scene_title at its centre, drag by (+60,+30) screen px, and compare the resulting
+		// surface-space delta against 60/scale, 30/scale.
+		composer_.zoomAt(1.7, 600, 300);
+		const auto before = composer_.model().positionOf("universal.scene_title");
+		const hudlayout::Rect r = composer_.model().rectOf("universal.scene_title");
+		const auto c = composer_.surfaceToScreen(r.x + r.w * 0.5, r.y + r.h * 0.5);
+		composer_.mousePressed(int(c.first), int(c.second), 0);
+		composer_.mouseDragged(int(c.first) + 60, int(c.second) + 30, 0);
+		composer_.mouseReleased(int(c.first) + 60, int(c.second) + 30, 0);
+		const auto after = composer_.model().positionOf("universal.scene_title");
+		const double s = composer_.viewScale();
+		ofLogNotice("hud_validation_studio") << "COMPOSER drag @zoom " << s << ": surface delta=(" << (after.first - before.first) << ","
+			<< (after.second - before.second) << ") expected=(" << 60.0 / s << "," << 30.0 / s << ") undoable=" << composer_.model().canUndo()
+			<< " w/h unchanged=" << (composer_.model().rectOf("universal.scene_title").w == r.w && composer_.model().rectOf("universal.scene_title").h == r.h);
+		composer_.model().undo();
+		ofLogNotice("hud_validation_studio") << "COMPOSER undo restored=" << (composer_.model().positionOf("universal.scene_title") == before);
+	}
+	if (composerProofStage_ == 1) {
+		applyPortraitStackExample(composer_.model());
+		composer_.select("controls.mode");
+		composer_.fitView();
+		const std::string before = composer_.model().toJson();
+		const bool saved = composer_.saveCurrent();
+		composer_.model().loadCanonical();
+		const bool loaded = composer_.loadFile("autocapture-proof.json");
+		const bool same = composer_.model().toJson() == before;
+		ofLogNotice("hud_validation_studio") << "COMPOSER round-trip: saved=" << saved << " loaded=" << loaded << " identical=" << same;
+	}
+	composer_.draw();
+	if (composerProofStage_ == 0) {
+		ofSaveScreen("captures/layout_composer_canonical_1280x720.png");
+		ofLogNotice("hud_validation_studio") << "captured layout_composer_canonical_1280x720";
+		composerProofStage_ = 1;
+	} else if (composerProofStage_ == 1) {
+		composerProofStage_ = 2; // let the reloaded state draw once more, then capture
+	} else if (composerProofStage_ == 2) {
+		ofSaveScreen("captures/layout_composer_portrait_1080x1920_rearranged.png");
+		ofLogNotice("hud_validation_studio") << "captured layout_composer_portrait_1080x1920_rearranged";
+		ofExit();
+	}
+}
+
+void ofApp::mousePressed(int x, int y, int button) { if (composerOpen_) composer_.mousePressed(x, y, button); }
+void ofApp::mouseDragged(int x, int y, int button) { if (composerOpen_) composer_.mouseDragged(x, y, button); }
+void ofApp::mouseReleased(int x, int y, int button) { if (composerOpen_) composer_.mouseReleased(x, y, button); }
+void ofApp::mouseScrolled(int x, int y, float, float scrollY) { if (composerOpen_) composer_.mouseScrolled(x, y, scrollY); }

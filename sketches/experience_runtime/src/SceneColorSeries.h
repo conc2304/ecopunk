@@ -87,11 +87,15 @@ class Series {
 public:
 	// Starts a new scene generation: history is cleared (samples from
 	// different generations are never mixed) and the cadence restarts.
-	void beginGeneration(uint64_t generation, double now) {
+	// keepHistory (CPU RAW Orbit only): the ring and the last-valid time survive the new generation so the
+	// Orbit history accumulates across media/scene changes; new samples carry the new generation.
+	void beginGeneration(uint64_t generation, double now, bool keepHistory = false) {
 		generation_ = generation;
-		count_ = 0;
-		head_ = 0;
-		lastValidAt_ = -1.0;
+		if (!keepHistory) {
+			count_ = 0;
+			head_ = 0;
+			lastValidAt_ = -1.0;
+		}
 		nextDueAt_ = now; // first sample is due immediately
 		hasGeneration_ = true;
 		revision_++;

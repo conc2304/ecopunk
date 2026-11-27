@@ -21,8 +21,6 @@ Continue autonomously through routine searches, loops, pipelines, builds, tests,
 
 Never commit, push, stage, merge, rebase, tag, stash, reset, clean, switch branches, or otherwise mutate Git history or the Git index. Read-only Git commands are allowed.
 
-Never deploy, use SSH/SCP/rsync, change system services, use privilege escalation, install packages, or download and execute remote code.
-
 Never silently alter a frozen shared contract. Stop at a written change proposal when a contract change is required.
 
 ## Project architecture

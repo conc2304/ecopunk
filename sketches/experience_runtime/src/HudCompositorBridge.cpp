@@ -3,6 +3,9 @@
 
 #include "ofLog.h"
 
+#include <fstream>
+#include <sstream>
+
 void HudCompositorBridge::setup() {
 	// The one and only canonical canvas size — see this class's header
 	// comment for why no destRect/scale step is needed downstream.
@@ -120,11 +123,6 @@ void HudCompositorBridge::configureSkins(const HudAssetPaths& paths,
 	skinLoader_.configure(std::move(config));
 }
 
-void HudCompositorBridge::setSkinsRootForTesting(const std::string& root) {
-	hudskin::SkinLoaderConfig config = skinLoader_.config();
-	config.skinsRoot = root;
-	skinLoader_.configure(std::move(config));
-}
 
 hudskin::SkinLoadOutcome HudCompositorBridge::requestSkin(const std::string& selection) {
 	// The renderer keeps drawing the currently active shell (or wireframe)
@@ -163,9 +161,54 @@ void HudCompositorBridge::shutdownSkins() {
 	skinLoader_.shutdown();
 }
 
+HudCompositorBridge::LayoutOutcome HudCompositorBridge::requestLayoutProfile(const std::string& selection, const std::string& profilesRoot) {
+	LayoutOutcome out;
+	out.profileId = layoutProfileId_;
+	const bool isPath = selection.find('/') != std::string::npos || (selection.size() > 5 && selection.compare(selection.size() - 5, 5, ".json") == 0);
+	if (!isPath && !hudpresent::isValidLayoutProfileId(selection)) {
+		out.errors.push_back("LAYOUT_BAD_SELECTION: '" + selection + "' is neither a valid profile id nor a .json path");
+	} else {
+		const std::string path = isPath ? selection : profilesRoot + "/" + selection + ".json";
+		std::ifstream in(path, std::ios::binary);
+		if (!in) {
+			out.errors.push_back("LAYOUT_UNREADABLE: cannot read " + path);
+		} else {
+			std::stringstream ss;
+			ss << in.rdbuf();
+			hudpresent::HudLayoutParseResult parsed = hudpresent::parseLayoutProfile(ss.str(), renderer_.regionCatalog());
+			if (!parsed.ok) {
+				out.errors = parsed.errors;
+			} else {
+				// Fully validated: one atomic whole-map replacement, then the shell policy follows.
+				renderer_.setPlacementOverrides(parsed.profile.placementMap());
+				layoutProfileId_ = parsed.profile.isCanonical() ? std::string() : parsed.profile.profileId;
+				layoutAllowsShell_ = parsed.profile.isCanonical() || parsed.profile.shell == hudpresent::LayoutShellPolicy::Canonical;
+				syncShellTexture();
+				out.applied = true;
+				out.profileId = layoutProfileId_;
+				ofLogNotice("HudLayout") << "applied profile '" << parsed.profile.profileId << "' (" << parsed.profile.placements.size()
+					<< " placements, shell " << (layoutAllowsShell_ ? "allowed" : "suppressed: canonical art does not fit a custom arrangement") << ")";
+				if (!parsed.profile.isCanonical() && layoutAllowsShell_)
+					ofLogWarning("HudLayout") << "profile declares artwork.shell=canonical: the baked shell is NOT authored for this arrangement";
+			}
+		}
+	}
+	for (const auto& e : out.errors) ofLogWarning("HudLayout") << "rejected '" << selection << "': " << e;
+	if (!out.applied) ofLogWarning("HudLayout") << "keeping " << (layoutProfileId_.empty() ? "the canonical layout" : "profile '" + layoutProfileId_ + "'");
+	return out;
+}
+
+void HudCompositorBridge::clearLayoutProfile() {
+	renderer_.clearPlacementOverrides();
+	layoutProfileId_.clear();
+	layoutAllowsShell_ = true;
+	syncShellTexture();
+}
+
 void HudCompositorBridge::syncShellTexture() {
 	const auto& active = skinLoader_.active();
-	renderer_.setShellTexture(active ? skinBackend_.texture(active->handle) : nullptr);
+	// A skin's shell is baked at canonical positions: it is drawn only when the layout allows it.
+	renderer_.setShellTexture(active && layoutAllowsShell_ ? skinBackend_.texture(active->handle) : nullptr);
 	// Reactive Control Artwork v0.1: the optional pressed face follows the
 	// active skin exactly — a replacement without it, or a failed load of it,
 	// clears the pointer (the previous texture was released with its skin).

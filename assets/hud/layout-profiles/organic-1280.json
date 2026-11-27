@@ -1,0 +1,120 @@
+{
+  "format": "ecopunk-hud-layout-profile",
+  "version": 1,
+  "profileId": "organic-1280",
+  "displayName": "Organic scatter (1280x720)",
+  "logicalSurface": {
+    "width": 1280,
+    "height": 720
+  },
+  "artwork": {
+    "shell": "none"
+  },
+  "placements": [
+    {
+      "regionId": "universal.scene_title",
+      "x": 20,
+      "y": 24
+    },
+    {
+      "regionId": "universal.media_title",
+      "x": 44,
+      "y": 76
+    },
+    {
+      "regionId": "universal.primary_state",
+      "x": 16,
+      "y": 120
+    },
+    {
+      "regionId": "universal.activity",
+      "x": 54,
+      "y": 172
+    },
+    {
+      "regionId": "universal.effect_summary",
+      "x": 28,
+      "y": 224
+    },
+    {
+      "regionId": "universal.timing",
+      "x": 50,
+      "y": 276
+    },
+    {
+      "regionId": "universal.activity_trace",
+      "x": 24,
+      "y": 330
+    },
+    {
+      "regionId": "universal.secondary_trace",
+      "x": 12,
+      "y": 412
+    },
+    {
+      "regionId": "flexible.primary",
+      "x": 40,
+      "y": 494
+    },
+    {
+      "regionId": "flexible.secondary_a",
+      "x": 20,
+      "y": 630
+    },
+    {
+      "regionId": "flexible.secondary_b",
+      "x": 230,
+      "y": 630
+    },
+    {
+      "regionId": "controls.scene_previous",
+      "x": 480,
+      "y": 628
+    },
+    {
+      "regionId": "controls.scene_next",
+      "x": 572,
+      "y": 637
+    },
+    {
+      "regionId": "controls.mode",
+      "x": 664,
+      "y": 636
+    },
+    {
+      "regionId": "controls.media_previous",
+      "x": 756,
+      "y": 626
+    },
+    {
+      "regionId": "controls.media_next",
+      "x": 848,
+      "y": 618
+    },
+    {
+      "regionId": "controls.fullscreen",
+      "x": 940,
+      "y": 621
+    },
+    {
+      "regionId": "controls.menu",
+      "x": 1032,
+      "y": 631
+    },
+    {
+      "regionId": "overlay.health",
+      "x": 480,
+      "y": 30
+    },
+    {
+      "regionId": "overlay.transition",
+      "x": 800,
+      "y": 30
+    },
+    {
+      "regionId": "media_viewport",
+      "x": 470,
+      "y": 110
+    }
+  ]
+}

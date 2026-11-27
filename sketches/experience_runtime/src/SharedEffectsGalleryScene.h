@@ -60,13 +60,6 @@ public:
 	// Canonical effect activity for the active mode (SceneManager's EffectActivitySource).
 	std::optional<videoeffects::EffectActivityStatus> currentEffectActivitySnapshot() const;
 
-	// Inspection / tests.
-	const scenefx::ModeController& controllerForTesting() const { return *controller_; }
-	bool instanceReadyForTesting() const;
-	uint64_t activationCountForTesting() const { return activations_; }
-	const scenefx::RawRevealController& revealForTesting() const { return reveal_; }
-	// QA only: scales reveal time AFTER the dt clamp (0 freezes it). Not a visitor control.
-	void setRevealTimeScaleForTesting(float s) { revealTimeScale_ = s; }
 
 private:
 	void buildRoster();

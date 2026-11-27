@@ -246,9 +246,6 @@ void QuadrantManager::update(float dt, const CrosshairState& state,
             quads[i].setScaleTarget(sMin, sMax);
             scaleChangeAcc[i] = 0.f;
             scaleChangeDur[i] = ofRandom(90.f, 180.f);
-            ofLogNotice("QM") << "Q" << i << " scale target -> ["
-                              << ofToString(sMin, 2) << ", " << ofToString(sMax, 2) << "]"
-                              << "  next in " << (int)scaleChangeDur[i] << "s";
         }
     }
 
@@ -296,7 +293,6 @@ void QuadrantManager::update(float dt, const CrosshairState& state,
                             auto [offset, speed] = chooseHueRotateParams();
                             quads[i].setHueRotateParams(offset, speed);
                         }
-                        ofLogNotice("QM") << "Q" << i << " resuming '" << cs.savedShader << "' (" << resumeDwell << "s)";
                         cs.resumePending = false;
                         cs.savedShader   = "";
                     } else {
@@ -385,27 +381,23 @@ void QuadrantManager::applyTriggerToQuad(int qid, const TriggerEvent& e) {
             cycleStates[qid].savedShader      = name;
             cycleStates[qid].savedDwellRemain = rem;
             cycleStates[qid].resumePending    = true;
-            ofLogNotice("QM") << "Q" << qid << " saved '" << name << "' (" << rem << "s rem) for resume";
         }
     }
 
     switch (e.id) {
         case TriggerID::VELOCITY_HIGH:
-            ofLogNotice("QM") << "Q" << qid << " VELOCITY_HIGH -> threshold";
             quads[qid].clearShaders(0.4f);
             quads[qid].setThreshold(0.5f);
             quads[qid].pushShader("threshold", 0.4f, 999.f);
             break;
 
         case TriggerID::EDGE_PROXIMITY:
-            ofLogNotice("QM") << "Q" << qid << " EDGE_PROXIMITY -> invert (intensity=" << e.intensity << ")";
             quads[qid].setShift(e.intensity * 0.008f);
             quads[qid].clearShaders(0.3f);
             quads[qid].pushShader("invert", 0.6f, 3.f);
             break;
 
         case TriggerID::VELOCITY_LOW: {
-            ofLogNotice("QM") << "Q" << qid << " VELOCITY_LOW -> dither";
             quads[qid].clearShaders(0.4f);
             quads[qid].pushShader("dither", 1.0f, 5.f);
             auto [arc, px] = chooseDitherParams();
@@ -414,20 +406,17 @@ void QuadrantManager::applyTriggerToQuad(int qid, const TriggerEvent& e) {
         }
 
         case TriggerID::QUADRANT_CENTER:
-            ofLogNotice("QM") << "Q" << qid << " QUADRANT_CENTER -> invert";
             quads[qid].clearShaders(0.3f);
             quads[qid].pushShader("invert", 0.3f, 0.5f);
             break;
 
         case TriggerID::CORNER_NEAR:
-            ofLogNotice("QM") << "Q" << qid << " CORNER_NEAR -> recolor";
             quads[qid].setTint({ 1.0f, 0.5f, 0.1f });
             quads[qid].clearShaders(0.4f);
             quads[qid].pushShader("recolor", 0.8f, 4.f);
             break;
 
         case TriggerID::DWELL:
-            ofLogNotice("QM") << "Q" << qid << " DWELL -> solarize";
             quads[qid].clearShaders(0.5f);
             quads[qid].pushShader("solarize", 2.0f, 8.f);
             break;

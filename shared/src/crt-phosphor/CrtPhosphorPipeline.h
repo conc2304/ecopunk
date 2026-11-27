@@ -16,6 +16,7 @@
 #include "ofMain.h"
 #include "CrtRegistries.h"
 #include "CrtShaders.h"
+#include "CrtLeanGeometry.h"
 
 #include "glm/vec3.hpp"
 #include <algorithm>
@@ -23,6 +24,7 @@
 #include <chrono>
 #include <cmath>
 #include <string>
+#include <vector>
 
 namespace crt {
 
@@ -194,10 +196,33 @@ public:
 		Palette palette;       // default = green fallback
 		ModeSettings modes;
 		Display display;       // structure / colour mapping / behavior axes
+		// LEAN only: the picture to treat, sampled directly (cover-fit, orientation and filtering handled by the
+		// lean signal pass). nullptr = no picture (black). Reference reads the source FBO the caller draws.
+		const ofTexture* leanSource = nullptr;
 	};
+
+	// Selects the render profile. Call ONCE, before loadShaders()/allocate(); it never changes afterwards.
+	// REFERENCE (default) is the full pipeline. LEAN draws only the look in crt::leanSupports and refuses
+	// anything else. signalScale bounds the Lean picture-signal resolution (see crt::leanSignalScale).
+	void setProfile(Profile p, float signalScale = leanSignalScale(kProductionQuality)) {
+		profile_ = p;
+		leanScale_ = clampSignalScale(signalScale);
+	}
+	// The phosphor geometry the mask lookup is validated (and used) for: what every preset in makePresets() uses.
+	static bool maskLutValidated(const Params& P) {
+		return P.grillePitch == 4.f && P.grilleDepth == 0.7f && P.grilleSharp == 2.2f && P.scanPitch == 3.f && P.scanDepth == 0.22f;
+	}
+	Profile profile() const { return profile_; }
+	// Every Lean target exists. A failed allocation makes the lean pipeline unusable.
+	bool leanAllocationOk() const {
+		return signalFbo.isAllocated() && bloomA.isAllocated() && bloomB.isAllocated() && hist[0].isAllocated() && hist[1].isAllocated();
+	}
+	// True after a process() that produced a frame (output() is then valid).
+	bool presentable() const { return outIsHist; }
 
 	// Passes the shader dir override (may be empty) and loads/links shaders.
 	bool loadShaders(const std::string& overrideDir = std::string()) {
+		if (profile_ == Profile::Lean) return loadLeanShaders(overrideDir);
 		overrideDir_ = overrideDir;
 		okBase = loadOne(shBase, (std::string(kCommon) + kBaseFrag).c_str(), "base");
 		struct SD { Structure s; const char* body; const char* label; };
@@ -222,6 +247,7 @@ public:
 	// (Re)allocates every target. Call on setup / resize / quality change only,
 	// never per frame. quality 0 = full, 1 = low (half-res, bloom/8, no persistence).
 	void allocate(int w, int h, int quality = 0) {
+		if (profile_ == Profile::Lean) { allocateLean(w, h); return; }
 		quality_ = quality;
 		W = std::max(2, w);
 		H = std::max(2, h);
@@ -237,8 +263,8 @@ public:
 		clearHistory();
 	}
 
-	bool usable() const { return okBase && okComp; }
-	bool allocated() const { return srcFbo.isAllocated(); }
+	bool usable() const { return profile_ == Profile::Lean ? (okLean && leanAllocationOk()) : (okBase && okComp); }
+	bool allocated() const { return profile_ == Profile::Lean ? signalFbo.isAllocated() : srcFbo.isAllocated(); }
 	int width() const { return W; }
 	int height() const { return H; }
 	int bloomWidth() const { return (int)bloomA.getWidth(); }
@@ -246,7 +272,7 @@ public:
 	const std::string& status() const { return status_; }
 	size_t gpuBytes() const {
 		size_t b = 0;
-		for (const ofFbo* f : { &srcFbo, &baseFbo, &bloomA, &bloomB, &hist[0], &hist[1], &mh[0], &mh[1], &modeOut, &atlas })
+		for (const ofFbo* f : { &srcFbo, &baseFbo, &bloomA, &bloomB, &hist[0], &hist[1], &mh[0], &mh[1], &modeOut, &atlas, &signalFbo })
 			if (f->isAllocated()) b += size_t(f->getWidth()) * size_t(f->getHeight()) * 4;
 		return b;
 	}
@@ -276,6 +302,7 @@ public:
 	void process(const Params& P, float time, float dt, const Options& opt) {
 		outIsHist = false;
 		if (!usable() || !allocated()) return;
+		if (profile_ == Profile::Lean) { processLean(P, time, dt, opt); return; }
 		dt = std::min(std::max(dt, 0.001f), 0.25f);
 
 		const GLboolean blendWas = glIsEnabled(GL_BLEND);
@@ -534,17 +561,297 @@ public:
 	Behavior lastBehavior() const { return lastBehavior_; }
 
 private:
+	// ================================================================ LEAN PROFILE
+	bool loadLeanShaders(const std::string& overrideDir) {
+		overrideDir_ = overrideDir;
+		const std::string common = kLeanCommon;
+		bool ok = true;
+		auto load = [&](ofShader& sh, const std::string& body, const char* label) {
+			const bool r = loadOne(sh, (common + body).c_str(), label);
+			ok = ok && r;
+		};
+		load(shLeanSignal, std::string(kLeanAnalog) + kLeanSignalFrag, "lean_signal");
+		load(shLeanBright, kLeanBrightFrag, "lean_bright");
+		load(shLeanComp, std::string(kLeanPost) + kLeanFusedFrag, "lean_fused"); // used only for unvalidated phosphor geometry
+		load(shLeanMaskLut, std::string(kLeanPost) + kLeanFusedMaskLutFrag, "lean_fused_mask_lut");
+		maskTex_.clear(); // rebuilt from the live look parameters
+		okBright = true;
+		okBlur = loadOne(shBlur, kBlurFrag, "blur");
+		okLean = ok && okBlur;
+		status_ = std::string("profile:lean") + (okLean ? " ok" : " FAIL");
+		if (!okLean) ofLogError("crt") << "LEAN FAIL-CLOSED: lean shader programs failed to compile/link; the lean pipeline is unusable";
+		return okLean;
+	}
+
+	void allocateLean(int w, int h) {
+		quality_ = 0;
+		W = std::max(2, w);
+		H = std::max(2, h);
+		bloomDiv = 4;
+		const SignalSize mx = leanSignalMax(W, H, leanScale_);
+		leanAllocW_ = mx.w; leanAllocH_ = mx.h;
+		allocOne(signalFbo, mx.w, mx.h); // fixed for the life of the scene: a media change never reallocates
+		allocOne(bloomA, W / bloomDiv, H / bloomDiv);
+		allocOne(bloomB, W / bloomDiv, H / bloomDiv);
+		allocOne(hist[0], W, H);
+		allocOne(hist[1], W, H);
+		buildQuad(W, H);
+		fill(signalMesh, float(mx.w), float(mx.h));
+		cur = 0;
+		clearHistory();
+		if (!leanAllocationOk()) ofLogError("crt") << "LEAN FAIL-CLOSED: render-target allocation failed (" << W << "x" << H << "); the lean pipeline is unusable";
+	}
+
+	static bool leanOptionsSupported(const Options& o) {
+		return leanSupports(o.mode) && leanSupports(o.display.structure) && leanSupports(o.display.cmap)
+			&& leanSupports(o.display.behavior) && o.display.dither == 0;
+	}
+
+	// Look uniforms shared by every lean program (unused ones are simply not present in a given program).
+	void setLeanLook(ofShader& sh, const Params& P, const Options& opt, const LeanFrame& f) {
+		sh.setUniform2f("uRes", W, H);
+		sh.setUniform1f("uBlack", P.black); sh.setUniform1f("uGain", P.gain); sh.setUniform1f("uGamma", P.gamma);
+		sh.setUniform1f("uScanPitch", P.scanPitch); sh.setUniform1f("uScanDepth", P.scanDepth);
+		sh.setUniform1f("uGrillePitch", P.grillePitch); sh.setUniform1f("uGrilleDepth", P.grilleDepth);
+		sh.setUniform1f("uGrilleSharp", P.grilleSharp); sh.setUniform1f("uBleed", P.bleed);
+		sh.setUniform3f("uPrimary", opt.palette.primary.x, opt.palette.primary.y, opt.palette.primary.z);
+		sh.setUniform3f("uPeak", opt.palette.peak.x, opt.palette.peak.y, opt.palette.peak.z);
+		sh.setUniform3f("uSecondary", opt.palette.secondary.x, opt.palette.secondary.y, opt.palette.secondary.z);
+		sh.setUniform1f("uSecInf", opt.palette.secondaryInfluence);
+		sh.setUniform1f("uDrift", P.drift); sh.setUniform1f("uBand", P.band);
+		sh.setUniform1f("uDriftT", f.driftT); sh.setUniform1f("uBandY", f.bandY); sh.setUniform1f("uBandPh", f.bandPh);
+		sh.setUniform4f("uTear", f.tearActive, f.tearY0, f.tearY1, f.tearDx);
+	}
+	void setLeanPost(ofShader& sh, const Params& P, const LeanFrame& f, float bloom, float decay) {
+		sh.setUniform1f("uBloom", bloom);
+		sh.setUniform1f("uDecay", decay);
+		sh.setUniform1f("uNoise", P.noise); sh.setUniform1f("uStreak", P.streak); sh.setUniform1f("uVignette", P.vignette);
+		sh.setUniform1f("uT6", f.t6); sh.setUniform1f("uNoiseOff", f.noiseOff); sh.setUniform1f("uFlickerGain", f.flickerGain);
+	}
+
+	void processLean(const Params& P, float time, float dt, const Options& opt) {
+		if (!leanOptionsSupported(opt)) return; // never an alternate look
+		dt = std::min(std::max(dt, 0.001f), 0.25f);
+
+		const GLboolean blendWas = glIsEnabled(GL_BLEND);
+		ofDisableBlendMode();
+		ofDisableAlphaBlending();
+		ofSetColor(255);
+
+		const LeanFrame lf = leanFrame(time, P.tear, P.flicker);
+		const bool doBloom = opt.bloom && okBlur && okBright;
+		const bool persist = opt.persistence && quality_ == 0 && P.tau > 0.f;
+		const float decay = persist ? std::exp(-dt / P.tau) : 0.f;
+		const float bloomGain = doBloom ? P.bloomAmount : 0.f;
+
+		// Signal geometry (bounded, aspect-aware, per active source; no reallocation).
+		float sigUVx = 1.f, sigUVy = 1.f, sigLoX = 0.f, sigLoY = 0.f, sigHiX = 1.f, sigHiY = 1.f;
+
+		{
+			const ofTexture* src = opt.leanSource;
+			bool haveSrc = src != nullptr && src->isAllocated() && src->getWidth() > 0 && src->getHeight() > 0;
+			if (haveSrc && (src->getTextureData().textureTarget != GL_TEXTURE_2D || src->isUsingTextureMatrix())) {
+				if (!leanSourceWarned_) { ofLogError("crt") << "lean: source texture is not a plain GL_TEXTURE_2D (rectangle target or texture matrix): not supported; drawing black"; leanSourceWarned_ = true; }
+				haveSrc = false;
+			}
+			SignalSize ss = leanSignalMax(W, H, leanScale_);
+			CoverFit cf;
+			if (haveSrc) {
+				ss = leanSignalSize(W, H, int(src->getWidth()), int(src->getHeight()), leanScale_);
+				cf = coverFit(src->getWidth(), src->getHeight(), float(W), float(H));
+			}
+			sigUVx = float(ss.w) / float(leanAllocW_); sigUVy = float(ss.h) / float(leanAllocH_);
+			sigLoX = 0.5f / float(leanAllocW_); sigLoY = 0.5f / float(leanAllocH_);
+			sigHiX = (float(ss.w) - 0.5f) / float(leanAllocW_); sigHiY = (float(ss.h) - 0.5f) / float(leanAllocH_);
+
+			beginPass();
+			signalFbo.begin();
+			glViewport(0, 0, ss.w, ss.h); // the full-FBO quad is squeezed into the active sub-rectangle
+			shLeanSignal.begin();
+			setLeanLook(shLeanSignal, P, opt, lf);
+			const ofTexture& bound = haveSrc ? *src : hist[1 - cur].getTexture(); // any non-target texture when there is no picture
+			shLeanSignal.setUniformTexture("tex0", bound, 0);
+			shLeanSignal.setUniform4f("uMap", cf.kx, cf.bx, cf.ky, cf.by);
+			const ofTextureData& td = bound.getTextureData();
+			shLeanSignal.setUniform2f("uTexExt", haveSrc ? td.tex_t : 1.f, haveSrc ? td.tex_u : 1.f);
+			shLeanSignal.setUniform1f("uFlip", haveSrc && td.bFlipTexture ? 1.f : 0.f);
+			shLeanSignal.setUniform1f("uHaveSrc", haveSrc ? 1.f : 0.f);
+			signalMesh.draw();
+			shLeanSignal.end();
+			signalFbo.end();
+			endPass(P_BASE);
+		}
+
+		const bool useLut = updateMaskTexture(P);
+		if (!okLean) { if (blendWas) ofEnableAlphaBlending(); return; } // lookup failed (already logged); GL state restored
+		if (doBloom) {
+			beginPass();
+			const float bw = bloomA.getWidth(), bh = bloomA.getHeight();
+			bloomA.begin();
+			shLeanBright.begin();
+			setLeanLook(shLeanBright, P, opt, lf);
+			shLeanBright.setUniformTexture("tex0", signalFbo.getTexture(), 0);
+			shLeanBright.setUniform2f("uSigUV", sigUVx, sigUVy);
+			shLeanBright.setUniform2f("uSigLo", sigLoX, sigLoY);
+			shLeanBright.setUniform2f("uSigHi", sigHiX, sigHiY);
+			shLeanBright.setUniform2f("uTexel", 1.f / W, 1.f / H);
+			shLeanBright.setUniform1f("uThresh", P.bloomThresh);
+			bloomMesh.draw();
+			shLeanBright.end();
+			bloomA.end();
+			shBlur.begin();
+			bloomB.begin();
+			shBlur.setUniformTexture("tex0", bloomA.getTexture(), 0);
+			shBlur.setUniform2f("uDir", 1.f / bw, 0.f);
+			bloomMesh.draw();
+			bloomB.end();
+			bloomA.begin();
+			shBlur.setUniformTexture("tex0", bloomB.getTexture(), 0);
+			shBlur.setUniform2f("uDir", 0.f, 1.f / bh);
+			bloomMesh.draw();
+			bloomA.end();
+			shBlur.end();
+			endPass(P_BLOOM);
+		}
+
+		beginPass();
+		const int latest = 1 - cur; // previous output; a DIFFERENT texture from the target
+		hist[cur].begin();
+		ofShader& csh = useLut ? shLeanMaskLut : shLeanComp;
+		csh.begin();
+		setLeanLook(csh, P, opt, lf);
+		setLeanPost(csh, P, lf, bloomGain, decay);
+		csh.setUniformTexture("tex0", signalFbo.getTexture(), 0);
+		csh.setUniform2f("uSigUV", sigUVx, sigUVy);
+		csh.setUniform2f("uSigLo", sigLoX, sigLoY);
+		csh.setUniform2f("uSigHi", sigHiX, sigHiY);
+		csh.setUniformTexture("tex1", bloomA.getTexture(), 1);
+		csh.setUniformTexture("tex2", hist[latest].getTexture(), 2);
+		if (useLut) { csh.setUniformTexture("texMask", maskTex_, 3); csh.setUniform2f("uMaskInv", 1.f / maskW_, 1.f / maskH_); }
+		fullMesh.draw();
+		csh.end();
+		hist[cur].end();
+		endPass(P_COMP);
+		cur = latest;
+		outIsHist = true;
+
+		if (blendWas) ofEnableAlphaBlending();
+	}
+
+	// ---- phosphor-mask lookup ------------------------------------------------------------------------------
+	// The lookup is used ONLY for the validated phosphor geometry, which is what all three presets use. Outside it the
+	// analytic shader differs from the lookup by up to 2/255 (measured: 3 px grille; other scan depths at 4 / 3), beyond
+	// the accepted 1/255. Any other parameters are drawn by the qualified analytic shader (logged once). Changing a preset's
+	// geometry requires revalidation before widening this. A lookup that cannot be created or verified is fail-closed.
+	bool updateMaskTexture(const Params& P) {
+		if (!maskLutValidated(P)) {
+			if (!maskDomainWarned_) { ofLogWarning("crt") << "lean mask_lut: phosphor geometry " << P.grillePitch << "/" << P.grilleDepth << "/" << P.grilleSharp << " " << P.scanPitch << "/" << P.scanDepth
+				<< " is not the validated set: drawn by the qualified analytic fused shader"; maskDomainWarned_ = true; }
+			return false;
+		}
+		if (maskTex_.isAllocated()) return true;
+		const float gp = P.grillePitch, sp = P.scanPitch;
+		maskW_ = int(gp); maskH_ = int(sp);
+		ofFloatPixels px; px.allocate(maskW_, maskH_, OF_PIXELS_RGBA);
+		for (int j = 0; j < maskH_; j++) for (int i = 0; i < maskW_; i++) {
+			const float stripe = std::pow(0.5f + 0.5f * std::cos(6.2831853f * ((i + 0.5f) / gp)), P.grilleSharp);
+			const float sy = 0.5f + 0.5f * std::cos(6.2831853f * ((j + 0.5f) / sp));
+			float* t = &px.getData()[(size_t(j) * maskW_ + i) * 4];
+			t[0] = (1.f - P.grilleDepth) * (1.f - stripe) + stripe; // == mix(1 - depth, 1, stripe)
+			t[1] = (1.f - P.scanDepth) * (1.f - sy) + sy;           // == mix(1 - depth, 1, sy)
+			t[2] = 0.f; t[3] = 1.f;
+		}
+		const GLenum stale = glGetError();
+		if (stale != GL_NO_ERROR) { ofLogWarning("crt") << "lean mask_lut: GL error " << int(stale) << " was already pending before the lookup upload"; while (glGetError() != GL_NO_ERROR) {} }
+		maskTex_.clear();
+		maskTex_.allocate(px, false); // never a rectangle texture
+		maskTex_.loadData(px);
+		maskTex_.setTextureMinMagFilter(GL_NEAREST, GL_NEAREST);
+		maskTex_.setTextureWrap(GL_REPEAT, GL_REPEAT);
+		std::string why = verifyMaskTexture(px);
+		if (!why.empty()) {
+			maskTex_.clear();
+			okLean = false;
+			ofLogError("crt") << "LEAN FAIL-CLOSED: phosphor mask lookup texture creation failed (" << why << "); the lean pipeline is unusable";
+			return false;
+		}
+		return true;
+	}
+	// Empty string = the texture is exactly what the shader needs. Checks the GL error flag, the driver's own view of the
+	// texture (format, size, filtering, wrap) and what a shader actually samples from it, including the REPEAT of a
+	// non-power-of-two size: an incomplete or unsupported texture samples as constant black and raises no GL error.
+	// Runs once per lookup build (never per frame).
+	std::string verifyMaskTexture(const ofFloatPixels& expect) {
+		GLenum err = glGetError();
+		if (err != GL_NO_ERROR) return "GL error " + std::to_string(int(err)) + " during upload";
+		if (!maskTex_.isAllocated()) return "texture not allocated";
+		const ofTextureData& td = maskTex_.getTextureData();
+		if (td.textureTarget != GL_TEXTURE_2D) return "texture target is not GL_TEXTURE_2D";
+#ifndef TARGET_OPENGLES
+		GLint prev = 0, fmt = 0, w = 0, h = 0, mn = 0, mg = 0, ws = 0, wt = 0;
+		glGetIntegerv(GL_TEXTURE_BINDING_2D, &prev);
+		glBindTexture(GL_TEXTURE_2D, td.textureID);
+		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &fmt);
+		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w);
+		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h);
+		glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, &mn);
+		glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, &mg);
+		glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, &ws);
+		glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, &wt);
+		glBindTexture(GL_TEXTURE_2D, GLuint(prev));
+		maskFormat_ = fmt;
+		if (fmt != GL_RGBA32F) return "internal format is " + std::to_string(fmt) + ", not GL_RGBA32F";
+		if (w != maskW_ || h != maskH_) return "size is " + std::to_string(w) + "x" + std::to_string(h);
+		if (mn != GL_NEAREST || mg != GL_NEAREST) return "filtering is not NEAREST";
+		if (ws != GL_REPEAT || wt != GL_REPEAT) return "wrap mode is not REPEAT";
+#endif
+		if (!shLeanMaskProbe.isLoaded() && !loadOne(shLeanMaskProbe, kLeanMaskProbeFrag, "lean_mask_probe")) return "probe shader failed";
+		const int pw = maskW_ * 2, ph = maskH_ * 2;
+		ofFbo probe; allocOne(probe, pw, ph);
+		if (!probe.isAllocated()) return "probe target allocation failed";
+		std::vector<unsigned char> got(size_t(pw) * ph * 4, 0);
+		probe.begin();
+		shLeanMaskProbe.begin();
+		shLeanMaskProbe.setUniformTexture("texMask", maskTex_, 3);
+		shLeanMaskProbe.setUniform2f("uMaskInv", 1.f / maskW_, 1.f / maskH_);
+		ofDrawRectangle(0, 0, pw, ph);
+		shLeanMaskProbe.end();
+		glReadPixels(0, 0, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, got.data());
+		probe.end();
+		err = glGetError();
+		if (err != GL_NO_ERROR) return "GL error " + std::to_string(int(err)) + " during probe";
+		for (int y = 0; y < ph; y++) for (int x = 0; x < pw; x++) for (int c = 0; c < 2; c++) {
+			const float want = expect.getData()[(size_t(y % maskH_) * maskW_ + (x % maskW_)) * 4 + c] * 255.f;
+			if (std::abs(float(got[(size_t(y) * pw + x) * 4 + c]) - want) > 1.f)
+				return "sampled value mismatch at " + std::to_string(x) + "," + std::to_string(y) + " channel " + std::to_string(c);
+		}
+		return std::string();
+	}
+	bool maskDomainWarned_ = false;
+	int maskFormat_ = 0;
+	ofShader shLeanMaskLut, shLeanMaskProbe;
+	ofTexture maskTex_;
+	int maskW_ = 1, maskH_ = 1;
+
+	ofShader shLeanComp, shLeanSignal, shLeanBright;
+	ofFbo signalFbo;
+	ofMesh signalMesh;
+	Profile profile_ = Profile::Reference;
+	float leanScale_ = leanSignalScale(kProductionQuality);
+	bool okLean = false, leanSourceWarned_ = false;
+	int leanAllocW_ = 0, leanAllocH_ = 0;
+
 	bool loadOne(ofShader& s, const char* frag, const char* label) {
 		std::string fsrc = frag;
 		if (!overrideDir_.empty()) {
 			std::string f = ofBufferFromFile(overrideDir_ + "/" + label + ".frag").getText();
-			if (!f.empty()) { fsrc = f; ofLogNotice("crt") << "shader override: " << label; }
+			if (!f.empty()) { fsrc = f; }
 		}
 		s.unload();
 		bool ok = s.setupShaderFromSource(GL_VERTEX_SHADER, std::string(kHeader) + kVert)
 			&& s.setupShaderFromSource(GL_FRAGMENT_SHADER, std::string(kHeader) + fsrc)
 			&& s.linkProgram();
-		ofLogNotice("crt") << "shader " << label << ": " << (ok ? "OK" : "FAILED");
+		if (!ok) ofLogError("crt") << "shader " << label << ": FAILED";
 		return ok;
 	}
 

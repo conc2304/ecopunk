@@ -1,5 +1,4 @@
 #include "TemporalSceneCore.h"
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 #include "TFSettings.h"
 #include "ofLog.h"
 #include <cstdlib>
@@ -12,31 +11,30 @@ void TemporalSceneCore::setup(TimeOffsetVideoBuffer* buffer, int canvasW, int ca
 
 	// Same ordering as the standalone ofApp::setup(): the parameter model
 	// first, so every layer/pattern is set up from its values.
-	{ RT004_SCOPE("TemporalCore.setup.params"); params_.setup(); }
+	{ params_.setup(); }
 
-	{ RT004_SCOPE("TemporalCore.setup.shaderLib");
+	{ 
 	shaderLib_.setup();
 	}
 
 	prepareImmutableAssets(canvasW_, canvasH_); // no-op if the host preloaded them
 
-	{ RT004_SCOPE("TemporalCore.setup.backgroundLayer");
+	{ 
 	backgroundLayer_.setup(buffer_, &shaderLib_, "backgrounds", canvasW_, canvasH_, params_.getBackgroundParams());
 	}
 
-	{ RT004_SCOPE("TemporalCore.setup.bspPattern_"); bspPattern_.setup(buffer_, canvasW_, canvasH_, params_.getBSPParams()); }
-	{ RT004_SCOPE("TemporalCore.setup.blobGridPattern_"); blobGridPattern_.setup(buffer_, canvasW_, canvasH_, params_.getBlobGridParams()); }
-	{ RT004_SCOPE("TemporalCore.setup.bandsPattern_"); bandsPattern_.setup(buffer_, canvasW_, canvasH_, params_.getBandsParams()); }
-	{ RT004_SCOPE("TemporalCore.setup.columnGridPattern_"); columnGridPattern_.setup(buffer_, canvasW_, canvasH_, params_.getColumnGridParams()); }
-	{ RT004_SCOPE("TemporalCore.setup.telescopingFramesPattern_"); telescopingFramesPattern_.setup(buffer_, canvasW_, canvasH_, params_.getTelescopingFramesParams()); }
-	{ RT004_SCOPE("TemporalCore.setup.particleFieldPattern_"); particleFieldPattern_.setup(buffer_, canvasW_, canvasH_, params_.getParticleFieldParams()); }
-	{ RT004_SCOPE("TemporalCore.setup.ecologicalSuccessionPattern_"); ecologicalSuccessionPattern_.setup(buffer_, canvasW_, canvasH_, params_.getEcologicalSuccessionParams()); }
-	{ RT004_SCOPE("TemporalCore.setup.networkGrowthPattern_"); networkGrowthPattern_.setup(buffer_, canvasW_, canvasH_, params_.getNetworkGrowthParams()); }
-	{ RT004_SCOPE("TemporalCore.setup.temporalTidesPattern_"); temporalTidesPattern_.setup(buffer_, canvasW_, canvasH_, params_.getTemporalTidesParams()); }
+	{ bspPattern_.setup(buffer_, canvasW_, canvasH_, params_.getBSPParams()); }
+	{ blobGridPattern_.setup(buffer_, canvasW_, canvasH_, params_.getBlobGridParams()); }
+	{ bandsPattern_.setup(buffer_, canvasW_, canvasH_, params_.getBandsParams()); }
+	{ columnGridPattern_.setup(buffer_, canvasW_, canvasH_, params_.getColumnGridParams()); }
+	{ telescopingFramesPattern_.setup(buffer_, canvasW_, canvasH_, params_.getTelescopingFramesParams()); }
+	{ particleFieldPattern_.setup(buffer_, canvasW_, canvasH_, params_.getParticleFieldParams()); }
+	{ ecologicalSuccessionPattern_.setup(buffer_, canvasW_, canvasH_, params_.getEcologicalSuccessionParams()); }
+	{ networkGrowthPattern_.setup(buffer_, canvasW_, canvasH_, params_.getNetworkGrowthParams()); }
+	{ temporalTidesPattern_.setup(buffer_, canvasW_, canvasH_, params_.getTemporalTidesParams()); }
 
 	TFComposition::Timing timing;
 	timing.cycleDuration = CYCLE_DURATION;
-	RT004_SCOPE("TemporalCore.setup.composition");
 	composition_.setup(timing,
 		{
 			{ TFPatternType::BSP, &bspPattern_ },
@@ -57,7 +55,6 @@ void TemporalSceneCore::setup(TimeOffsetVideoBuffer* buffer, int canvasW, int ca
 
 void TemporalSceneCore::prepareImmutableAssets(int canvasW, int canvasH) {
 	if (ambientTextures_.isLoaded()) return;
-	RT004_SCOPE("TemporalCore.setup.ambientTextures");
 	ambientTextures_.setup(canvasW, canvasH, "backgrounds");
 }
 
@@ -96,11 +93,11 @@ void TemporalSceneCore::update(float dt) {
 	// Same per-frame order as the standalone ofApp::update(): advance the
 	// parameter model (evolution / timeline), push its values everywhere,
 	// then background, then composition.
-	{ RT004_SCOPE("TemporalCore.params.update"); params_.update(dt); applyParameters(); }
-	{ RT004_SCOPE("TemporalCore.background.update"); backgroundLayer_.update(dt); }
+	{ params_.update(dt); applyParameters(); }
+	{ backgroundLayer_.update(dt); }
 	// A running authored timeline holds one pattern for its own duration.
 	composition_.setAutoCycleSuspended(params_.isTimelineActive() || externalModeCycle_);
-	{ RT004_SCOPE("TemporalCore.composition.update"); composition_.update(dt); }
+	{ composition_.update(dt); }
 }
 
 void TemporalSceneCore::applyParameters() {
@@ -129,19 +126,8 @@ void TemporalSceneCore::draw() {
 	// TEMP-008B: one underlay + one overlay per composition cycle; no-op
 	// within a cycle (idempotent per generation).
 	ambientTextures_.selectForCycle(composition_.getCycleGeneration(), composition_.getCycleSeed());
-	// RT-008 diagnostic (off by default): EXPERIENCE_RUNTIME_DIAG_TEMPORAL_OMIT
-	// = background|underlay|composition|overlay skips that one pass. Read
-	// every frame so the RT-004 ab-compact driver can toggle it in-process.
-	// Changes the rendered frame — measurement only, never a fix.
-	const char* omitEnv = std::getenv("EXPERIENCE_RUNTIME_DIAG_TEMPORAL_OMIT");
-	const std::string omit = omitEnv ? omitEnv : "";
-	static std::string lastOmit;
-	if (omit != lastOmit) {
-		ofLogNotice("TemporalSceneCore") << "RT-008 diagnostic: omit pass = " << (omit.empty() ? "none" : omit);
-		lastOmit = omit;
-	}
-	if (omit != "background") { RT004_SCOPE("TemporalCore.background.draw"); backgroundLayer_.draw(); }
-	if (omit != "underlay") { RT004_SCOPE("TemporalCore.ambient.underlay"); ambientTextures_.drawUnderlay(); }
-	if (omit != "composition") { RT004_SCOPE("TemporalCore.composition.draw"); composition_.draw(); }
-	if (omit != "overlay") { RT004_SCOPE("TemporalCore.ambient.overlay"); ambientTextures_.drawOverlay(); }
+	backgroundLayer_.draw();
+	ambientTextures_.drawUnderlay();
+	composition_.draw();
+	ambientTextures_.drawOverlay();
 }

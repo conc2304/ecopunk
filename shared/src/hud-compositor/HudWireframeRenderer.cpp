@@ -303,11 +303,24 @@ const char* HudWireframeRenderer::productionProvenance(const std::string& region
 ofRectangle HudWireframeRenderer::pixelBoundsFor(const std::string& regionId) const {
 	const auto* region = regions_.find(regionId);
 	if (!region) return {};
-	return ofRectangle(
-		region->bounds.x * canvasWidth_,
-		region->bounds.y * canvasHeight_,
-		region->bounds.width * canvasWidth_,
-		region->bounds.height * canvasHeight_);
+	float x = region->bounds.x * canvasWidth_;
+	float y = region->bounds.y * canvasHeight_;
+	if (!placementOverrides_.empty()) {
+		const auto it = placementOverrides_.find(regionId);
+		if (it != placementOverrides_.end()) {
+			x = it->second.first;
+			y = it->second.second;
+		}
+	}
+	return ofRectangle(x, y, region->bounds.width * canvasWidth_, region->bounds.height * canvasHeight_);
+}
+
+void HudWireframeRenderer::setPlacementOverrides(PlacementMap overrides) {
+	for (auto it = overrides.begin(); it != overrides.end();) { // unknown IDs never remap to anything
+		it = regions_.find(it->first) ? std::next(it) : overrides.erase(it);
+	}
+	placementOverrides_ = std::move(overrides); // atomic whole-map replacement
+	++placementRevision_;
 }
 
 std::string HudWireframeRenderer::primaryRoleFor(HudWidgetType type) const {

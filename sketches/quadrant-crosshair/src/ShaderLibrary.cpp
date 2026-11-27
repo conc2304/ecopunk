@@ -41,9 +41,7 @@ void ShaderLibrary::setup(AssetLayout layout) {
 
 void ShaderLibrary::load(const std::string& name, const std::string& fragPath) {
     bool ok = shaders[name].load(vertPath, fragPath);
-    if (ok) {
-        ofLogNotice("ShaderLibrary") << "Loaded: " << name;
-    } else {
+    if (!ok) {
         ofLogError("ShaderLibrary") << "Failed to load: " << name << " from " << fragPath;
         shaders.erase(name);
     }

@@ -39,6 +39,13 @@ OpticalLensScene::OpticalLensScene(VideoPlaybackService& video) : video_(video) 
 void OpticalLensScene::setup(const SceneServices& services) {
 	(void)services;
 	shaderOk_ = renderer_.setup();
+	// Lens-region rendering is the DEFAULT (no flag needed). EXPERIENCE_RUNTIME_OPTICAL_FULLFRAME=1 is a retained legacy comparison/diagnostic override that restores the
+	// original single full-frame lens pass on the same binary (only the exact value "1"; unset/0/anything else = default region path). Not for production use.
+	{
+		const char* ff = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_FULLFRAME");
+		renderer_.setForceFullFrame(ff && std::string(ff) == "1");
+		// Diagnostic record (consumed by the OC-004 A/B tooling): the EFFECTIVE request as the scene parsed it. Only the exact value "1" forces the original pass.
+	}
 	director_.setAspect(float(kNativeWidth) / float(kNativeHeight));
 	{ // Verification only: EXPERIENCE_RUNTIME_OPTICAL_START_MODE=<0..6> starts on a given composition.
 		const char* sm = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_START_MODE");
@@ -74,6 +81,13 @@ void OpticalLensScene::drawToCurrentTarget() {
 	ofSetColor(255);
 	params_.merge = director_.merge(); params_.mergeBlend = director_.mergeBlend(); params_.mergeDepth = director_.mergeDepth();
 	renderer_.draw(*tex, director_.lenses(), director_.count(), params_, float(kNativeWidth), float(kNativeHeight), phases_);
+	{ // Diagnostic record (OC-004 A/B): log the render path actually taken, once per change (not per frame).
+		const int p = int(renderer_.lastStats().path);
+		if (p != loggedPath_) {
+			loggedPath_ = p;
+			static const char* names[] = { "none", "fullframe", "baseonly", "regions" };
+		}
+	}
 }
 
 SceneHudStatus OpticalLensScene::hudStatus() const {

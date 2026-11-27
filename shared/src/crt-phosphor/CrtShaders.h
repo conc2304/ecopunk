@@ -573,4 +573,215 @@ void main() {
 }
 )GLSL";
 
+// ============================================================ LEAN PROFILE
+// Lower-cost rendering of ONE look: Phosphor Portrait x Original Phosphor x Classic Mono x behavior none.
+// The REFERENCE shaders above are untouched. Differences, all algebraically identical per fragment unless
+// stated in the staged notes:
+//   * per-frame terms that depend only on uniforms (tear slot, band phase, flicker gain, streak/noise
+//     seeds) are evaluated once on the CPU (crt::leanFrame) and arrive as uniforms;
+//   * work that cannot affect the output is skipped behind uniform conditions (disabled tear / band /
+//     drift / noise / streak, the unused accent tap, the streak row hash on non-streak columns);
+//   * stage 2 only: the picture signal (analog shift, 3-tap beam softness, black/gain/gamma) is computed
+//     ONCE at a bounded reduced resolution straight from the source texture, and the full-resolution
+//     phosphor mask + emission + bloom + analog layer + persistence run as ONE fused pass.
+// No accent channel, no palette ramps, no dither, no behaviors: those are Reference-only.
+
+static const char* kLeanCommon = R"GLSL(
+uniform vec2  uRes;                       // OUTPUT frame size in pixels
+uniform float uBlack, uGain, uGamma;
+uniform float uScanPitch, uScanDepth;
+uniform float uGrillePitch, uGrilleDepth, uGrilleSharp, uBleed;
+uniform vec3  uPrimary, uPeak, uSecondary;
+uniform float uSecInf;
+varying vec2 vUV;
+
+const vec3 W709 = vec3(0.2126, 0.7152, 0.0722);
+
+float hash(vec2 p) {
+	p = fract(p * vec2(0.1031, 0.1030));
+	p += dot(p, p.yx + 33.33);
+	return fract((p.x + p.y) * p.x);
+}
+
+// Classic-mono emission of the Original structure at OUTPUT pixel px for gamma-encoded prepped luma Lg.
+// Same algebra as kBaseFrag with uPalMode == 0 and accent == 0.
+vec3 leanEmission(vec2 px, float Lg) {
+	float ph = fract(px.x / uGrillePitch);
+	float stripe = pow(0.5 + 0.5 * cos(6.2831853 * ph), uGrilleSharp);
+	float bleed = smoothstep(0.55, 1.0, Lg) * uBleed;
+	float gMask = mix(1.0 - uGrilleDepth, 1.0, stripe);
+	gMask = mix(gMask, 1.0, bleed);
+	float sy = 0.5 + 0.5 * cos(6.2831853 * px.y / uScanPitch);
+	float sMask = mix(1.0 - uScanDepth, 1.0, sy);
+	sMask = mix(sMask, 1.0, bleed * 0.6);
+	float E = Lg * gMask * sMask;
+	vec3 col = mix(uPrimary, uPeak, smoothstep(0.62, 1.0, E)) * E;
+	float sec = uSecInf * (0.5 * smoothstep(0.82, 1.0, E));
+	col = mix(col, uSecondary * E, clamp(sec, 0.0, 1.0));
+	return col + uPrimary * 0.012 * gMask;
+}
+)GLSL";
+
+// Per-line drift + rolling sync band + rare tear as a horizontal uv shift (kCommon::analogDx), with the
+// uniform-only parts supplied by the CPU: uDriftT = floor(t*24), uBandY = 1-fract(t*0.11), uBandPh = t*9,
+// uTear = (active, y0, y1, dx).
+static const char* kLeanAnalog = R"GLSL(
+uniform float uDrift, uBand;
+uniform float uDriftT, uBandY, uBandPh;
+uniform vec4  uTear;
+float leanDx(vec2 uv, float row) {
+	float dx = 0.0;
+	if (uDrift != 0.0) dx = (hash(vec2(row, uDriftT)) - 0.5) * uDrift;
+	if (uBand > 0.0) {
+		float d = (uv.y - uBandY) / 0.07;
+		dx += uBand * exp(-d * d) * sin(uv.y * 90.0 + uBandPh) * 0.006;
+	}
+	if (uTear.x > 0.5 && uv.y > uTear.y && uv.y < uTear.z) dx += uTear.w;
+	return dx;
+}
+)GLSL";
+
+// Analog layer + persistence (kCompositeFrag from the soft shoulder on). tex2 = previous output (history);
+// uT6 = floor(t*6), uNoiseOff = fract(t)*311, uFlickerGain = the whole flicker factor.
+static const char* kLeanPost = R"GLSL(
+uniform sampler2D tex2;
+uniform float uDecay, uNoise, uStreak, uVignette;
+uniform float uT6, uNoiseOff, uFlickerGain;
+vec3 leanPost(vec3 col, vec2 px) {
+	col = col / (col * 0.35 + 0.65);
+	float cell = floor(px.x / 2.0);
+	float h = hash(vec2(cell, uT6));
+	if (uStreak > 0.0 && h >= 0.995) {
+		float hy = hash(vec2(cell, floor(px.y / 90.0) + uT6));
+		col += vec3(0.05, 0.55, 0.20) * (hy * uStreak);
+	}
+	if (uNoise > 0.0) {
+		float n = hash(px + uNoiseOff) - 0.5;
+		col.g += n * uNoise * (0.15 + col.g);
+		col.r += n * uNoise * 0.25 * (0.15 + col.g);
+	}
+	col = max(col, 0.0);
+	col *= uFlickerGain;
+	vec2 q = vUV - 0.5;
+	col *= 1.0 - uVignette * smoothstep(0.25, 0.85, dot(q, q) * 2.0);
+	vec3 prev = texture2D(tex2, vec2(vUV.x, 1.0 - vUV.y)).rgb * uDecay - (0.6 / 255.0) * step(0.001, uDecay);
+	col = max(col, prev);
+	return clamp(col, 0.0, 1.0);
+}
+)GLSL";
+
+// ---- lean: reduced-resolution picture signal + fused full-resolution pass -----------------------
+// Signal pass: samples the SOURCE texture directly (cover-fit + orientation folded into uMap/uFlip) at the
+// bounded signal grid. uMap = (kx, bx, ky, by) maps OUTPUT image coords (y down) to SOURCE image coords;
+// uFlip = 1 when the source texture memory is vertically flipped (FBO textures); uTexExt = (tex_t, tex_u).
+// Output: gamma-encoded prepped luma in R (same quantity the reference base pass derives per pixel).
+static const char* kLeanSignalFrag = R"GLSL(
+uniform sampler2D tex0;
+uniform vec4  uMap;
+uniform vec2  uTexExt;
+uniform float uFlip, uHaveSrc;
+vec3 srcAt(vec2 uv) {
+	vec2 u = clamp(uv, vec2(0.0), vec2(1.0));
+	vec2 s = vec2(u.x * uMap.x + uMap.y, u.y * uMap.z + uMap.w); // picture coords, y down
+	s.y = mix(s.y, 1.0 - s.y, uFlip);                           // texture memory flipped (bFlipTexture)
+	return texture2D(tex0, s * uTexExt).rgb;
+}
+void main() {
+	// The reference base pass works in "base space": uv.y = picture fraction FROM THE TOP (its FBO reads mirror
+	// vertically per pass; base+composite cancel). The signal memory stores the picture upright (top at v=0).
+	vec2 uv = vec2(vUV.x, 1.0 - vUV.y);
+	vec2 px = uv * uRes;
+	float row = floor(px.y / max(uScanPitch, 1.0));
+	uv.x += leanDx(uv, row);
+	vec2 o = vec2(0.8 / uRes.x, 0.0);
+	float v0 = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0) * uHaveSrc;
+	vec3 c = (srcAt(uv) * 0.5 + srcAt(uv - o) * 0.25 + srcAt(uv + o) * 0.25) * v0;
+	float L = dot(c, W709);
+	L = clamp((L - uBlack) * uGain, 0.0, 1.0);
+	L = pow(L, uGamma);
+	gl_FragColor = vec4(L, L, L, 1.0);
+}
+)GLSL";
+
+// Bloom bright pass: evaluates the SAME emission the fused pass produces at the 4 full-resolution pixels
+// the reference bright pass reads from its (full-resolution) base target, so bloom needs no such target.
+static const char* kLeanBrightFrag = R"GLSL(
+uniform sampler2D tex0;                   // signal
+uniform vec2  uSigUV, uSigLo, uSigHi;
+uniform vec2  uTexel;                     // 1 / output size
+uniform float uThresh;
+vec3 emitAt(vec2 uv) {
+	vec2 b = vec2(uv.x, 1.0 - uv.y); // base space (see kLeanSignalFrag); the reference bloom chain then mirrors once more
+	return leanEmission(b * uRes, texture2D(tex0, clamp(b * uSigUV, uSigLo, uSigHi)).r);
+}
+void main() {
+	vec3 s = emitAt(vUV + uTexel * vec2(-0.5, -0.5))
+	       + emitAt(vUV + uTexel * vec2( 0.5, -0.5))
+	       + emitAt(vUV + uTexel * vec2(-0.5,  0.5))
+	       + emitAt(vUV + uTexel * vec2( 0.5,  0.5));
+	s *= 0.25;
+	float l = max(s.g, max(s.r, s.b));
+	float k = max(l - uThresh, 0.0) / max(l, 1e-4);
+	gl_FragColor = vec4(s * k, 1.0);
+}
+)GLSL";
+
+static const char* kLeanFusedFrag = R"GLSL(
+uniform sampler2D tex0;                   // signal
+uniform sampler2D tex1;                   // bloom
+uniform vec2  uSigUV, uSigLo, uSigHi;
+uniform float uBloom;
+void main() {
+	vec2 px = vUV * uRes;                       // analog layer: final-frame pixel coords (as kCompositeFrag)
+	vec2 b = vec2(vUV.x, 1.0 - vUV.y);           // base space: emission mask phase + picture (as kBaseFrag after the composite's re-mirror)
+	float Lg = texture2D(tex0, clamp(b * uSigUV, uSigLo, uSigHi)).r;
+	vec3 col = leanEmission(b * uRes, Lg);
+	if (uBloom > 0.0) col += texture2D(tex1, vUV).rgb * uBloom;
+	gl_FragColor = vec4(leanPost(col, px), 1.0);
+}
+)GLSL";
+
+
+
+// ---- stage 2 fused pass with the periodic phosphor-response lookup (experimental; off by default) ------
+// Identical to kLeanFusedFrag except that the grille stripe and scanline responses (pre-bleed), which are periodic in x
+// and y only for the integer pixel pitches every preset uses, come from ONE fetch of a tiny REPEAT texture
+// (pitchX x pitchY texels, R = grille mask, G = scanline mask) instead of 2 cos + 1 pow. Prefix: kLeanCommon + kLeanPost.
+static const char* kLeanFusedMaskLutFrag = R"GLSL(
+uniform sampler2D tex0;                   // signal
+uniform sampler2D tex1;                   // bloom
+uniform sampler2D texMask;
+uniform vec2  uMaskInv;                   // 1 / (grille pitch, scan pitch)
+uniform vec2  uSigUV, uSigLo, uSigHi;
+uniform float uBloom;
+vec3 leanEmissionLut(vec2 px, float Lg) {
+	vec2 m = texture2D(texMask, px * uMaskInv).rg;
+	float bleed = smoothstep(0.55, 1.0, Lg) * uBleed;
+	float gMask = mix(m.x, 1.0, bleed);
+	float sMask = mix(m.y, 1.0, bleed * 0.6);
+	float E = Lg * gMask * sMask;
+	vec3 col = mix(uPrimary, uPeak, smoothstep(0.62, 1.0, E)) * E;
+	float sec = uSecInf * (0.5 * smoothstep(0.82, 1.0, E));
+	col = mix(col, uSecondary * E, clamp(sec, 0.0, 1.0));
+	return col + uPrimary * 0.012 * gMask;
+}
+void main() {
+	vec2 px = vUV * uRes;
+	vec2 b = vec2(vUV.x, 1.0 - vUV.y);
+	float Lg = texture2D(tex0, clamp(b * uSigUV, uSigLo, uSigHi)).r;
+	vec3 col = leanEmissionLut(b * uRes, Lg);
+	if (uBloom > 0.0) col += texture2D(tex1, vUV).rgb * uBloom;
+	gl_FragColor = vec4(leanPost(col, px), 1.0);
+}
+)GLSL";
+
+// One-time verification of the lookup texture: samples it with REPEAT over two periods (prefix: none).
+static const char* kLeanMaskProbeFrag = R"GLSL(
+uniform sampler2D texMask;
+uniform vec2  uMaskInv;
+void main() {
+	gl_FragColor = vec4(texture2D(texMask, gl_FragCoord.xy * uMaskInv).rg, 0.0, 1.0);
+}
+)GLSL";
+
 } // namespace crt

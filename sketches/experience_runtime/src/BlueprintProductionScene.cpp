@@ -3,7 +3,6 @@
 #include <algorithm>
 #include "BESettings.h"
 #include "BlueprintSemanticMapping.h"
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 
 namespace {
 
@@ -35,7 +34,7 @@ void BlueprintProductionScene::setup(const SceneServices& services) {
 	// startup; scene id, HUD status schema and shared video/effect authority are
 	// unchanged.
 	config.editorialCollage = false;
-	{ RT004_SCOPE("Blueprint.setup.core"); core_.setup(&video_, config); }
+	{ core_.setup(&video_, config); }
 	didSetup_ = true;
 }
 
@@ -43,7 +42,7 @@ void BlueprintProductionScene::activate() {
 	// Fresh composition cycle on every activation (incl. reactivation) —
 	// fragments, grid occupancy, annotations and erosion history are
 	// cleared, so no pre-deactivation imagery survives.
-	{ RT004_SCOPE("Blueprint.activate"); core_.activate(); }
+	{ core_.activate(); }
 	activeSeconds_ = 0.0f;
 	generation_++;
 }
@@ -59,13 +58,12 @@ void BlueprintProductionScene::update(float dt) {
 		return;
 	}
 	activeSeconds_ += dt;
-	{ RT004_SCOPE("Blueprint.core.update"); core_.update(dt); }
+	{ core_.update(dt); }
 }
 
 void BlueprintProductionScene::drawToCurrentTarget() {
 	// ExperienceRuntime has already bound + cleared the runtime-owned scene
 	// FBO. Artwork only — no debug text, occupancy overlay or dev panel.
-	RT004_SCOPE("Blueprint.core.draw");
 	core_.draw();
 }
 

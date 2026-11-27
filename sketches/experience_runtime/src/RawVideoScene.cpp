@@ -61,7 +61,7 @@ bool RawVideoScene::compileShader() {
 	const bool ok = adjust_.setupShaderFromSource(GL_VERTEX_SHADER, header + kVert)
 		&& adjust_.setupShaderFromSource(GL_FRAGMENT_SHADER, header + kFrag)
 		&& adjust_.linkProgram();
-	ofLogNotice("RawVideo") << "adjust shader: " << (ok ? "OK" : "FAILED");
+	if (!ok) ofLogError("RawVideo") << "adjust shader: FAILED";
 	return ok;
 }
 

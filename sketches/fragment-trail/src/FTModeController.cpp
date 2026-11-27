@@ -24,11 +24,9 @@ void FTModeController::switchTo(FTContentMode mode) {
 		if (b >= bg) ++b;
 		backdropLook_ = ftRandomEffectLook(pool[bg]);
 		trailBLook_ = ftRandomEffectLook(pool[b]);
-		ofLogNotice("FTModeController") << "BACKDROP_EFFECT backdrop=" << pool[bg] << " trailB=" << pool[b];
 	}
 	if (mode == FTContentMode::EFFECT_PARAM_VARIANT) {
 		modeCEffectName = kModeCCandidates[static_cast<size_t>(ofRandom(kModeCCandidates.size()))];
-		ofLogNotice("FTModeController") << "EFFECT_PARAM_VARIANT locked to " << modeCEffectName;
 	}
 }
 
@@ -61,7 +59,6 @@ void FTModeController::onKeyPressed(int key) {
 			case FTModeSwitchStrategy::TIMER: setStrategy(FTModeSwitchStrategy::TRIGGER_BUS); break;
 			case FTModeSwitchStrategy::TRIGGER_BUS: setStrategy(FTModeSwitchStrategy::MANUAL_KEY); break;
 		}
-		ofLogNotice("FTModeController") << "switch strategy -> " << static_cast<int>(strategy);
 	}
 }
 

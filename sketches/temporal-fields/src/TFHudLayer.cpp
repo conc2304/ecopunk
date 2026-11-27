@@ -479,9 +479,6 @@ void TFHudLayer::update(float dt, float motionEnergy01, bool hasMedia, const std
 
 	connectionThreadDebugLogTimer += dt;
 	if (connectionThreadDebugLogTimer >= kConnectionThreadDebugLogInterval) {
-		ofLogNotice("TFHudLayer") << "connection threads: " << reassignEventsSinceLog << " reassign events/"
-								  << kConnectionThreadDebugLogInterval << "s (" << acceptedSpawnsSinceLog << " spawned, "
-								  << rejectedSpawnsSinceLog << " throttled), " << connectionThreads.size() << " alive now";
 		if (reassignEventsSinceLog > 0) {
 			log.pushLine("threads " + ofToString(acceptedSpawnsSinceLog) + " spawned/"
 				+ ofToString(rejectedSpawnsSinceLog) + " throttled");

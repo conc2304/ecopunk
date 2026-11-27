@@ -67,7 +67,7 @@ struct OrbitHistoryTuning {
 	float segmentWidthPx;
 	float segmentGapPx;
 };
-constexpr OrbitHistoryTuning kOrbitHistoryTuning = { 16.2f, 2.75f };
+constexpr OrbitHistoryTuning kOrbitHistoryTuning = { 1.62f, 0.0f };
 // constexpr OrbitHistoryTuning kOrbitHistoryTuning = {2.6f, 0.75f};
 constexpr float kOrbitMaxGapPx = 8.0f;
 

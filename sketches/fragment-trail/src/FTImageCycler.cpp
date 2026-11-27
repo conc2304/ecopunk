@@ -26,7 +26,6 @@ void FTImageCycler::setup(const std::string& folderPath) {
 	holdTimer = 0.0f;
 
 	if (imagePaths.empty()) {
-		ofLogNotice("FTImageCycler") << "no images found in " << folderPath;
 		return;
 	}
 
@@ -38,7 +37,6 @@ void FTImageCycler::setup(const std::string& folderPath) {
 		nextImg.load(imagePaths[nextIndex]);
 	}
 
-	ofLogNotice("FTImageCycler") << "found " << imagePaths.size() << " image(s) in " << folderPath;
 }
 
 void FTImageCycler::update(float dt) {

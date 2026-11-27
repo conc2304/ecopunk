@@ -69,8 +69,6 @@ public:
 	// present with EMPTY slots when no non-default effect is visible ("present, zero active").
 	std::optional<videoeffects::EffectActivityStatus> currentEffectActivitySnapshot() const;
 
-	shred::Engine& engineForTesting() { return engine_; }
-	const std::vector<std::string>& effectCandidatesForTesting() const { return candidates_; }
 
 private:
 	void buildCandidates();

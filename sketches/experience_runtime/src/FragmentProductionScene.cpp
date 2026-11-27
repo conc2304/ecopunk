@@ -1,7 +1,6 @@
 #include "FragmentProductionScene.h"
 
 #include "FragmentSemanticMapping.h"
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 
 #include <cmath>
 
@@ -49,7 +48,6 @@ void FragmentProductionScene::syncVideoAdapter() {
 	if (!absolutePath.has_value()) {
 		return;
 	}
-	RT004_SCOPE("Fragment.synchronizeSelectedMedia");
 	videoAdapter_.synchronizeSelectedMedia(*status.mediaId, *absolutePath, status.positionSeconds.value_or(0.0f));
 }
 
@@ -63,10 +61,10 @@ void FragmentProductionScene::setup(const SceneServices& services) {
 	// its playhead pool size.
 	bufferSettings_ = TimeOffsetVideoBuffer::Settings{};
 	bufferSettings_.numPlayheads = kNumPlayheads;
-	{ RT004_SCOPE("Fragment.setup.adapterConfigure"); videoAdapter_.setup(bufferSettings_); }
+	{ videoAdapter_.setup(bufferSettings_); }
 	syncVideoAdapter();
 
-	{ RT004_SCOPE("Fragment.setup.shaders"); shaderLib_.setup(); }
+	{ shaderLib_.setup(); }
 
 	fragmenttrail::FragmentSceneCore::Config config;
 	config.canvasW = kNativeWidth;
@@ -90,12 +88,11 @@ void FragmentProductionScene::setup(const SceneServices& services) {
 	config.backgroundsFolder = "fragment-trail/backgrounds";
 	config.bgVertShaderPath = "shaders/effects/vert.glsl"; // byte-identical to the standalone's shaders/vert.glsl
 	config.bgShaderPath = "shaders/fragment-trail/bg_dim.glsl"; // scripts/sync-fragment-runtime-assets.py
-	{ RT004_SCOPE("Fragment.setup.core"); core_.setup(&videoAdapter_.buffer(), &shaderLib_, config); }
+	{ core_.setup(&videoAdapter_.buffer(), &shaderLib_, config); }
 	didSetup_ = true;
 }
 
 void FragmentProductionScene::activate() {
-	RT004_SCOPE("Fragment.activate");
 	if (hasActivatedBefore_) {
 		// Force a fresh follower reload/history refill against the current
 		// canonical selection, even if its identity is unchanged — same
@@ -133,8 +130,8 @@ void FragmentProductionScene::update(float dt) {
 	// the follower observes it here (at most one frame later — converges the
 	// next frame, not a second selection authority).
 	syncVideoAdapter();
-	{ RT004_SCOPE("Fragment.adapter.update"); videoAdapter_.update(dt); }
-	{ RT004_SCOPE("Fragment.core.update"); core_.update(dt); }
+	{ videoAdapter_.update(dt); }
+	{ core_.update(dt); }
 
 	if (dt > 0.0f) {
 		const int spawned = core_.pool().getSpawnCount();
@@ -148,7 +145,6 @@ void FragmentProductionScene::update(float dt) {
 void FragmentProductionScene::drawToCurrentTarget() {
 	// ExperienceRuntime has already bound + cleared the runtime-owned scene
 	// FBO. Artwork only — no parameter/dial panels, no debug text.
-	RT004_SCOPE("Fragment.core.draw");
 	core_.draw();
 }
 

@@ -3,7 +3,7 @@
 // queries (desktop only), logged as gpuLumaMs / gpuDiffMs. Compiled in always, inert unless
 // EXPERIENCE_RUNTIME_SCENE_ACTIVITY_PROBE=<dir> is set.
 #include "SceneActivityProbe.h"
-#include "SceneColorSampler.h" // StageStat only
+#include "StageStat.h"
 
 #include "ofFbo.h"
 #include "ofGraphics.h"

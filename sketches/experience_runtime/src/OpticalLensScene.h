@@ -57,7 +57,6 @@ public:
 	void reset() override;
 	void shutdown() override;
 
-	LensDirector& directorForTesting() { return director_; }
 
 private:
 	VideoPlaybackService& video_; // not owned
@@ -68,5 +67,6 @@ private:
 	uint32_t seed_ = kDefaultSeed;
 	uint64_t generation_ = 0;
 	float time_ = 0.f;
+	int loggedPath_ = -1; // diagnostic log de-duplication (OC-004 A/B)
 	bool active_ = false, didSetup_ = false, didShutdown_ = false, haveFrame_ = false, shaderOk_ = false;
 };

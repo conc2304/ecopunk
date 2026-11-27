@@ -622,10 +622,10 @@ private:
 		std::vector<int> order; for (int s = 0; s < kPzSlots; ++s) order.push_back(s); order = shuffled(order);
 		std::array<int, kPzSlots> brd{}; for (int s = 0; s < kPzSlots; ++s) brd[size_t(s)] = s; std::vector<int> blanks; for (int i = 0; i < V; ++i) { brd[size_t(order[size_t(i)])] = -1; blanks.push_back(order[size_t(i)]); }
 		// the starting disorder: long wandering runs of the blanks (straight runs shift whole rows/columns), recorded for the solve
-		int displaced = 0; for (int k = 0; k < 20000 && (int(pzStack.size()) < 160 || displaced * 100 < (kPzSlots - V) * 68); ++k) { int& bl = blanks[size_t(rng.irange(0, int(blanks.size()) - 1))]; int n = -1;
+		int displaced = 0; for (int k = 0; k < 20000 && (int(pzStack.size()) < 100 || displaced * 100 < (kPzSlots - V) * 50); ++k) { int& bl = blanks[size_t(rng.irange(0, int(blanks.size()) - 1))]; int n = -1;
 			int d = rng.chance(0.7f) ? pzDir : rng.irange(0, 3); if (!pzNeighbor(bl, d, n)) { d = rng.irange(0, 3); if (!pzNeighbor(bl, d, n)) continue; } const int pc = brd[size_t(n)]; if (pc < 0) continue; pzDir = d;
 			brd[size_t(bl)] = pc; brd[size_t(n)] = -1; if (!pzStack.empty() && pzStack.back().piece == pc && pzStack.back().from == bl && pzStack.back().to == n) pzStack.pop_back(); else pzStack.push_back({pc, n, bl}); bl = n;
-			if (k % 8 == 0) { displaced = 0; for (int q = 0; q < kPzSlots; ++q) if (brd[size_t(q)] >= 0 && brd[size_t(q)] != q) ++displaced; } }
+			{ displaced = 0; for (int q = 0; q < kPzSlots; ++q) if (brd[size_t(q)] >= 0 && brd[size_t(q)] != q) ++displaced; } }
 		for (int s = 0; s < kPzSlots; ++s) if (brd[size_t(s)] >= 0) pzPlace(brd[size_t(s)], s, rng.range(0.f, 0.9f), 0.6f);
 		ms[0] = 1.1f; ms[1] = 0; ms[2] = 0.35f;
 	}

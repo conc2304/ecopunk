@@ -48,7 +48,8 @@ inline size_t orbitSlotOf(OrbitSource s, OrbitMetric m) { return m == OrbitMetri
 // The model for an observation's (source, metric), or nullptr when the runtime does not measure it (NOT AVAILABLE).
 inline const OrbitSourceModel* orbitBoundSource(const OrbitDrawData& d, OrbitObs o) {
 	const OrbitObservationConfig& c = d.ui.config().at(o);
-	const OrbitSourceModel& m = d.model.slot(orbitSlotOf(c.source, c.metric));
+	// OC-006: RAW is authoritative. The stored source is never consulted; an observation can never bind an FX slot.
+	const OrbitSourceModel& m = d.model.slot(orbitSlotOf(OrbitSource::Raw, c.metric));
 	return (orbitMetricAlwaysPublished(c.metric) || m.provided) ? &m : nullptr;
 }
 

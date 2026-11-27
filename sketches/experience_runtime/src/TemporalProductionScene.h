@@ -99,14 +99,6 @@ public:
 	// first switch into Temporal). Does not set up or activate the scene.
 	void prepareImmutableAssets() { core_.prepareImmutableAssets(kNativeWidth, kNativeHeight); }
 
-	// Development/test-only access to the real TemporalSceneCore/
-	// TimeOffsetPlaybackAdapter instances — same rationale as
-	// BlobProductionScene's own testing-only accessors: SceneManager's
-	// IEcopunkScene-level public surface has no way to expose
-	// Temporal-local instrumentation without widening the frozen
-	// IEcopunkScene contract itself. Production code never calls these.
-	TemporalSceneCore& coreForTesting() { return core_; }
-	TimeOffsetPlaybackAdapter& videoAdapterForTesting() { return temporalVideoAdapter_; }
 
 private:
 	SceneSemanticData buildSemanticData() const;

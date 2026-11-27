@@ -1,5 +1,4 @@
 #include "TemporalProductionScene.h"
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 #include "TemporalSemanticMapping.h"
 
 #include <algorithm>
@@ -56,7 +55,6 @@ void TemporalProductionScene::syncVideoAdapter() {
 	if (!absolutePath.has_value()) {
 		return; // should be impossible whenever mediaId is set, but never assume
 	}
-	RT004_SCOPE("Temporal.synchronizeSelectedMedia");
 	temporalVideoAdapter_.synchronizeSelectedMedia(*status.mediaId, *absolutePath, status.positionSeconds.value_or(0.0f));
 }
 
@@ -79,7 +77,7 @@ void TemporalProductionScene::setup(const SceneServices& services) {
 	bufferSettings.maxHistorySeconds = TIME_OFFSET_MAX_HISTORY_SECONDS;
 	bufferSettings.minPlaytimeSeconds = MEDIA_MIN_PLAYTIME_SECONDS;
 	bufferSettings.minLoopCount = MEDIA_MIN_LOOP_COUNT;
-	{ RT004_SCOPE("Temporal.setup.adapterConfigure");
+	{ 
 	temporalVideoAdapter_.setup(bufferSettings);
 	}
 
@@ -87,7 +85,7 @@ void TemporalProductionScene::setup(const SceneServices& services) {
 	// ordering as the standalone sketch's own setup().
 	syncVideoAdapter();
 
-	{ RT004_SCOPE("Temporal.setup.core");
+	{ 
 	core_.setup(&temporalVideoAdapter_.buffer(), kNativeWidth, kNativeHeight);
 	core_.setExternalModeCycle(true); // the runtime schedules NextMode (installation modeAutoCycle)
 	}
@@ -95,8 +93,6 @@ void TemporalProductionScene::setup(const SceneServices& services) {
 }
 
 void TemporalProductionScene::activate() {
-	RT004_SCOPE("Temporal.activate");
-	rt004::Probe::get().setContext("temporalEpoch", std::to_string(generation_ + 1));
 	if (hasActivatedBefore_) {
 		// Reactivation, not the first activation — force a fresh
 		// TimeOffsetPlaybackAdapter reload/history-refill against whatever
@@ -128,7 +124,6 @@ void TemporalProductionScene::deactivate() {
 	// behavior (verification/rollback toggle).
 	const char* mode = std::getenv("EXPERIENCE_RUNTIME_TEMPORAL_INACTIVE_RELEASE");
 	if (mode == nullptr || std::string(mode) != "retain") {
-		RT004_SCOPE("Temporal.deactivate.releaseInactive");
 		temporalVideoAdapter_.releaseForDeactivation();
 	}
 	// No explicit decoder pause call needed — TemporalSceneCore::update()
@@ -155,14 +150,14 @@ void TemporalProductionScene::update(float dt) {
 	// dedicated decoder/history update happen here, exactly once, as the
 	// sole owner of the Temporal-specialized side of the pipeline.
 	syncVideoAdapter();
-	{ RT004_SCOPE("Temporal.adapter.update"); temporalVideoAdapter_.update(dt); }
+	{ temporalVideoAdapter_.update(dt); }
 
 	// Composition/pattern/background/effect update — TFEffectPicker's
 	// state for this frame is finalized inside this call (via
 	// TFBackgroundLayer::update()), before ExperienceRuntime's later
 	// captureEffectActivityStatus() step reads it through
 	// currentEffectActivitySnapshot() below.
-	{ RT004_SCOPE("Temporal.core.update"); core_.update(dt); }
+	{ core_.update(dt); }
 }
 
 void TemporalProductionScene::drawToCurrentTarget() {
@@ -172,7 +167,6 @@ void TemporalProductionScene::drawToCurrentTarget() {
 	// TemporalSceneCore::draw()). No GUI, no debug overlay, no local HUD
 	// (TFHudLayer/hud_overlay are never constructed by this scene at all
 	// — see class header comment).
-	RT004_SCOPE("Temporal.core.draw");
 	core_.draw();
 }
 

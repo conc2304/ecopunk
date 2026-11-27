@@ -7,6 +7,9 @@
 // order; display order is the registry order below.
 
 #include <array>
+#include <cctype>
+#include <cmath>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -181,6 +184,27 @@ inline const char* hudLabel(ColorMap c) {
 // the HUD), so in the RUNTIME scene it would just duplicate classic_mono. It is
 // therefore HIDDEN (not counted, not selectable), never faked.
 inline bool runtimeAvailable(ColorMap c) { return c != ColorMap::ThemePrimarySecondary; }
+
+// ------------------------------------------------------------- render profile
+// REFERENCE is the full pipeline and draws every look. LEAN is a lower-GPU-cost pipeline for one look only
+// (Phosphor Portrait x Original Phosphor x Classic Mono); it refuses anything else instead of drawing another look.
+// The CRT scene chooses by the selected look: Lean when it supports it, Reference otherwise.
+enum class Profile { Reference, Lean };
+
+// ------------------------------------------------------------- production quality dial
+// Lean quality tiers: the resolution bound of the picture-signal pass as a fraction of the output width.
+// Both tiers use the phosphor-mask lookup. Change kProductionQuality to move the dial.
+enum class Quality { Full, Reduced };
+constexpr float leanSignalScale(Quality q) { return q == Quality::Full ? 0.75f : 0.5f; }
+constexpr Quality kProductionQuality = Quality::Reduced;
+inline const char* qualityId(Quality q) { return q == Quality::Full ? "full" : "reduced"; }
+
+// Lean implements exactly: Phosphor Portrait x Original Phosphor x Classic Mono x behavior None x no dither.
+inline bool leanSupports(Mode m) { return m == Mode::PhosphorPortrait; }
+inline bool leanSupports(Structure s) { return s == Structure::Original; }
+inline bool leanSupports(ColorMap c) { return c == ColorMap::ClassicMono; }
+inline bool leanSupports(Behavior b) { return b == Behavior::None; }
+inline bool leanSupports(Mode m, Structure s, ColorMap c) { return leanSupports(m) && leanSupports(s) && leanSupports(c); }
 
 // ------------------------------------------------------------- selection model
 // Three independent axes, each a wrapping list of currently SELECTABLE entries.

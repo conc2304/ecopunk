@@ -39,6 +39,7 @@
 #include <array>
 #include "HudRealFrameResolver.h" // production path — real HudFrameData (see below)
 #include "HudRegionCatalog.h"
+#include <map>
 #include "HudSourceResolver.h"
 #include "HudVocabularyResolver.h"
 #include "HudWidgetInput.h"
@@ -327,7 +328,24 @@ public:
 	const HudCompiledProfile& compiledProfile() const { return compiled_; }
 	const HudRegionCatalog& regionCatalog() const { return regions_; }
 	const HudVocabularyResolver& vocabulary() const { return vocabulary_; }
+	// Effective region bounds: catalog-owned size, and catalog position unless a placement override
+	// is active (HUD Layout Profiles Stage 1). THE single geometry path for draw, focus/pressed
+	// artwork, the media viewport and every runtime/harness consumer, so drawn and navigated
+	// positions can never disagree.
 	ofRectangle pixelBoundsFor(const std::string& regionId) const;
+
+	// HUD Layout Profiles Stage 1: optional per-region TRANSLATION overrides (top-left px on the
+	// canonical canvas). Sizes, IDs, draw order and bindings stay catalog-owned. The whole map is
+	// replaced atomically (call between frames, never mid-draw); an empty map is the canonical
+	// layout and is byte-identical to never having called this. Only IDs present in the catalog
+	// take effect. Validate with HudLayoutProfile.h before calling.
+	using PlacementMap = std::map<std::string, std::pair<float, float>>;
+	void setPlacementOverrides(PlacementMap overrides);
+	void clearPlacementOverrides() { setPlacementOverrides({}); }
+	bool hasPlacementOverrides() const { return !placementOverrides_.empty(); }
+	// Increments on every setPlacementOverrides(); lets consumers that cache absolute geometry
+	// notice a profile change.
+	unsigned placementRevision() const { return placementRevision_; }
 
 	// Production (MinimalSlice-scope) membership: the original §13 slice plus
 	// the Living HUD v0.1 activations. regionInOriginalMinimalSlice() is the
@@ -374,6 +392,8 @@ private:
 	bool studioMode_ = false;
 	RenderScope renderScope_ = RenderScope::MinimalSlice;
 
+	PlacementMap placementOverrides_;
+	unsigned placementRevision_ = 0;
 	float canvasWidth_ = 1280.0f;
 	float canvasHeight_ = 720.0f;
 	float elapsedSeconds_ = 0.0f;

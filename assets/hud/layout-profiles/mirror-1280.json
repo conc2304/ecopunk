@@ -1,0 +1,120 @@
+{
+  "format": "ecopunk-hud-layout-profile",
+  "version": 1,
+  "profileId": "mirror-1280",
+  "displayName": "Mirrored rectangular (1280x720)",
+  "logicalSurface": {
+    "width": 1280,
+    "height": 720
+  },
+  "artwork": {
+    "shell": "none"
+  },
+  "placements": [
+    {
+      "regionId": "universal.scene_title",
+      "x": 25.6,
+      "y": 21.6
+    },
+    {
+      "regionId": "universal.media_title",
+      "x": 25.6,
+      "y": 72.0
+    },
+    {
+      "regionId": "universal.primary_state",
+      "x": 25.6,
+      "y": 115.2
+    },
+    {
+      "regionId": "universal.activity",
+      "x": 25.6,
+      "y": 165.6
+    },
+    {
+      "regionId": "universal.effect_summary",
+      "x": 25.6,
+      "y": 216.0
+    },
+    {
+      "regionId": "universal.timing",
+      "x": 25.6,
+      "y": 266.4
+    },
+    {
+      "regionId": "universal.activity_trace",
+      "x": 25.6,
+      "y": 309.6
+    },
+    {
+      "regionId": "universal.secondary_trace",
+      "x": 25.6,
+      "y": 388.8
+    },
+    {
+      "regionId": "flexible.primary",
+      "x": 25.6,
+      "y": 460.8
+    },
+    {
+      "regionId": "flexible.secondary_a",
+      "x": 25.6,
+      "y": 583.2
+    },
+    {
+      "regionId": "flexible.secondary_b",
+      "x": 243.2,
+      "y": 583.2
+    },
+    {
+      "regionId": "controls.scene_previous",
+      "x": 486.4,
+      "y": 633.6
+    },
+    {
+      "regionId": "controls.scene_next",
+      "x": 571.2,
+      "y": 633.6
+    },
+    {
+      "regionId": "controls.mode",
+      "x": 656.0,
+      "y": 633.6
+    },
+    {
+      "regionId": "controls.media_previous",
+      "x": 760.0,
+      "y": 633.6
+    },
+    {
+      "regionId": "controls.media_next",
+      "x": 844.8,
+      "y": 633.6
+    },
+    {
+      "regionId": "controls.fullscreen",
+      "x": 948.8,
+      "y": 633.6
+    },
+    {
+      "regionId": "controls.menu",
+      "x": 1079.8,
+      "y": 633.6
+    },
+    {
+      "regionId": "overlay.health",
+      "x": 998.4,
+      "y": 21.6
+    },
+    {
+      "regionId": "overlay.transition",
+      "x": 998.4,
+      "y": 72.0
+    },
+    {
+      "regionId": "media_viewport",
+      "x": 486.4,
+      "y": 115.2
+    }
+  ]
+}

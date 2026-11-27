@@ -50,16 +50,21 @@ struct Settings {
 	int minimalBackgroundDark = 0;
 	// Navigation-button labels: "text" (default), "icon" (icon only) or "both" (icon above text).
 	std::string buttonLabels = "text";
+	// Performance profile (Experience Settings page): the installation-wide tier a future level-of-detail system
+	// will read. "original" (default) | "balanced" | "aggressive". Stored only: nothing consumes it yet.
+	std::string performanceProfile = "original";
 	// OC-005 Stage 2: the two committed Orbit observations (global to the installation). Stored as the
 	// persisted tokens (source "fx"|"raw", metric "avg"|"dom"|"vib"); the HUD maps them to its own enums.
-	// Defaults reproduce the Stage 1 console: A = FX/AVG, B = RAW/AVG.
+	// OC-006 defaults: A = RAW/VIB, B = RAW/DOM (the source is legacy storage only).
 	struct OrbitSelection {
 		std::string source;
 		std::string metric = "avg";
 		bool operator==(const OrbitSelection& o) const { return source == o.source && metric == o.metric; }
 	};
-	OrbitSelection orbitA{"fx", "avg"};
-	OrbitSelection orbitB{"raw", "avg"};
+	// OC-006: Orbit is RAW-only; defaults A = VIB, B = DOM. The `source` field is retained for backward-compatible storage:
+	// legacy files may say "fx" (kept as saved, ignored by the HUD, never rewritten on load); new commits write "raw".
+	OrbitSelection orbitA{"raw", "vib"};
+	OrbitSelection orbitB{"raw", "dom"};
 };
 inline bool validOrbitSource(const std::string& v) { return v == "fx" || v == "raw"; }
 inline bool validOrbitMetric(const std::string& v) { return v == "avg" || v == "dom" || v == "vib"; }
@@ -74,6 +79,7 @@ inline bool parseOrbitSelection(const std::string& text, Settings::OrbitSelectio
 	return true;
 }
 inline bool validButtonLabels(const std::string& v) { return v == "text" || v == "icon" || v == "both"; }
+inline bool validPerformanceProfile(const std::string& v) { return v == "aggressive" || v == "balanced" || v == "original"; }
 
 constexpr int kMaxMinimalBackgrounds = 16;
 inline bool validSystemModeId(const std::string& id) {
@@ -110,6 +116,7 @@ struct Request {
 		SetSystemMode,     // text = mode id
 		SetMinimalBackground, // flag = dark group (else light), steps = preset index
 		SetButtonLabels,   // text = "text" | "icon" | "both"
+		SetPerformanceProfile, // text = "aggressive" | "balanced" | "original"
 		SetOrbitObservation, // flag = observation B (else A), text = "<source>.<metric>" (OC-005 Stage 2)
 		ToggleFullscreen,
 		SetEnergyTarget,   // value
@@ -152,6 +159,8 @@ public:
 		else rejected.push_back("systemMode");
 		if (validButtonLabels(candidate.buttonLabels)) s.buttonLabels = candidate.buttonLabels;
 		else rejected.push_back("buttonLabels");
+		if (validPerformanceProfile(candidate.performanceProfile)) s.performanceProfile = candidate.performanceProfile;
+		else rejected.push_back("performanceProfile");
 		if (validBackgroundIndex(candidate.minimalBackgroundLight)) s.minimalBackgroundLight = candidate.minimalBackgroundLight;
 		else rejected.push_back("minimalBackground.light");
 		if (validBackgroundIndex(candidate.minimalBackgroundDark)) s.minimalBackgroundDark = candidate.minimalBackgroundDark;
@@ -215,6 +224,11 @@ public:
 			case K::SetButtonLabels:
 				if (!validButtonLabels(r.text)) return {false, "invalid_button_labels"};
 				settings_.buttonLabels = r.text;
+				settingsChanged_ = true;
+				return {true, "ok"};
+			case K::SetPerformanceProfile:
+				if (!validPerformanceProfile(r.text)) return {false, "invalid_performance_profile"};
+				settings_.performanceProfile = r.text;
 				settingsChanged_ = true;
 				return {true, "ok"};
 			case K::SetOrbitObservation: {

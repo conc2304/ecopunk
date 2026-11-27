@@ -1,7 +1,6 @@
 #include "QuadrantProductionScene.h"
 #include <cstdlib>
 
-#include "Rt004StallProbe.h" // RT-004 diagnostic probe (env-gated, no behavior change)
 
 #include "ofFileUtils.h"
 
@@ -46,7 +45,7 @@ void QuadrantProductionScene::setup(const SceneServices& services) {
 	config.motionAccumShader = "shaders/motion_accum.glsl";
 	config.motionExtractShader = "shaders/motion_extract.glsl";
 	config.showHudInformationLayer = false; // the production HUD carries it
-	{ RT004_SCOPE("Quadrant.setup.core"); core_.setup(config); }
+	{ core_.setup(config); }
 	didSetup_ = true;
 }
 
@@ -88,7 +87,6 @@ void QuadrantProductionScene::applyMode(int index) {
 }
 
 void QuadrantProductionScene::activate() {
-	RT004_SCOPE("Quadrant.activate");
 	// Fresh composition on every activation (incl. reactivation): idle
 	// quadrants, re-dealt decks, cleared erosion and motion history,
 	// crosshair/trigger/expansion/HUD-layer state rebuilt.
@@ -121,7 +119,7 @@ void QuadrantProductionScene::update(float dt) {
 	activeSeconds_ += dt;
 	// Canonical video already advanced this frame in RuntimeServices::update().
 	observeCanonicalMedia(true);
-	{ RT004_SCOPE("Quadrant.core.update"); core_.update(dt, canonicalFrame()); }
+	{ core_.update(dt, canonicalFrame()); }
 
 	const std::string state = quadrantsemantics::primaryStateId(semanticInputs());
 	if (state != lastPrimaryStateId_) {
@@ -135,7 +133,6 @@ void QuadrantProductionScene::update(float dt) {
 void QuadrantProductionScene::drawToCurrentTarget() {
 	// ExperienceRuntime has already bound + cleared the runtime-owned scene
 	// FBO. Artwork only — no DebugMode, no hud_overlay takeover.
-	RT004_SCOPE("Quadrant.core.draw");
 	core_.draw(canonicalFrame());
 }
 

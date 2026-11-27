@@ -85,10 +85,6 @@ void PhosphorContoursScene::setup(const SceneServices& services) {
 	pipe_.loadShaders(); // failure is reported via hudStatus(); the scene then passes video through untreated
 	pipe_.allocate(width_, height_, quality_);
 	// The configuration actually in force (after any rejection or fallback), stated once per setup.
-	ofLogNotice("PhosphorContours") << "effective: quality=" << (quality_ == phc::Quality::PiSafe ? "pisafe" : "desktop")
-		<< " targets=" << width_ << "x" << height_ << " preset=" << presetIdx_ << " density=" << density_ << " decay=" << decay_
-		<< " raster=" << phc::rasterPathName(pipe_.loadedRasterPath()) << " contour=" << phc::contourLevelName(pipe_.effectiveContourLevel()) << " (" << pipe_.contourWidth() << "x" << pipe_.contourHeight() << ")"
-		<< " accum=" << (skipIdleAccum_ ? "skip-idle" : "always") << " final=" << (finalDirect_ ? "direct" : "copy") << " shaders=[" << pipe_.status() << "]";
 	didSetup_ = true;
 	didShutdown_ = false;
 }

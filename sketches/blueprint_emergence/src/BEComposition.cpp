@@ -115,9 +115,6 @@ void BEComposition::onCycleStart() {
 
 	jumpToPlacementPhase();
 
-	ofLogNotice("BEComposition") << "cycle start, mode="
-		<< (currentMode == CycleMode::GHOST_LAYERS ? "GHOST_LAYERS" : "PERPETUAL")
-		<< " dividerX=" << divider.pivot.x;
 }
 
 void BEComposition::setTriggerBus(TriggerBus * bus) {
@@ -128,19 +125,16 @@ void BEComposition::setTriggerBus(TriggerBus * bus) {
 
 	triggerBus->addListener(triggerIdx(BETrigger::DENSITY_HIGH), [this](int) {
 		densityHighActive = true;
-		ofLogNotice("BEComposition") << "DENSITY_HIGH: placement interval -" << (1.0f - TRIGGER_DENSITY_HIGH_INTERVAL_SCALE) * 100.0f << "%, desat max -> " << TRIGGER_DENSITY_HIGH_DESAT_MAX;
 	});
 
 	triggerBus->addListener(triggerIdx(BETrigger::DENSITY_CRITICAL), [this](int) {
 		densityCriticalActive = true;
 		gridDimTarget = TRIGGER_DENSITY_CRIT_GRID_DIM;
 		forceEnterDensity();
-		ofLogNotice("BEComposition") << "DENSITY_CRITICAL: forcing early DENSITY phase";
 	});
 
 	triggerBus->addListener(triggerIdx(BETrigger::ZONE_IMBALANCE), [this](int) {
 		zoneScoreBoostRemaining = 2;
-		ofLogNotice("BEComposition") << "ZONE_IMBALANCE: biasing next " << zoneScoreBoostRemaining << " placements toward the sparse zone";
 	});
 }
 
@@ -240,7 +234,6 @@ void BEComposition::updateSlots(float dt) {
 					slot.phase = SlotPhase::ARRIVING;
 					slot.timer = 0.0f;
 					slot.timerTarget = 0.0f;
-					ofLogNotice("BEComposition") << "slot " << i << " -> ARRIVING (fragmentIndex=" << slot.fragmentIndex << ")";
 				} else {
 					// No valid spot this attempt — brief backoff, try again soon
 					// rather than re-running the full candidate search every frame.
@@ -262,7 +255,6 @@ void BEComposition::updateSlots(float dt) {
 				slot.phase = SlotPhase::HOLD;
 				slot.timer = 0.0f;
 				slot.timerTarget = randRangeF(SLOT_HOLD_MIN, SLOT_HOLD_MAX);
-				ofLogNotice("BEComposition") << "slot " << i << " -> HOLD for " << slot.timerTarget << "s";
 			}
 			break;
 		}
@@ -283,8 +275,6 @@ void BEComposition::updateSlots(float dt) {
 					circleScannerSlot = -1;
 				}
 				slot.phase = SlotPhase::DISSOLVING;
-				ofLogNotice("BEComposition") << "slot " << i << " -> DISSOLVING after holding " << slot.timer
-											 << "s (target was " << slot.timerTarget << "s, acceptingNewSpawns=" << acceptingNewSpawns << ")";
 			}
 			break;
 		}
@@ -298,7 +288,6 @@ void BEComposition::updateSlots(float dt) {
 				slot.phase = SlotPhase::EMPTY;
 				slot.timer = 0.0f;
 				slot.timerTarget = randRangeF(SLOT_SILENCE_MIN, SLOT_SILENCE_MAX);
-				ofLogNotice("BEComposition") << "slot " << i << " -> EMPTY (silence " << slot.timerTarget << "s)";
 
 				// PERPETUAL: trigger a mode transition at the next slot respawn
 				// event once the minimum mode duration has elapsed.
@@ -723,12 +712,9 @@ bool BEComposition::placeCircleFragment(int slotIndex) {
 		circleScanner = std::move(scanner);
 		circleScannerSlot = slotIndex;
 
-		ofLogNotice("BEComposition") << "circle placed at (" << cx << "," << cy
-									 << ") radius=" << radius << "px visibleFraction=" << visibleFraction;
 		return true;
 	}
 
-	ofLogNotice("BEComposition") << "circle placement failed; will retry on a future slot respawn";
 	return false;
 }
 
@@ -925,7 +911,6 @@ bool BEComposition::spawnFragmentInSlot(int slotIndex) {
 			placementsSinceSeedRefresh = 0;
 			unsigned int newSeed = static_cast<unsigned int>(ofRandom(0.0f, static_cast<float>(UINT_MAX)));
 			srand(newSeed);
-			ofLogNotice("BEComposition") << "PERPETUAL: seed refresh -> " << newSeed;
 		}
 	}
 
@@ -990,9 +975,6 @@ void BEComposition::enterMode(CycleMode mode) {
 	unsigned int newSeed = static_cast<unsigned int>(ofRandom(0.0f, static_cast<float>(UINT_MAX)));
 	srand(newSeed);
 
-	ofLogNotice("BEComposition") << "enterMode "
-		<< (mode == CycleMode::GHOST_LAYERS ? "GHOST_LAYERS" : "PERPETUAL")
-		<< " seed=" << newSeed;
 
 	if (mode == CycleMode::GHOST_LAYERS) {
 		pruneDeadFragments(); // clean up dead entries before adding new ones
@@ -1130,7 +1112,6 @@ void BEComposition::updatePerpetualMode(float dt) {
 	if (rotAnim.phase != RotationPhase::INACTIVE) {
 		if (!perpetualTransitionArmed && timeInMode >= modeTransitionTarget) {
 			perpetualTransitionArmed = true;
-			ofLogNotice("BEComposition") << "PERPETUAL: mode transition armed after " << timeInMode << "s";
 		}
 		return;
 	}
@@ -1163,7 +1144,6 @@ void BEComposition::updatePerpetualMode(float dt) {
 	// Arm the mode transition once the minimum duration has elapsed.
 	if (!perpetualTransitionArmed && timeInMode >= modeTransitionTarget) {
 		perpetualTransitionArmed = true;
-		ofLogNotice("BEComposition") << "PERPETUAL: mode transition armed after " << timeInMode << "s";
 	}
 }
 
@@ -1252,10 +1232,6 @@ void BEComposition::startAxisFlipAnimation() {
 	rotAnim.elapsed        = 0.0f;
 	rotAnim.phase          = RotationPhase::ROTATING_AROUND_A;
 
-	ofLogNotice("BEComposition") << "axis flip: start=" << rotAnim.startAngle
-		<< " target=" << rotAnim.targetAngle
-		<< " pivotA=(" << rotAnim.pivotA.x << "," << rotAnim.pivotA.y << ")"
-		<< " candidateIdx=" << rotAnim.targetCandidateIndex;
 }
 
 void BEComposition::updateRotationAnim(float dt) {
@@ -1343,8 +1319,6 @@ void BEComposition::updatePivotBDetection() {
 void BEComposition::handOffToPivotB() {
 	divider.pivot = rotAnim.pivotB;
 	rotAnim.phase = RotationPhase::ROTATING_AROUND_B;
-	ofLogNotice("BEComposition") << "pivot handoff B=("
-		<< rotAnim.pivotB.x << "," << rotAnim.pivotB.y << ")";
 }
 
 void BEComposition::completeRotationAnimation() {
@@ -1367,9 +1341,6 @@ void BEComposition::completeRotationAnimation() {
 	rotAnim.reset();
 	seenIntersections.clear();
 
-	ofLogNotice("BEComposition") << "rotation complete angle=" << divider.angle
-		<< " orientation="
-		<< (divider.orientation == DividerOrientation::VERTICAL ? "VERTICAL" : "HORIZONTAL");
 
 	onDividerRelocationComplete();
 }

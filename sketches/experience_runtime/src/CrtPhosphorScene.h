@@ -64,18 +64,16 @@ public:
 	void reset() override;
 	void shutdown() override;
 
-	const crt::Selection& selectionForTesting() const { return selection_; }
-	// Test/seam hook: the exact scene-side operation a future typed command would call.
-	// NOT wired to any runtime input for structure/palette.
-	void stepSelectionForTesting(crt::Axis a, int delta) { selection_.step(a, delta); }
-	int presetIndexForTesting() const { return presetIdx_; }
-	uint64_t historyClearsForTesting() const { return historyClears_; }
 
 private:
 	void clearHistory();
+	void drawLean(const ofTexture* tex);
+	bool useLean() const; // the selected look is the one the optimized pipeline draws
 
 	VideoPlaybackService& video_; // not owned — RuntimeServices' canonical instance
-	crt::Pipeline pipe_;
+	crt::Pipeline pipe_;          // full pipeline: every look except the optimized one
+	crt::Pipeline lean_;          // optimized pipeline: quality set by crt::kProductionQuality (CrtRegistries.h)
+	bool leanLastFrame_ = true;
 	std::array<crt::Params, 3> presets_;
 	int presetIdx_ = 0; // look preset: fixed REFERENCE (no selector in this slice)
 	crt::Selection selection_;

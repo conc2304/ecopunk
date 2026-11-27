@@ -107,8 +107,6 @@ void BlueprintSceneCore::setup(VideoPlaybackService* video, const Config& config
 	});
 	composition_.setOnPhaseChanged([this](CompositionBase::CyclePhase newPhase) {
 		static const char* phaseNames[] = { "BLANK", "PLACEMENT", "DENSITY", "DISSOLVE", "RESET_HOLD" };
-		ofLogNotice("BlueprintSceneCore") << "phase -> " << phaseNames[static_cast<int>(newPhase)]
-										  << " at t=" << ofGetElapsedTimef();
 		gridPulseBoost_ = 0.8f;
 		if (editorialCollage_) {
 			using P = CompositionBase::CyclePhase;

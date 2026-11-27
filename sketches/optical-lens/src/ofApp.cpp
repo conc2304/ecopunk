@@ -25,6 +25,7 @@ void ofApp::setup() {
 	openVideo(start);
 
 	renderer.setup();
+	renderer.setForceFullFrame(std::getenv("OL_FULLFRAME") != nullptr); // original single full-frame pass (A/B against the lens-region path)
 
 	seed = std::getenv("OL_SEED") ? (uint32_t)std::atoi(std::getenv("OL_SEED")) : 1u;
 	int comp = std::getenv("OL_COMP") ? std::atoi(std::getenv("OL_COMP")) : 0;

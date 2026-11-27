@@ -13,12 +13,7 @@
 // stand-in frame consumer, runtime/scene commands route separately, and
 // defensive GL-state restoration runs after scene drawing.
 //
-// Blob First Complete Production Migration: on the normal (non-harness)
-// path, ofApp::setup() installs BlobProductionScene — see
-// ExperienceRuntime::installBlobProductionScene() and ofApp.cpp — as the
-// first real production scene this runtime hosts. The opt-in
-// GlRestorationHarness path (EXPERIENCE_RUNTIME_GL_HARNESS) still exercises
-// FakeScene unmodified — see ofApp.cpp/ExperienceRuntime.h.
+// ofApp::setup() installs the startup production scene before the runtime is set up.
 int main() {
 	ofGLWindowSettings settings;
 	settings.setSize(1280, 720);
@@ -26,8 +21,7 @@ int main() {
 	// RT-007: EXPERIENCE_RUNTIME_FULLSCREEN=1 creates the host window in
 	// native fullscreen (OF_FULLSCREEN: undecorated, the connected display's
 	// active resolution — not OF_GAME_MODE, which would change the video
-	// mode). Unset/0: the 1280x720 development window, unchanged; harnesses
-	// never set it. ExperienceRuntime::setup() applies the precedence over
+	// mode). Unset/0: the 1280x720 development window, unchanged. ExperienceRuntime::setup() applies the precedence over
 	// the persisted launchFullscreen preference. The canonical 1280x720
 	// composition is scaled to whatever framebuffer results (see
 	// PresentationTransform.h).

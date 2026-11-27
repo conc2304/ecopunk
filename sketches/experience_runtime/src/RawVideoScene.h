@@ -60,9 +60,6 @@ public:
 	void reset() override;
 	void shutdown() override;
 
-	// --- test/seam hooks ---------------------------------------------------------------------------
-	const rawvideo::Dials& dialsForTesting() const { return dials_; }
-	bool shaderReadyForTesting() const { return shaderOk_; }
 
 private:
 	bool compileShader();

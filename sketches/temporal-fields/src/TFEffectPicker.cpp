@@ -88,9 +88,6 @@ void TFEffectPicker::setup(ShaderLibrary* shaderLib_) {
 		ofLogWarning("TFEffectPicker") << "shared effect knowledge pack present but rejected (schemaVersion "
 										<< report.schemaVersion << ", versionSupported=" << report.versionSupported
 										<< ") -- proceeding exactly as if no pack existed";
-	} else if (report.importedWhitelist > 0 || report.importedBlacklist > 0) {
-		ofLogNotice("TFEffectPicker") << "shared effect knowledge: imported " << report.importedWhitelist << " whitelist + "
-									   << report.importedBlacklist << " blacklist entries";
 	}
 
 	pickNext(); // don't sit empty until the first cycleInterval elapses
@@ -150,9 +147,6 @@ void TFEffectPicker::pickNext() {
 		}
 		if (!blocked) break;
 
-		ofLogNotice("TFEffectPicker") << "re-picking: '" << currentEffect
-									   << "' landed on a known-blacklisted parameter combination (attempt "
-									   << (attempt + 1) << "/" << kBlacklistAvoidanceMaxAttempts << ")";
 	}
 }
 
@@ -231,9 +225,6 @@ bool TFEffectPicker::applyEligibleCanonicalPreset(const std::string& effectName)
 
 	applyParamsFromSnapshot(effectName, chosen->snapshot);
 	lastAppliedPresetId_ = chosen->presetId;
-	ofLogNotice("TFEffectPicker") << "applying canonical eligible preset '"
-								   << (chosen->presetId.has_value() ? *chosen->presetId : std::string("(no presetId?)"))
-								   << "' for effect '" << effectName << "'";
 	return true;
 }
 

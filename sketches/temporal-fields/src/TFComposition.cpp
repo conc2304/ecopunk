@@ -156,7 +156,6 @@ void TFComposition::switchToPattern(TFPatternType type) {
 	srand(cycleSeed);
 	cycleGeneration++;
 
-	ofLogNotice("TFComposition") << "pattern -> " << tfPatternTypeName(activeType) << " seed=" << cycleSeed;
 
 	if (TFPattern* p = activePattern()) {
 		p->reset(cycleSeed);

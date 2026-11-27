@@ -711,9 +711,6 @@ void BECollage::beginLayout(uint32_t seed, bool force) {
 		scheduleTimers();
 		spawnFromLayout(layout_, 0.0f, 9.0f, nullptr, 1.0f);
 		pickAnchors();
-		ofLogNotice("BECollage") << "layout seed=" << seed << " template=" << layout_.templateName
-								 << " palette=" << layout_.palette.name << " elements=" << elements_.size()
-								 << " profile=" << tuning_.name;
 		return;
 	}
 
@@ -1508,8 +1505,6 @@ void BECollage::recompose(uint32_t seed, int tmpl, bool immediate) {
 	recomposeAcc_ = 0.0f;
 	nextRecompose_ = rnd(tuning_.recompose);
 	logEvent(CollageEvent::Recompose, anchorId);
-	ofLogNotice("BECollage") << "recompose seed=" << seed << " template=" << layout_.templateName
-							 << " palette=" << layout_.palette.name << " elements=" << elements_.size();
 }
 
 // ── element pickers ─────────────────────────────────────────────────────────

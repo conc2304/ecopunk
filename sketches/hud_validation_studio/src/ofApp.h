@@ -27,6 +27,7 @@
 #include "fake/FakeHudScenarioBase.h"
 #include "fake/FakeHudScenarioRegistry.h"
 #include "widgets/BindingPlaceholderWidget.h"
+#include "LayoutComposerView.h"
 
 #include <memory>
 #include <string>
@@ -38,6 +39,11 @@ public:
 	void update() override;
 	void draw() override;
 	void keyPressed(int key) override;
+	// Layout Composer (experimental, Studio-only) input — see LayoutComposerView.h.
+	void mousePressed(int x, int y, int button) override;
+	void mouseDragged(int x, int y, int button) override;
+	void mouseReleased(int x, int y, int button) override;
+	void mouseScrolled(int x, int y, float scrollX, float scrollY) override;
 
 private:
 	void switchScene(const std::string& sceneId);
@@ -131,4 +137,12 @@ private:
 	// parsing dependency. Normal interactive runs never set this and the
 	// app behaves exactly as an interactive tool (this task's §12).
 	bool autoCaptureThenExit_ = false;
+
+	// Layout Composer — tooling-only, never touches the renderer's catalog/bounds.
+	void buildComposer();
+	void drawComposerFrame();
+	LayoutComposerView composer_;
+	bool composerOpen_ = false;
+	int layoutShotStage_ = -1; // HUD_STUDIO_LAYOUT_SHOT scripted proof of a production layout profile; -1 = off
+	int composerProofStage_ = -1; // HUD_COMPOSER_AUTOCAPTURE scripted screenshot proof; -1 = off
 };

@@ -4,6 +4,9 @@
 #include "HudFrameData.h"
 #include "HudRegionInteraction.h"
 #include "HudSkinLoader.h"
+#include "HudLayoutProfile.h"
+
+#include <vector>
 #include "HudSkinOfImageBackend.h"
 #include "HudWireframeRenderer.h"
 
@@ -95,6 +98,25 @@ public:
 	// and the candidate is released. Logs a one-line diagnostic.
 	hudskin::SkinLoadOutcome requestSkin(const std::string& selection);
 
+	// -- HUD Layout Profiles Stage 1 (optional placement overrides) -----------------------------
+	// Selects a validated layout profile: `selection` is a profile id (resolved under
+	// `profilesRoot`/<id>.json) or a path to a .json file. ATOMIC: the file is fully parsed and
+	// validated first, then applied as one whole-map replacement; any failure keeps the current
+	// arrangement (canonical at startup) and reports every error. Never moves a region size, ID,
+	// draw order or binding; skins never influence placement. The shell artwork is gated by the
+	// profile's artwork policy (see HudLayoutProfile.h) and re-evaluated on every skin change.
+	struct LayoutOutcome {
+		bool applied = false;
+		std::string profileId; // active profile after the call ("" = canonical)
+		std::vector<std::string> errors;
+	};
+	LayoutOutcome requestLayoutProfile(const std::string& selection, const std::string& profilesRoot);
+	// Back to the canonical arrangement (and canonical shell behaviour).
+	void clearLayoutProfile();
+	const std::string& activeLayoutProfileId() const { return layoutProfileId_; }
+	// False while a non-canonical profile suppresses the (canonically baked) skin shell.
+	bool layoutAllowsShell() const { return layoutAllowsShell_; }
+
 	// Releases all skin GPU resources; the HUD returns to wireframe. Call
 	// while the GL context is still alive (ExperienceRuntime::exit()).
 	void shutdownSkins();
@@ -151,7 +173,6 @@ public:
 	bool interactiveDownOrExit() { return region_.moveDownOrExit(); } // true if it left editing
 	bool interactiveAdvanceRowOrExit() { return region_.advanceRowOrExit(); }
 	hudpresent::HudInteractionPhase interactionPhase() const { return renderer_.interactionPhase(); }
-	const hudpresent::HudWireframeRenderer& rendererForTesting() const { return renderer_; }
 	// Shows the activation flash for the result ExperienceRuntime got back.
 	void reportActivation(bool accepted) { renderer_.triggerActivationFeedback(accepted); }
 	// Day/night text palette (skin schedule); default = night.
@@ -167,8 +188,6 @@ public:
 	// Inspection / harness surface.
 	const hudskin::HudSkinLoader& skinLoader() const { return skinLoader_; }
 	const HudSkinOfImageBackend& skinBackend() const { return skinBackend_; }
-	HudSkinOfImageBackend& skinBackendForTesting() { return skinBackend_; }
-	void setSkinsRootForTesting(const std::string& root);
 
 private:
 	void syncShellTexture();
@@ -186,6 +205,8 @@ private:
 		hudpresent::HudWireframeRenderer::kOrbitFocusA, hudpresent::HudWireframeRenderer::kOrbitFocusB}};
 
 	hudpresent::HudWireframeRenderer renderer_;
+	std::string layoutProfileId_;     // "" = canonical arrangement
+	bool layoutAllowsShell_ = true;   // canonical, or a profile that declares artwork.shell = "canonical"
 	HudRegionInteraction region_;
 	int interactiveAxisCount_ = 0;
 	bool visible_ = true;
