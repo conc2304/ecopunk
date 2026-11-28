@@ -1,0 +1,593 @@
+{
+  "scenes": [
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "natural_background",
+          "title": "Natural Background"
+        },
+        {
+          "available": true,
+          "modeId": "desaturated_background",
+          "title": "Desaturated Background"
+        },
+        {
+          "available": true,
+          "modeId": "no_background",
+          "title": "No Background"
+        },
+        {
+          "available": true,
+          "modeId": "analysis_overlay",
+          "title": "Analysis Overlay"
+        }
+      ],
+      "sceneId": "blob-region-prototype",
+      "title": "SPECIMEN TRACK"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "bsp",
+          "title": "BSP"
+        },
+        {
+          "available": true,
+          "modeId": "blob_grid",
+          "title": "BLOB_GRID"
+        },
+        {
+          "available": true,
+          "modeId": "bands",
+          "title": "BANDS"
+        },
+        {
+          "available": true,
+          "modeId": "column_grid",
+          "title": "COLUMN_GRID"
+        },
+        {
+          "available": true,
+          "modeId": "telescoping_frames",
+          "title": "TELESCOPING_FRAMES"
+        },
+        {
+          "available": true,
+          "modeId": "particle_field",
+          "title": "PARTICLE_FIELD"
+        },
+        {
+          "available": true,
+          "modeId": "ecological_succession",
+          "title": "ECOLOGICAL_SUCCESSION"
+        },
+        {
+          "available": true,
+          "modeId": "network_growth",
+          "title": "NETWORK_GROWTH"
+        },
+        {
+          "available": true,
+          "modeId": "temporal_tides",
+          "title": "TEMPORAL_TIDES"
+        }
+      ],
+      "sceneId": "temporal-fields",
+      "title": "TEMPORAL FIELDS"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "ghost_layers",
+          "title": "ghost_layers"
+        },
+        {
+          "available": true,
+          "modeId": "editorial_collage",
+          "title": "editorial_collage"
+        },
+        {
+          "available": true,
+          "modeId": "strata",
+          "title": "strata"
+        },
+        {
+          "available": true,
+          "modeId": "contact_sheet",
+          "title": "contact_sheet"
+        },
+        {
+          "available": true,
+          "modeId": "exploded_view",
+          "title": "exploded_view"
+        },
+        {
+          "available": true,
+          "modeId": "section_cut",
+          "title": "section_cut"
+        }
+      ],
+      "sceneId": "blueprint_emergence",
+      "title": "SIGNAL BLUEPRINT"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "time_slice",
+          "title": "Time Slice"
+        },
+        {
+          "available": true,
+          "modeId": "effect_varied",
+          "title": "Effect Varied"
+        },
+        {
+          "available": true,
+          "modeId": "effect_param_variant",
+          "title": "Effect Param Variant"
+        },
+        {
+          "available": true,
+          "modeId": "backdrop_effect",
+          "title": "Backdrop Effect"
+        }
+      ],
+      "sceneId": "fragment-trail",
+      "title": "DRIFT TRACE"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "motion_drift",
+          "title": "DRIFT"
+        },
+        {
+          "available": true,
+          "modeId": "motion_scan",
+          "title": "SCAN"
+        },
+        {
+          "available": true,
+          "modeId": "motion_hunt",
+          "title": "HUNT"
+        },
+        {
+          "available": true,
+          "modeId": "motion_nervous",
+          "title": "NERVOUS"
+        },
+        {
+          "available": true,
+          "modeId": "motion_orbit",
+          "title": "ORBIT"
+        },
+        {
+          "available": true,
+          "modeId": "linework",
+          "title": "LINEWORK"
+        },
+        {
+          "available": true,
+          "modeId": "relay",
+          "title": "RELAY"
+        }
+      ],
+      "sceneId": "quadrant-crosshair",
+      "title": "FIELD SURVEY"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "phosphor_portrait",
+          "title": "PHOSPHOR PORTRAIT"
+        },
+        {
+          "available": true,
+          "modeId": "raster_excavation",
+          "title": "RASTER EXCAVATION"
+        },
+        {
+          "available": true,
+          "modeId": "phosphor_memory",
+          "title": "PHOSPHOR MEMORY"
+        },
+        {
+          "available": true,
+          "modeId": "signal_columns",
+          "title": "SIGNAL COLUMNS"
+        }
+      ],
+      "sceneId": "crt-phosphor",
+      "title": "PHOSPHOR"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "topology",
+          "title": "TOPOLOGY"
+        },
+        {
+          "available": true,
+          "modeId": "isolines",
+          "title": "ISOLINES"
+        },
+        {
+          "available": true,
+          "modeId": "scanlines",
+          "title": "SCANLINES"
+        },
+        {
+          "available": true,
+          "modeId": "strata",
+          "title": "STRATA"
+        }
+      ],
+      "sceneId": "phosphor-contours",
+      "title": "CONTOURS"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "shred",
+          "title": "Shred / Misassembly"
+        },
+        {
+          "available": true,
+          "modeId": "echo",
+          "title": "Echo Wave"
+        },
+        {
+          "available": true,
+          "modeId": "scan",
+          "title": "Venetian Reconstruction"
+        },
+        {
+          "available": true,
+          "modeId": "fault",
+          "title": "Fault Line"
+        },
+        {
+          "available": true,
+          "modeId": "accordion",
+          "title": "Accordion"
+        },
+        {
+          "available": true,
+          "modeId": "magnet",
+          "title": "Magnetic Sorting"
+        },
+        {
+          "available": true,
+          "modeId": "conveyor",
+          "title": "Cascade / Conveyor"
+        },
+        {
+          "available": true,
+          "modeId": "recursive",
+          "title": "Recursive Shred"
+        },
+        {
+          "available": true,
+          "modeId": "weave",
+          "title": "Cross-Weave"
+        },
+        {
+          "available": true,
+          "modeId": "symmetry",
+          "title": "False Symmetry"
+        },
+        {
+          "available": true,
+          "modeId": "moire",
+          "title": "Moire Stack"
+        },
+        {
+          "available": true,
+          "modeId": "block",
+          "title": "Block + Shred"
+        },
+        {
+          "available": true,
+          "modeId": "interrupt",
+          "title": "Interrupted Reconstruction"
+        }
+      ],
+      "sceneId": "shred-reconstruction",
+      "title": "SHRED RECONSTRUCTION"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "OPEN_SLOT_PUZZLE",
+          "title": "Open-Slot Puzzle"
+        },
+        {
+          "available": true,
+          "modeId": "MIRROR_QUARTET",
+          "title": "Mirror Quartet"
+        },
+        {
+          "available": true,
+          "modeId": "KALEIDOSCOPE_FIELD",
+          "title": "Kaleidoscope Field"
+        },
+        {
+          "available": true,
+          "modeId": "CHROMATIC_OCCUPATION",
+          "title": "Chromatic Occupation"
+        },
+        {
+          "available": true,
+          "modeId": "DISSOLVING_GRID",
+          "title": "Dissolving Grid"
+        },
+        {
+          "available": true,
+          "modeId": "ECHO_MATRIX",
+          "title": "Echo Matrix"
+        },
+        {
+          "available": true,
+          "modeId": "CHECKERBOARD_EXCHANGE",
+          "title": "Checkerboard Exchange"
+        },
+        {
+          "available": true,
+          "modeId": "CELLULAR_GROWTH",
+          "title": "Cellular Growth"
+        },
+        {
+          "available": true,
+          "modeId": "HIERARCHICAL_MOSAIC",
+          "title": "Hierarchical Mosaic"
+        },
+        {
+          "available": true,
+          "modeId": "CHROMATIC_EXCAVATION",
+          "title": "Chromatic Excavation"
+        },
+        {
+          "available": true,
+          "modeId": "DOMINO_TRANSLATION",
+          "title": "Domino Translation"
+        },
+        {
+          "available": true,
+          "modeId": "SYMMETRY_COLLAPSE",
+          "title": "Symmetry Collapse"
+        },
+        {
+          "available": true,
+          "modeId": "TRAVELING_APERTURE",
+          "title": "Traveling Aperture"
+        },
+        {
+          "available": true,
+          "modeId": "BLOCK_SLIDE",
+          "title": "Block Slide"
+        }
+      ],
+      "sceneId": "mosaic-assembly",
+      "title": "MOSAIC ASSEMBLY"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "portrait_capsule",
+          "title": "PORTRAIT CAPSULE"
+        },
+        {
+          "available": true,
+          "modeId": "specimen_lens",
+          "title": "SPECIMEN LENS"
+        },
+        {
+          "available": true,
+          "modeId": "drift_field",
+          "title": "DRIFT FIELD"
+        },
+        {
+          "available": true,
+          "modeId": "rising_bubbles",
+          "title": "RISING BUBBLES"
+        },
+        {
+          "available": true,
+          "modeId": "metaballs",
+          "title": "METABALLS"
+        },
+        {
+          "available": true,
+          "modeId": "pill_rows",
+          "title": "PILL ROWS"
+        },
+        {
+          "available": true,
+          "modeId": "bounce",
+          "title": "BOUNCE"
+        }
+      ],
+      "sceneId": "optical-lens",
+      "title": "OPTICAL LENS"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "line",
+          "title": "LINE"
+        },
+        {
+          "available": true,
+          "modeId": "zigzag",
+          "title": "ZIGZAG"
+        },
+        {
+          "available": true,
+          "modeId": "horizontal",
+          "title": "HORIZONTAL"
+        },
+        {
+          "available": true,
+          "modeId": "dual-fall",
+          "title": "DUAL FALL"
+        },
+        {
+          "available": true,
+          "modeId": "radial",
+          "title": "RADIAL"
+        }
+      ],
+      "sceneId": "temporal-seismograph",
+      "title": "SEISMOGRAPH"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "field_notes",
+          "title": "FIELD NOTES"
+        },
+        {
+          "available": true,
+          "modeId": "contact_sheet",
+          "title": "CONTACT SHEET"
+        },
+        {
+          "available": true,
+          "modeId": "lens",
+          "title": "LENS"
+        },
+        {
+          "available": true,
+          "modeId": "split_reveal",
+          "title": "SPLIT REVEAL"
+        },
+        {
+          "available": true,
+          "modeId": "differential",
+          "title": "DIFFERENTIAL"
+        },
+        {
+          "available": true,
+          "modeId": "color_trays",
+          "title": "COLOR TRAYS"
+        }
+      ],
+      "sceneId": "novelty-atlas",
+      "title": "NOVELTY ATLAS"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
+          "modeId": "desaturate",
+          "title": "Desaturate"
+        },
+        {
+          "available": true,
+          "modeId": "invert",
+          "title": "Invert"
+        },
+        {
+          "available": true,
+          "modeId": "solarize",
+          "title": "Solarize"
+        },
+        {
+          "available": true,
+          "modeId": "scanlines",
+          "title": "Scanlines"
+        },
+        {
+          "available": true,
+          "modeId": "recolor",
+          "title": "Recolor"
+        },
+        {
+          "available": true,
+          "modeId": "threshold",
+          "title": "Threshold"
+        },
+        {
+          "available": true,
+          "modeId": "dither",
+          "title": "Dither"
+        },
+        {
+          "available": true,
+          "modeId": "channelshift",
+          "title": "Channel shift"
+        },
+        {
+          "available": true,
+          "modeId": "heatmap_recolor",
+          "title": "Heatmap Recolor"
+        },
+        {
+          "available": true,
+          "modeId": "hue_rotate",
+          "title": "Hue Rotate"
+        },
+        {
+          "available": true,
+          "modeId": "ascii_solarpunk",
+          "title": "ASCII Solarpunk"
+        },
+        {
+          "available": true,
+          "modeId": "bioluminescence",
+          "title": "Bioluminescence"
+        },
+        {
+          "available": true,
+          "modeId": "chromatic_aberration",
+          "title": "Chromatic Aberration"
+        },
+        {
+          "available": true,
+          "modeId": "edge_glow",
+          "title": "Edge Glow"
+        },
+        {
+          "available": true,
+          "modeId": "ink_outlines",
+          "title": "Ink Outlines"
+        },
+        {
+          "available": true,
+          "modeId": "pixel_drift",
+          "title": "Pixel Drift"
+        },
+        {
+          "available": true,
+          "modeId": "pixel_sorting",
+          "title": "Pixel Sorting"
+        },
+        {
+          "available": true,
+          "modeId": "water_refraction",
+          "title": "Water Refraction"
+        }
+      ],
+      "sceneId": "shared-effects-gallery",
+      "title": "FX GALLERY"
+    },
+    {
+      "modes": [],
+      "sceneId": "raw-video",
+      "title": "RAW VIDEO"
+    }
+  ],
+  "schemaVersion": 1
+}
