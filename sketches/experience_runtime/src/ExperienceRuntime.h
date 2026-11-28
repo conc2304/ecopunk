@@ -25,6 +25,7 @@
 #include "MediaUploadScreen.h"
 #include "InstallationControl.h"
 #include "SystemClockService.h"
+#include "AdaptiveQualityRuntime.h"
 #include "InputRouter.h"
 #include "PresentationTransform.h"
 #include "TypographyPlayground.h"
@@ -230,6 +231,16 @@ public:
 	void setSkinScheduleEnabled(bool enabled) { skinScheduleEnabled_ = enabled; }
 	uint64_t frameNumber() const { return frameNumber_; }
 
+	// -- Experimental adaptive quality (EXPERIENCE_RUNTIME_ADAPTIVE_QUALITY=1; off by default) --------------------
+	// Null when the flag is unset: the feature then does nothing at all.
+	const adaptive::AdaptiveQualityRuntime* adaptiveQuality() const { return adaptive_.get(); }
+	// Verification only (test/adaptive_desktop). Call the first two before setup(). The metrics override REPLACES
+	// real telemetry with injected values; no production path sets it.
+	void setAdaptiveConfigForTesting(const adaptive::Config& c) { adaptiveConfigOverride_ = c; }
+	void setAdaptiveMetricsOverrideForTesting(std::function<adaptive::Metrics(double now)> f) { adaptiveMetricsOverride_ = std::move(f); }
+	PhosphorContoursScene& phosphorContoursForTesting() { return phosphorContoursScene_; }
+	const VideoPlaybackService& videoForTesting() const { return runtimeServices_.video(); }
+
 
 
 	// Architecture-Closure Session: HUD-ONLY allocation delta, isolated
@@ -433,6 +444,14 @@ private:
 	TemporalSeismographScene temporalSeismographScene_;
 	NoveltyAtlasScene noveltyAtlasScene_;
 	SharedEffectsGalleryScene sharedEffectsGalleryScene_;
+
+	// Experimental adaptive quality; see adaptiveQuality(). Declared after the scenes it points at.
+	void setupAdaptiveQuality();
+	std::unique_ptr<adaptive::AdaptiveQualityRuntime> adaptive_;
+	std::optional<adaptive::Config> adaptiveConfigOverride_;
+	std::function<adaptive::Metrics(double)> adaptiveMetricsOverride_;
+	uint64_t adaptiveActivationSerial_ = 0;
+	bool adaptiveIgnoreTemperature_ = false; // synthetic vitals: the reported GPU temperature is fake
 
 	bool productionScenesInstalled_ = false;
 

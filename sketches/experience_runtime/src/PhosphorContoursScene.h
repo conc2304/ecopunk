@@ -2,6 +2,7 @@
 
 #include "PhosphorContoursPipeline.h"
 #include "SceneContract.h"
+#include "SceneQualityRegistry.h"
 #include "VideoPlaybackService.h"
 
 #include <cstdint>
@@ -31,8 +32,14 @@
 // Shared Effects Gallery scenes use. No scene-specific branch in shared HUD rendering.
 // Quality profile: Desktop by default; PiSafe, the row-cache raster and the contour resolution are opt-in environment settings.
 // Supported settings, retained optimisations and the measured ROCK Pi envelope: shared/src/phosphor-contours/README.md.
-class PhosphorContoursScene : public IEcopunkScene {
+// adaptive::QualityTarget (internal, not part of IEcopunkScene): on PiSafe quality the contour target can change
+// between "original" (640x360 at 720p) and "balanced" (480x270) while live. Nothing calls it unless the experimental
+// adaptive-quality flag is set. Output size, mode, selectors, history and media are unaffected.
+class PhosphorContoursScene : public IEcopunkScene, public adaptive::QualityTarget {
 public:
+	static constexpr const char* kProfileOriginal = "original";
+	static constexpr const char* kProfileBalanced = "balanced";
+
 	static constexpr const char* kSceneId = "phosphor-contours";
 	static constexpr int kNativeWidth = 1280;
 	static constexpr int kNativeHeight = 720;
@@ -59,6 +66,13 @@ public:
 
 	void reset() override;
 	void shutdown() override;
+
+	bool qualityTiersAvailable(std::string& whyNot) const override;
+	std::string effectiveQualityProfile() const override;
+	bool applyQualityProfile(const std::string& profileId) override;
+
+	// Verification only (test/adaptive_desktop): resource inspection and allocation-failure injection.
+	phc::Pipeline& pipelineForTesting() { return pipe_; }
 
 
 private:

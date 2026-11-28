@@ -140,6 +140,31 @@ public:
 		ensureRowCacheOrFallback();   // float target failure -> legacy raster (the scene stays fully treated), never an unusable pipeline
 		clearHistory();
 	}
+	// Changes the contour level of an ALLOCATED PiSafe pipeline without touching any other target. The new target is built
+	// and validated first, so a failure leaves the previous level fully in place (briefly one extra contour target: at most
+	// 640x360 RGBA8 at 720p). Only the contour target and its mesh depend on the level: history, tonal range and the
+	// row cache are output-resolution or independent state and are kept. Returns false (nothing changed) when unallocated,
+	// on Desktop quality (which ignores the level), or if the target cannot be created. Call between frames.
+	bool retargetContour(ContourLevel level) {
+		if (!allocated() || quality_ == Quality::Desktop) return false;
+		int cw, ch; contourTargetSize(W, H, quality_, level, cw, ch);
+		if (level == contourEff_ && contourWidth() == cw && contourHeight() == ch) { contourReq_ = level; return true; }
+		ofFbo next;
+		bool ok = !(failReducedContour_ && level != ContourLevel::Current);
+		if (ok) {
+			allocOne(next, cw, ch);
+			ok = next.isAllocated() && int(next.getWidth()) == cw && int(next.getHeight()) == ch;
+			if (ok) { next.begin(); ok = next.checkStatus(); next.end(); }
+		}
+		if (!ok) {
+			ofLogWarning("phosphor-contours") << "contour retarget to " << contourLevelName(level) << " " << cw << "x" << ch << " failed: keeping " << contourLevelName(contourEff_);
+			return false;
+		}
+		contourFbo = std::move(next);
+		fill(contourMesh, contourFbo.getWidth(), contourFbo.getHeight(), true);
+		contourReq_ = contourEff_ = level;
+		return true;
+	}
 	void release() {
 		for (ofFbo* f : { &srcFbo, &lumaFbo, &structB, &contourFbo, &rasterFbo, &hist[0], &hist[1], &bloomA, &bloomB, &finalFbo, &monoFbo, &statsFbo, &rowFbo }) f->clear();
 		rowCacheRows_ = 0;   // programs stay (activate() only re-allocates targets); the next allocate() recreates the 1 x rows target deterministically
@@ -531,7 +556,8 @@ private:
 				contourTargetSize(W, H, quality_, contourEff_, cw, ch);
 			}
 		}
-		if (!contourFbo.isAllocated()) allocOne(contourFbo, cw, ch);   // Current (and the Desktop size) exactly as before
+		// Current (and the Desktop size) as before; a target left over at another size is replaced, never reused.
+		if (!contourFbo.isAllocated() || int(contourFbo.getWidth()) != cw || int(contourFbo.getHeight()) != ch) allocOne(contourFbo, cw, ch);
 		const int tag = int(contourEff_) * 100000 + int(contourReq_) * 10000000;
 		if (contourLogged_ != tag + cw * 1000 + ch) {
 			contourLogged_ = tag + cw * 1000 + ch;

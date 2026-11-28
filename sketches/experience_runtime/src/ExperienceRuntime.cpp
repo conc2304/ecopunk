@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include "ExperienceRuntime.h"
+#include "AdaptiveTelemetryAdapter.h"
 #include "MediaPortalLaunch.h"
 #include "ExperienceSettingsPageView.h"
 #include "MediaUploadScreenView.h"
@@ -856,7 +857,32 @@ void ExperienceRuntime::setup() {
 		ofLogNotice("Installation") << "launchFullscreen: starting fullscreen";
 	}
 
+	setupAdaptiveQuality();
+
 	didSetup_ = true;
+}
+
+void ExperienceRuntime::setupAdaptiveQuality() {
+	const char* flag = std::getenv("EXPERIENCE_RUNTIME_ADAPTIVE_QUALITY");
+	if (flag == nullptr || std::string(flag) != "1") return;
+	adaptive_ = std::make_unique<adaptive::AdaptiveQualityRuntime>(
+		adaptiveConfigOverride_.value_or(adaptive::AdaptiveQualityRuntime::defaultRuntimeConfig()),
+		[](bool warning, const std::string& message) {
+			if (warning) ofLogWarning("AdaptiveQuality") << message;
+			else ofLogNotice("AdaptiveQuality") << message;
+		});
+	// Phosphor Contours is the one scene with a second profile. "aggressive" has no corresponding tier and is
+	// deliberately absent: adaptation is then disabled for that scene and nothing is changed.
+	if (productionScenesInstalled_) {
+		adaptive_->registerScene(PhosphorContoursScene::kSceneId,
+			{{PhosphorContoursScene::kProfileOriginal, 100, true}, {PhosphorContoursScene::kProfileBalanced, 56, true}},
+			{{"original", PhosphorContoursScene::kProfileOriginal}, {"balanced", PhosphorContoursScene::kProfileBalanced}},
+			&phosphorContoursScene_);
+	}
+	const char* synthetic = std::getenv("EXPERIENCE_RUNTIME_VITALS_SYNTHETIC"); // same condition as RuntimeTelemetryCollector
+	adaptiveIgnoreTemperature_ = synthetic != nullptr && *synthetic != '\0';
+	ofLogWarning("AdaptiveQuality") << "EXPERIMENTAL adaptive quality enabled (uncalibrated thresholds; not thermal protection; "
+		<< "performance profile = quality ceiling)" << (adaptiveIgnoreTemperature_ ? "; synthetic vitals: temperature ignored" : "");
 }
 
 bool ExperienceRuntime::loadSkinSchedule(const std::string& path) {
@@ -1158,6 +1184,12 @@ void ExperienceRuntime::update(float dt) {
 	{ live = sceneManager_.beginFrame(); }
 	applyMediaCadence(live); // before the scene/video updates below read or advance media
 
+	if (adaptive_) { // safe boundary: between frames, on the GL thread, before the scene updates or draws
+		if (sceneManager_.activationSucceededThisFrame()) adaptiveActivationSerial_++;
+		adaptive_->beginFrame(sceneManager_.status().activeSceneId, live, adaptiveActivationSerial_,
+			installation_.settings().performanceProfile, RuntimeTelemetryCollector::monotonicSeconds());
+	}
+
 	if (live) {
 		{ sceneManager_.updateActiveScene(dt); } // step 3
 
@@ -1177,6 +1209,19 @@ void ExperienceRuntime::update(float dt) {
 	lastSceneManagerStatus_ = sceneManager_.status(); // step 6
 
 	{ runtimeServices_.update(dt); } // step 7 — also drives step 8's VideoPlaybackStatus
+
+	if (adaptive_) { // decides only; any request is executed at the next frame's safe boundary
+		const double now = RuntimeTelemetryCollector::monotonicSeconds();
+		adaptive::Metrics metrics;
+		if (adaptiveMetricsOverride_) {
+			metrics = adaptiveMetricsOverride_(now);
+		} else {
+			// dt is the duration of the frame that just ended (ofGetLastFrameTime()), including any frame-limiter wait.
+			metrics = adaptive::metricsFromVitals(runtimeServices_.systemVitals(), dt * 1000.0, now);
+			if (adaptiveIgnoreTemperature_) metrics.tempC.reset();
+		}
+		adaptive_->endFrame(metrics, now);
+	}
 
 	{ sceneManager_.captureEffectActivityStatus(); } // step 9 — a separate pull from
 	                                              // step 4; never derived from
@@ -1518,6 +1563,7 @@ void ExperienceRuntime::exit() {
 	removableWatch_.stop();
 	portal_.stop(); // never leave the upload portal (listener, worker, ffprobe) running after the runtime
 	hudCompositorBridge_.shutdownSkins(); // release skin textures while the GL context is alive
+	if (adaptive_) adaptive_->shutdown(); // drop any queued request before scenes release resources
 	sceneManager_.deactivateScene();
 	sceneManager_.shutdown(); // every registered scene that was ever set up
 	runtimeServices_.shutdown();

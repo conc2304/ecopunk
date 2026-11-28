@@ -89,6 +89,31 @@ void PhosphorContoursScene::setup(const SceneServices& services) {
 	didShutdown_ = false;
 }
 
+bool PhosphorContoursScene::qualityTiersAvailable(std::string& whyNot) const {
+	if (!didSetup_ || didShutdown_ || !active_ || !pipe_.allocated()) whyNot = "scene resources are not live";
+	else if (!pipe_.usable()) whyNot = "contour shaders are unusable";
+	else if (quality_ != phc::Quality::PiSafe) whyNot = "contour tiers exist only in PiSafe quality (EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_QUALITY=pisafe)";
+	else return true;
+	return false;
+}
+
+std::string PhosphorContoursScene::effectiveQualityProfile() const {
+	const phc::ContourLevel level = pipe_.effectiveContourLevel();
+	if (level == phc::ContourLevel::Current) return kProfileOriginal;
+	if (level == phc::ContourLevel::Balanced) return kProfileBalanced;
+	return phc::contourLevelName(level); // aggressive: reachable only by environment setting, never a registered profile
+}
+
+bool PhosphorContoursScene::applyQualityProfile(const std::string& profileId) {
+	std::string why;
+	if (!qualityTiersAvailable(why)) return false;
+	if (profileId != kProfileOriginal && profileId != kProfileBalanced) return false;
+	const phc::ContourLevel level = profileId == kProfileBalanced ? phc::ContourLevel::Balanced : phc::ContourLevel::Current;
+	if (!pipe_.retargetContour(level)) return false;
+	contour_ = level; // deactivate()/activate() re-allocates at this level
+	return effectiveQualityProfile() == profileId;
+}
+
 void PhosphorContoursScene::clearHistory() {
 	if (pipe_.allocated()) pipe_.clearHistory();
 	historyClears_++;
