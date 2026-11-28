@@ -477,7 +477,7 @@ void ExperienceRuntime::loadInstallationSettings() {
 		s.launchFullscreen = flag(j, "launchFullscreen", s.launchFullscreen);
 		s.clock24Hour = flag(j, "clock24Hour", s.clock24Hour);
 		if (j.contains("buttonLabels") && j["buttonLabels"].is_string()) s.buttonLabels = j["buttonLabels"].get<std::string>();
-		if (j.contains("performanceProfile") && j["performanceProfile"].is_string()) s.performanceProfile = j["performanceProfile"].get<std::string>();
+		if (j.contains("renderQuality") && j["renderQuality"].is_string()) s.performanceProfile = j["renderQuality"].get<std::string>();
 		if (j.contains("systemMode") && j["systemMode"].is_string()) s.systemMode = j["systemMode"].get<std::string>();
 		if (j.contains("minimalBackground") && j["minimalBackground"].is_object()) {
 			auto idx = [](const ofJson& o, const char* k, int d) { return o.contains(k) && o[k].is_number_integer() ? o[k].get<int>() : d; };
@@ -507,7 +507,7 @@ void ExperienceRuntime::loadInstallationSettings() {
 		<< applied.sceneAutoCycle.durationSeconds << " s, mediaAutoCycle " << (applied.mediaAutoCycle.enabled ? "on" : "off") << " "
 		<< applied.mediaAutoCycle.durationSeconds << " s, modeAutoCycle " << (applied.modeAutoCycle.enabled ? "on" : "off") << " "
 		<< applied.modeAutoCycle.durationSeconds << " s, launchFullscreen " << (applied.launchFullscreen ? "on" : "off")
-		<< ", energy.target " << applied.energyTarget << ", performanceProfile " << applied.performanceProfile;
+		<< ", energy.target " << applied.energyTarget << ", renderQuality " << applied.performanceProfile;
 	applyOrbitSettingsToHud();
 	installationLoaded_ = true;
 }
@@ -545,7 +545,7 @@ void ExperienceRuntime::saveInstallationSettings() {
 	j["energy"] = {{"target", s.energyTarget}};
 	j["clock24Hour"] = s.clock24Hour;
 	j["buttonLabels"] = s.buttonLabels;
-	j["performanceProfile"] = s.performanceProfile;
+	j["renderQuality"] = s.performanceProfile;
 	j["systemMode"] = s.systemMode;
 	j["minimalBackground"] = {{"light", s.minimalBackgroundLight}, {"dark", s.minimalBackgroundDark}};
 	j["orbitObservations"] = {{"a", {{"source", s.orbitA.source}, {"metric", s.orbitA.metric}}},
@@ -869,26 +869,29 @@ void ExperienceRuntime::setup() {
 }
 
 void ExperienceRuntime::setupAdaptiveQuality() {
+	// On by default. "0" is the rollback: no automatic changes; the fixed render-quality choices still apply.
 	const char* flag = std::getenv("EXPERIENCE_RUNTIME_ADAPTIVE_QUALITY");
-	if (flag == nullptr || std::string(flag) != "1") return;
+	const bool dynamicAllowed = flag == nullptr || std::string(flag) != "0";
 	adaptive_ = std::make_unique<adaptive::AdaptiveQualityRuntime>(
 		adaptiveConfigOverride_.value_or(adaptive::AdaptiveQualityRuntime::defaultRuntimeConfig()),
 		[](bool warning, const std::string& message) {
 			if (warning) ofLogWarning("AdaptiveQuality") << message;
 			else ofLogNotice("AdaptiveQuality") << message;
-		});
-	// Phosphor Contours is the one scene with a second profile. "aggressive" has no corresponding tier and is
-	// deliberately absent: adaptation is then disabled for that scene and nothing is changed.
+		},
+		dynamicAllowed);
+	// Phosphor Contours is the one scene with reduced profiles (PiSafe quality only).
 	if (productionScenesInstalled_) {
 		adaptive_->registerScene(PhosphorContoursScene::kSceneId,
-			{{PhosphorContoursScene::kProfileOriginal, 100, true}, {PhosphorContoursScene::kProfileBalanced, 56, true}},
-			{{"original", PhosphorContoursScene::kProfileOriginal}, {"balanced", PhosphorContoursScene::kProfileBalanced}},
+			{{PhosphorContoursScene::kProfileOriginal, 100, true}, {PhosphorContoursScene::kProfileBalanced, 56, true},
+				{PhosphorContoursScene::kProfilePerformance, 25, true}},
+			{{"original", PhosphorContoursScene::kProfileOriginal}, {"balanced", PhosphorContoursScene::kProfileBalanced},
+				{"performance", PhosphorContoursScene::kProfilePerformance}},
 			&phosphorContoursScene_);
 	}
 	const char* synthetic = std::getenv("EXPERIENCE_RUNTIME_VITALS_SYNTHETIC"); // same condition as RuntimeTelemetryCollector
 	adaptiveIgnoreTemperature_ = synthetic != nullptr && *synthetic != '\0';
-	ofLogWarning("AdaptiveQuality") << "EXPERIMENTAL adaptive quality enabled (uncalibrated thresholds; not thermal protection; "
-		<< "performance profile = quality ceiling)" << (adaptiveIgnoreTemperature_ ? "; synthetic vitals: temperature ignored" : "");
+	ofLogNotice("AdaptiveQuality") << "dynamic quality " << (dynamicAllowed ? "available" : "disabled by environment")
+		<< " (uncalibrated thresholds; not thermal protection)" << (adaptiveIgnoreTemperature_ ? "; synthetic vitals: temperature ignored" : "");
 }
 
 bool ExperienceRuntime::loadSkinSchedule(const std::string& path) {

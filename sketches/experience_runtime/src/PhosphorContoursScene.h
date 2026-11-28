@@ -33,12 +33,13 @@
 // Quality profile: Desktop by default; PiSafe, the row-cache raster and the contour resolution are opt-in environment settings.
 // Supported settings, retained optimisations and the measured ROCK Pi envelope: shared/src/phosphor-contours/README.md.
 // adaptive::QualityTarget (internal, not part of IEcopunkScene): on PiSafe quality the contour target can change
-// between "original" (640x360 at 720p) and "balanced" (480x270) while live. Nothing calls it unless the experimental
-// adaptive-quality flag is set. Output size, mode, selectors, history and media are unaffected.
+// between "original" (640x360 at 720p), "balanced" (480x270) and "performance" (320x180) while live, as the
+// render-quality setting asks (AdaptiveQualityRuntime). Output size, mode, selectors, history and media are unaffected.
 class PhosphorContoursScene : public IEcopunkScene, public adaptive::QualityTarget {
 public:
 	static constexpr const char* kProfileOriginal = "original";
 	static constexpr const char* kProfileBalanced = "balanced";
+	static constexpr const char* kProfilePerformance = "performance";
 
 	static constexpr const char* kSceneId = "phosphor-contours";
 	static constexpr int kNativeWidth = 1280;

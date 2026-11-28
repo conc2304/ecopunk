@@ -287,7 +287,7 @@ private:
 	std::string savedProfile() const {
 		if (!ofFile::doesFileExist(settingsPath_, false)) return "";
 		const ofJson j = ofLoadJson(settingsPath_);
-		return j.value("performanceProfile", std::string());
+		return j.value("renderQuality", std::string());
 	}
 	std::string settingsText() const { return ofBufferFromFile(settingsPath_).getText(); }
 
@@ -370,24 +370,24 @@ private:
 		return out + " " + ofToString(f.nativeSize.x) + "x" + ofToString(f.nativeSize.y);
 	}
 
-	// ---- feature disabled ----------------------------------------------------
+	// ---- dynamic disabled by environment ---------------------------------------
 	void buildOff() {
 		waitForVideo();
-		act("feature off: no adaptive object", [this] {
-			check(runtime_.adaptiveQuality() == nullptr, "flag unset: no adaptive runtime exists");
-			check(pipe().contourWidth() == 640, "flag unset: configured contour target " + sizeText());
+		act("rollback flag", [this] {
+			check(snap().mode == R::Mode::Disabled, "flag 0: dynamic is inactive: " + snap().reason);
+			check(pipe().contourWidth() == 640, "flag 0: configured contour target " + sizeText());
 			textureId_ = pipe().contourTextureId();
 		});
-		hold("flag unset: injected sustained load and heat", 25.0, [this] { telemetry(80.0, 85.0); });
-		act("feature off: setting changes are stored only", [this] {
-			check(pipe().contourWidth() == 640 && pipe().contourTextureId() == textureId_, "flag unset: load and heat change nothing");
+		hold("flag 0: injected sustained load and heat", 25.0, [this] { telemetry(80.0, 85.0); });
+		act("dynamic changed nothing", [this] {
+			check(pipe().contourWidth() == 640 && pipe().contourTextureId() == textureId_ && counters().requests == 0, "flag 0: load and heat change nothing");
 			setProfile("balanced");
 		});
-		hold("flag unset: balanced setting", 3.0, nullptr);
+		hold("flag 0: fixed balanced", 2.0, nullptr);
 		act("check", [this] {
 			check(savedProfile() == "balanced", "setting persisted");
-			check(pipe().contourWidth() == 640 && pipe().contourTextureId() == textureId_, "flag unset: setting changes nothing");
-			shot_ = "feature-off.png";
+			check(pipe().contourWidth() == 480 && snap().mode == R::Mode::Fixed, "flag 0: a fixed choice still applies");
+			shot_ = "flag-off-fixed-balanced.png";
 		});
 		hold("capture", 0.5, nullptr);
 	}
@@ -402,7 +402,7 @@ private:
 		});
 		hold("settle", 2.0, [this] { telemetry(33.3, 55.0); });
 		act("baseline", [this] {
-			check(snap().mode == R::Mode::Active && snap().ceilingProfileId == "original" && snap().effectiveProfileId == "original", "active, ceiling original, effective original");
+			check(snap().mode == R::Mode::Active && snap().ceilingProfileId == "original" && snap().effectiveProfileId == "original", "default setting: dynamic active at original");
 			sceneState_ = sceneState();
 			info("scene state " + sceneState_);
 			shot_ = "runtime-original.png";
@@ -431,8 +431,8 @@ private:
 		act("cycles summary", [this] {
 			check(counters().applied == 24 && counters().failed == 0, "24 changes applied, none failed");
 			check(sceneState() == sceneState_, "mode, selectors and output size preserved: " + sceneState());
-			check(savedProfile() == "original", "automatic changes were not persisted");
-			settingsBefore_ = settingsText();
+			check(savedProfile().empty() || savedProfile() == "dynamic", "automatic changes were not persisted");
+			settingsBefore_ = ofFile::doesFileExist(settingsPath_, false) ? settingsText() : std::string();
 			info("RSS MiB after cycle 1 / 12: " + ofToString(rssFirst_, 1) + " / " + ofToString(rssLast_, 1));
 			check(rssLast_ - rssFirst_ < 64.0, "no large resident-memory growth across cycles");
 			shot_ = "runtime-after-cycles.png";
@@ -447,25 +447,23 @@ private:
 		hold("stale frames, cool sensor", 10.0, [this] { telemetry(-1.0, 55.0); });
 		act("check", [this] { check(pipe().contourWidth() == 480, "no frame telemetry: no promotion"); });
 		untilContour("both healthy again -> original", 640, [this] { telemetry(33.3, 55.0); });
-		act("settings untouched", [this] { check(settingsText() == settingsBefore_, "settings file unchanged by all automatic changes"); });
+		act("settings untouched", [this] { check((ofFile::doesFileExist(settingsPath_, false) ? settingsText() : std::string()) == settingsBefore_, "settings file unchanged by all automatic changes"); });
 
-		untilContour("ceiling balanced -> immediate downshift", 480, [this] { telemetry(33.3, 55.0); setProfile("balanced"); }, 3.0);
-		hold("ceiling balanced holds", 10.0, nullptr);
+		untilContour("fixed balanced -> applied at once", 480, [this] { telemetry(33.3, 55.0); setProfile("balanced"); }, 3.0);
+		hold("fixed balanced holds", 10.0, nullptr);
 		act("check", [this] {
-			check(pipe().contourWidth() == 480 && snap().ceilingProfileId == "balanced", "never promoted above the ceiling");
+			check(pipe().contourWidth() == 480 && snap().mode == R::Mode::Fixed, "fixed choice holds");
 			check(savedProfile() == "balanced", "user setting persisted");
 		});
-		hold("raise ceiling: not immediate", 1.5, [this] { setProfile("original"); });
-		act("check", [this] { check(pipe().contourWidth() == 480, "raising the ceiling does not promote at once"); });
-		untilContour("raise ceiling: promoted after dwell", 640, nullptr);
-
-		hold("aggressive: unavailable", 8.0, [this] { requests_ = counters().requests; setProfile("aggressive"); telemetry(60.0, 80.0); });
+		untilContour("fixed performance -> 320x180", 320, [this] { setProfile("performance"); }, 3.0);
+		hold("fixed performance under load and heat", 8.0, [this] { requests_ = counters().requests; telemetry(60.0, 80.0); shot_ = "runtime-performance.png"; });
 		act("check", [this] {
-			check(snap().mode == R::Mode::Disabled && snap().reason.find("ceiling unavailable") != std::string::npos, "disabled with reason: " + snap().reason);
-			check(pipe().contourWidth() == 640 && counters().requests == requests_, "aggressive: nothing changed or requested");
-			check(savedProfile() == "aggressive", "aggressive setting persisted as chosen");
+			check(pipe().contourWidth() == 320 && pipe().contourHeight() == 180 && counters().requests == requests_, "performance holds");
 		});
-		hold("restore original setting", 0.5, [this] { telemetry(33.3, 55.0); setProfile("original"); });
+		untilContour("fixed original -> applied at once", 640, [this] { telemetry(33.3, -1.0); setProfile("original"); }, 3.0);
+		untilContour("fixed performance again", 320, [this] { setProfile("performance"); }, 3.0);
+		untilContour("dynamic after fixed starts at original without a sensor", 640, [this] { setProfile("dynamic"); }, 3.0);
+		hold("settle dynamic", 1.0, [this] { telemetry(33.3, 55.0); });
 
 		act("inject allocation failure", [this] { pipe().failReducedContourForTesting(true); failedBefore_ = counters().failed; textureId_ = pipe().contourTextureId(); });
 		hold("failure: bounded retries", 20.0, [this] { telemetry(60.0, 55.0); });
@@ -521,17 +519,16 @@ private:
 			const double t = downAt_ - start_;
 			check(t >= 9.0, "downshift needed a sustained window (" + ofToString(t, 1) + " s)");
 		});
-		hold("default timings: 48.2 ms (20.76 FPS) at balanced", 30.0, [this] { telemetry(1000.0 / 20.76, 55.0); });
+		hold("default timings: 48.2 ms (20.76 FPS) at balanced", 45.0, [this] { telemetry(1000.0 / 20.76, 55.0); });
 		act("check", [this] {
-			check(pipe().contourWidth() == 480 && counters().applied == 1, "stays balanced: 48.2 ms is above the provisional 45 ms threshold");
+			check(pipe().contourWidth() == 320 && counters().applied == 2, "48.2 ms is above the 45 ms threshold: steps again to performance " + sizeText());
 			check(counters().suppressedCooldown == 1, "further pressure logged as suppressed cooldown");
 		});
-		untilContour("default timings: healthy and cool -> original", 640, [this] { start_ = ofGetElapsedTimef(); telemetry(33.3, 55.0); }, 120.0);
+		untilContour("default timings: healthy and cool -> balanced", 480, [this] { start_ = ofGetElapsedTimef(); downAt_ = start_; telemetry(33.3, 55.0); }, 120.0);
 		act("timing", [this] {
 			const double now = ofGetElapsedTimef();
-			// 60 s dwell since the downshift; and a 30 s window of which at most 5 % may still be slow (>= 28.5 s healthy).
-			check(now - downAt_ >= 59.5 && now - start_ >= 28.4, "recovery needed dwell (" + ofToString(now - downAt_, 1)
-				+ " s since the downshift) and a stable window (" + ofToString(now - start_, 1) + " s healthy)");
+			// A 30 s window of which at most 5 % may still be slow (>= 28.5 s healthy).
+			check(now - start_ >= 28.4, "recovery needed a stable window (" + ofToString(now - start_, 1) + " s healthy)");
 		});
 	}
 

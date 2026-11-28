@@ -636,7 +636,7 @@ struct Run {
 	std::vector<std::string> log;
 	AdaptiveQualityRuntime r;
 	double now = 100.0, nextTemp = 100.0;
-	std::string scene = "phosphor-contours", setting = "original";
+	std::string scene = "phosphor-contours", setting = "dynamic";
 	bool live = true;
 	uint64_t serial = 1;
 
@@ -645,9 +645,9 @@ struct Run {
 		c.maxTransitionsPerWindow = 100;
 		return c;
 	}
-	explicit Run(Config c = fast()) : r(c, [this](bool, const std::string& m) { log.push_back(m); }) {
-		CHECK(r.registerScene("phosphor-contours", {{"original", 100, true}, {"balanced", 56, true}},
-			{{"original", "original"}, {"balanced", "balanced"}}, &target));
+	explicit Run(Config c = fast(), bool dynamicAllowed = true) : r(c, [this](bool, const std::string& m) { log.push_back(m); }, dynamicAllowed) {
+		CHECK(r.registerScene("phosphor-contours", {{"original", 100, true}, {"balanced", 56, true}, {"performance", 25, true}},
+			{{"original", "original"}, {"balanced", "balanced"}, {"performance", "performance"}}, &target));
 	}
 	void frame(double frameMs, std::optional<double> temp) {
 		now += 1.0 / 30.0;
@@ -717,44 +717,92 @@ void testRuntimeDeactivationWhilePending() {
 	CHECK(w.target.applies == 0 && w.r.counters().invalidated == 1);
 }
 
-void testRuntimeCeilingSettings() {
+void testRuntimeFixedSettings() {
 	Run t;
-	t.run(1, kFast, kCool);
-	t.setting = "balanced";
-	t.run(0.2, kFast, kCool);
-	CHECK(t.target.effective == "balanced" && t.r.snapshot().ceilingProfileId == "balanced");
-	t.run(300, kFast, kCool);
-	CHECK(t.target.effective == "balanced"); // never above the ceiling
-	t.setting = "original";
-	t.run(55, kFast, kCool);
-	CHECK(t.target.effective == "balanced");
-	t.run(10, kFast, kCool);
-	CHECK(t.target.effective == "original");
+	for (const char* v : {"balanced", "performance", "original"}) {
+		t.setting = v;
+		t.frame(kFast, kCool);
+		CHECK(t.target.effective == v && t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Fixed); // applied at once
+		const int applies = t.target.applies;
+		t.run(200, kSlow, kHot);
+		t.run(200, kFast, kCool);
+		CHECK(t.target.effective == v && t.target.applies == applies); // load, heat and health change nothing
+	}
+	CHECK(t.r.counters().suppressedCooldown == 0);
 
-	t.setting = "aggressive";
+	t.setting = "performance";
+	t.serial = 2;
+	t.frame(kFast, kCool);
+	t.target.effective = "original"; // a new instance reporting another level is pinned again
+	t.serial = 3;
+	t.frame(kFast, kCool);
+	CHECK(t.target.effective == "performance");
+
+	t.setting = "turbo";
 	const int applies = t.target.applies;
-	t.run(300, kSlow, kHot);
-	CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled);
-	CHECK(t.r.snapshot().reason.find("ceiling unavailable") != std::string::npos);
-	CHECK(t.target.applies == applies && t.target.effective == "original"); // left exactly as it was
+	t.run(5, kSlow, kHot);
+	CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled && t.target.applies == applies);
 
-	Run u; // lowered tier + unavailable ceiling: nothing is promoted
-	u.target.effective = "balanced";
-	u.setting = "aggressive";
-	u.run(300, kFast, kCool);
-	CHECK(u.target.applies == 0 && u.target.effective == "balanced");
+	Run f; // a failing fixed choice is tried once, not every frame
+	f.target.fail = true;
+	f.setting = "balanced";
+	f.run(60, kFast, kCool);
+	CHECK(f.target.applies == 1 && f.r.counters().failed == 1 && f.r.snapshot().effectiveProfileId == "original");
 
-	Run v; // ceiling lowered while a promotion is queued
-	v.target.effective = "balanced";
-	CHECK(v.untilPending(kFast));
-	v.setting = "balanced";
-	v.frame(kFast, kCool);
-	CHECK(v.target.applies == 0 && v.target.effective == "balanced" && v.r.counters().invalidated == 1);
+	Run q; // a fixed choice drops a queued dynamic request
+	CHECK(q.untilPending(kSlow));
+	q.setting = "original";
+	q.frame(kSlow, kCool);
+	CHECK(q.target.applies == 0 && q.target.effective == "original" && q.r.counters().invalidated == 1);
+}
 
-	Run w; // an environment-configured profile outside the registry
-	w.target.effective = "aggressive";
+void testRuntimeDynamicAfterFixed() {
+	Run t;
+	t.setting = "performance";
+	t.frame(kFast, kNoSensor);
+	t.setting = "dynamic";
+	t.frame(kFast, kNoSensor);
+	CHECK(t.target.effective == "original" && t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Active); // no sensor needed
+
+	Run u; // pinned, then another scene, then dynamic: still starts at the top
+	u.setting = "balanced";
+	u.frame(kFast, kCool);
+	u.scene = "raw-video";
+	u.setting = "dynamic";
+	u.frame(kFast, kCool);
+	CHECK(u.target.effective == "balanced");
+	u.scene = "phosphor-contours";
+	u.serial = 2;
+	u.frame(kFast, kCool);
+	CHECK(u.target.effective == "original");
+
+	Run v; // a level reached by dynamic itself is retained across reactivation
+	v.run(20, kSlow, kCool);
+	CHECK(v.target.effective == "balanced");
+	v.serial = 2;
+	v.run(1, kFast, kCool);
+	CHECK(v.target.effective == "balanced");
+
+	Run w; // sustained load walks down to the cheapest profile and back up
 	w.run(60, kSlow, kCool);
-	CHECK(w.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled && w.target.applies == 0);
+	CHECK(w.target.effective == "performance" && w.r.counters().suppressedCooldown == 1);
+	w.run(200, kFast, kCool);
+	CHECK(w.target.effective == "original");
+
+	Run x; // an unregistered level: dynamic leaves it, a fixed choice replaces it
+	x.target.effective = "custom";
+	x.run(60, kSlow, kCool);
+	CHECK(x.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled && x.target.applies == 0);
+	x.setting = "balanced";
+	x.frame(kFast, kCool);
+	CHECK(x.target.effective == "balanced");
+
+	Run off(Run::fast(), false); // rollback: dynamic inert, fixed still applies
+	off.run(120, kSlow, kHot);
+	CHECK(off.target.applies == 0 && off.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled);
+	off.setting = "performance";
+	off.frame(kFast, kCool);
+	CHECK(off.target.effective == "performance");
 }
 
 void testRuntimeFailureBounded() {
@@ -769,12 +817,15 @@ void testRuntimeFailureBounded() {
 void testRuntimeDefaultOnlyScene() {
 	Run t;
 	t.scene = "raw-video";
-	for (const char* s : {"original", "balanced", "aggressive"}) {
+	for (const char* s : {"original", "balanced", "performance"}) {
 		t.setting = s;
 		t.run(60, kFast, kCool);
-		CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Active);
-		CHECK(t.r.snapshot().effectiveProfileId == kDefaultProfileId);
+		CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled);
 	}
+	t.setting = "dynamic";
+	t.run(60, kFast, kCool);
+	CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Active);
+	CHECK(t.r.snapshot().effectiveProfileId == kDefaultProfileId);
 	t.run(60, kSlow, kHot);
 	CHECK(t.target.applies == 0 && t.r.counters().requests == 0);
 	CHECK(t.r.counters().suppressedCooldown == 1);
@@ -788,7 +839,7 @@ void testRuntimeMeasuredRates() {
 		const double ms = t.target.effective == "original" ? 1000.0 / 19.07 : 1000.0 / 20.76;
 		t.frame(ms, kCool);
 	}
-	CHECK(t.target.effective == "balanced" && t.target.applies == 1); // one step, then stays: 48.2 ms is still "slow"
+	CHECK(t.target.effective == "performance" && t.target.applies == 2); // 48.2 ms is still "slow": steps again, then stays
 	CHECK(t.r.counters().suppressedCooldown == 1);
 }
 
@@ -835,7 +886,8 @@ int main() {
 	testRuntimeCycles();
 	testRuntimeRequestedVersusEffective();
 	testRuntimeDeactivationWhilePending();
-	testRuntimeCeilingSettings();
+	testRuntimeFixedSettings();
+	testRuntimeDynamicAfterFixed();
 	testRuntimeFailureBounded();
 	testRuntimeDefaultOnlyScene();
 	testRuntimeMeasuredRates();

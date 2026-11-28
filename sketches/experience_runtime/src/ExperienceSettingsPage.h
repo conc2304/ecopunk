@@ -148,15 +148,15 @@ inline int buttonLabelIndex(const std::string& id) {
 	return 0;
 }
 
-// Performance-profile tiers, in dial order (value stored in installation settings, label shown on the page).
+// Render-quality choices, in dial order (value stored in installation settings, label shown on the page).
 inline const std::vector<std::pair<std::string, std::string>>& performanceProfileOptions() {
-	static const std::vector<std::pair<std::string, std::string>> v = {{"aggressive", "AGGRESSIVE"}, {"balanced", "BALANCED"}, {"original", "ORIGINAL"}};
+	static const std::vector<std::pair<std::string, std::string>> v = {{"dynamic", "DYNAMIC"}, {"original", "ORIGINAL"}, {"balanced", "BALANCED"}, {"performance", "PERFORMANCE"}};
 	return v;
 }
 inline int performanceProfileIndex(const std::string& id) {
 	const auto& o = performanceProfileOptions();
 	for (size_t i = 0; i < o.size(); ++i) if (o[i].first == id) return int(i);
-	return int(o.size()) - 1; // unknown -> original
+	return 0; // unknown -> dynamic
 }
 
 // What the runtime hands the page each frame (a snapshot; the page owns no
@@ -672,9 +672,11 @@ private:
 				r.note = "App preference (saved). It does not change the OS clock.";
 				break;
 			case RowId::PerformanceProfile:
-				r.label = "Performance profile";
+				r.label = "Render quality";
 				r.value = performanceProfileOptions()[size_t(performanceProfileIndex(s.performanceProfile))].second;
-				r.note = "OK to choose a tier. Saved on confirm. Not connected yet: scenes look and perform the same.";
+				r.note = s.performanceProfile == "dynamic"
+					? "Lowers quality when slow or hot, restores it when cool. Only Phosphor Contours (PiSafe) so far."
+					: "Fixed quality. Only Phosphor Contours (PiSafe) responds so far.";
 				break;
 			case RowId::Timezone:
 				r.label = "Timezone"; r.value = ctx_.clock.timezone.empty() ? std::string("(unknown)") : ctx_.clock.timezone;

@@ -1,20 +1,20 @@
 #pragma once
 
-// AdaptiveQualityRuntime — EXPERIMENTAL, off by default
-// (EXPERIENCE_RUNTIME_ADAPTIVE_QUALITY=1). Joins AdaptiveQualityController to the
-// one live scene: tracks scene instances, maps the persisted performance profile
-// to a scene-local ceiling, and applies intents through a QualityTarget.
-// OF-free; ExperienceRuntime owns it and drives it from update().
+// AdaptiveQualityRuntime — applies the render-quality setting to the one live
+// scene. "dynamic" runs AdaptiveQualityController (down when slow or hot, back up
+// when healthy and cool); any other value pins that profile. OF-free;
+// ExperienceRuntime owns it and drives it from update().
 //
 // It NEVER switches scenes, writes settings or touches media. It is NOT thermal
 // protection: an intent asking for more than a quality step is only logged.
 //
 // Per frame:
 //   beginFrame()  between frames, before the scene updates: reconcile the live
-//                 instance and ceiling, then apply the queued request, if still valid.
+//                 instance and setting, then apply a pinned profile or the queued
+//                 request, if still valid.
 //   endFrame()    after telemetry was sampled: feed metrics, queue the next request.
-// A request therefore executes one frame after it was decided, and is dropped if
-// its scene instance stopped being live in between.
+// A dynamic request therefore executes one frame after it was decided, and is
+// dropped if its scene instance stopped being live in between.
 
 #include "AdaptiveQualityController.h"
 #include "SceneQualityRegistry.h"
@@ -22,26 +22,30 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace adaptive {
 
+constexpr const char* kDynamicSetting = "dynamic";
+
 class AdaptiveQualityRuntime {
 public:
 	enum class Mode {
 		Idle,     // no live scene
 		Disabled, // a live scene whose configuration does not allow adaptation (see reason)
-		Active    // the controller is watching the live scene
+		Active,   // dynamic: the controller is watching the live scene
+		Fixed     // a pinned profile
 	};
 
 	struct Snapshot {
 		Mode mode = Mode::Idle;
 		std::string sceneId;
 		std::string reason;           // why Disabled
-		std::string setting;          // persisted performance profile
-		std::string ceilingProfileId; // configured limit (Active only)
+		std::string setting;          // persisted render quality
+		std::string ceilingProfileId; // Active: most expensive allowed. Fixed: the pinned profile
 		std::string requestedProfileId; // differs from effective while a request is pending
 		std::string effectiveProfileId; // last acknowledged
 		bool pending = false;
@@ -66,16 +70,18 @@ public:
 		return c;
 	}
 
-	explicit AdaptiveQualityRuntime(Config config = defaultRuntimeConfig(), Log log = Log())
-		: controller_(config), log_(std::move(log)) {}
+	// `dynamicAllowed` false: "dynamic" changes nothing; fixed settings still apply.
+	explicit AdaptiveQualityRuntime(Config config = defaultRuntimeConfig(), Log log = Log(), bool dynamicAllowed = true)
+		: controller_(config), dynamicAllowed_(dynamicAllowed), log_(std::move(log)) {}
 
-	// `ceilingBySetting` maps each persisted performance-profile value this scene
-	// supports to one of its profile IDs. A value that is absent disables
-	// adaptation under that setting. Unregistered scenes have the default profile only.
+	// `profileBySetting` maps each fixed render-quality value this scene supports
+	// to one of its profile IDs; an absent value leaves the scene as it is.
+	// "dynamic" ranges over all registered profiles. Unregistered scenes have the
+	// default profile only.
 	bool registerScene(const std::string& sceneId, std::vector<QualityProfile> profiles,
-					   std::map<std::string, std::string> ceilingBySetting, QualityTarget* target) {
-		if (!target || ceilingBySetting.empty() || !registry_.registerScene(sceneId, std::move(profiles))) return false;
-		scenes_[sceneId] = Scene{std::move(ceilingBySetting), target};
+					   std::map<std::string, std::string> profileBySetting, QualityTarget* target) {
+		if (!target || profileBySetting.empty() || !registry_.registerScene(sceneId, std::move(profiles))) return false;
+		scenes_[sceneId] = Scene{std::move(profileBySetting), target};
 		return true;
 	}
 
@@ -98,29 +104,29 @@ public:
 
 		const auto found = scenes_.find(sceneId);
 		QualityTarget* target = found == scenes_.end() ? nullptr : found->second.target;
-		std::string ceiling = kDefaultProfileId;
-		std::string effective = kDefaultProfileId;
 		const SceneProfiles profiles = registry_.profilesFor(sceneId);
 		if (target) {
 			std::string why;
 			if (!target->qualityTiersAvailable(why)) return disable(why);
-			const auto mapped = found->second.ceilingBySetting.find(setting);
-			if (mapped == found->second.ceilingBySetting.end()) {
-				return disable("ceiling unavailable: no profile of this scene corresponds to \"" + setting + "\"; the scene is left as it is");
-			}
-			ceiling = mapped->second;
-			effective = target->effectiveQualityProfile();
-			if (!profiles.find(effective)) return disable("the scene runs an unregistered profile \"" + effective + "\"");
 		}
+		if (setting != kDynamicSetting) return fix(found == scenes_.end() ? nullptr : &found->second, setting);
+		if (!dynamicAllowed_) return disable("dynamic quality is disabled by the environment");
+
+		const std::string ceiling = profiles.ordered.front().id;
+		std::string effective = target ? target->effectiveQualityProfile() : std::string(kDefaultProfileId);
+		// A level left behind by a fixed setting is not a thermal or load decision:
+		// dynamic starts again from the top.
+		if (target && pinned_.erase(sceneId) && effective != ceiling) {
+			apply(target, ceiling, "dynamic starts at the top");
+			effective = target->effectiveQualityProfile();
+		}
+		if (!profiles.find(effective)) return disable("the scene runs an unregistered profile \"" + effective + "\"");
 
 		if (snapshot_.mode != Mode::Active) {
 			if (!controller_.beginActivation(profiles, ceiling, effective, now)) return disable("controller rejected the activation");
 			snapshot_.mode = Mode::Active;
 			snapshot_.reason.clear();
-			note(false, "watching \"" + sceneId + "\": setting " + setting + ", ceiling " + ceiling + ", effective " + effective);
-		} else if (controller_.status().ceilingProfileId != ceiling) {
-			controller_.setCeiling(ceiling, now);
-			note(false, "\"" + sceneId + "\": ceiling -> " + ceiling + " (setting " + setting + ")");
+			note(false, "watching \"" + sceneId + "\": effective " + effective);
 		}
 
 		if (queued_) execute(target, now);
@@ -161,7 +167,7 @@ public:
 
 private:
 	struct Scene {
-		std::map<std::string, std::string> ceilingBySetting;
+		std::map<std::string, std::string> profileBySetting;
 		QualityTarget* target = nullptr;
 	};
 
@@ -194,6 +200,33 @@ private:
 				+ (s.suspended ? ", suspended for this activation)" : ", will retry after backoff)")));
 	}
 
+	bool apply(QualityTarget* target, const std::string& profileId, const char* why) {
+		counters_.requests++;
+		const bool ok = target->applyQualityProfile(profileId) && target->effectiveQualityProfile() == profileId;
+		(ok ? counters_.applied : counters_.failed)++;
+		note(!ok, "\"" + snapshot_.sceneId + "\" -> " + profileId + " (" + why + ")" + (ok ? "" : " FAILED: effective " + target->effectiveQualityProfile()));
+		return ok;
+	}
+
+	// A fixed setting: apply once per instance and setting; a failure is not retried
+	// until either changes.
+	void fix(const Scene* scene, const std::string& setting) {
+		const auto mapped = scene ? scene->profileBySetting.find(setting) : decltype(scene->profileBySetting.end())();
+		if (!scene || mapped == scene->profileBySetting.end()) {
+			return disable(scene ? "no profile of this scene corresponds to \"" + setting + "\"" : "the scene has no quality profiles");
+		}
+		if (snapshot_.mode != Mode::Fixed || snapshot_.ceilingProfileId != mapped->second) {
+			stop("fixed quality selected");
+			snapshot_.mode = Mode::Fixed;
+			snapshot_.reason.clear();
+			pinned_.insert(snapshot_.sceneId);
+			if (scene->target->effectiveQualityProfile() != mapped->second) apply(scene->target, mapped->second, "fixed setting");
+		}
+		snapshot_.ceilingProfileId = snapshot_.requestedProfileId = mapped->second;
+		snapshot_.effectiveProfileId = scene->target->effectiveQualityProfile();
+		snapshot_.pending = snapshot_.suspended = false;
+	}
+
 	void stop(const char* why) {
 		if (queued_) {
 			counters_.invalidated++;
@@ -201,13 +234,13 @@ private:
 			queued_.reset();
 		}
 		controller_.endActivation();
-		if (snapshot_.mode == Mode::Active) snapshot_.mode = Mode::Idle;
+		if (snapshot_.mode == Mode::Active || snapshot_.mode == Mode::Fixed) snapshot_.mode = Mode::Idle;
 	}
 
 	void disable(const std::string& reason) {
 		if (snapshot_.mode != Mode::Disabled || snapshot_.reason != reason) {
 			stop("adaptation disabled");
-			note(true, "disabled for \"" + snapshot_.sceneId + "\": " + reason);
+			note(false, "inactive for \"" + snapshot_.sceneId + "\": " + reason);
 		}
 		snapshot_.mode = Mode::Disabled;
 		snapshot_.reason = reason;
@@ -236,6 +269,8 @@ private:
 	AdaptiveQualityController controller_;
 	SceneQualityRegistry registry_;
 	std::map<std::string, Scene> scenes_;
+	std::set<std::string> pinned_; // scenes whose current level came from a fixed setting
+	bool dynamicAllowed_ = true;
 	std::optional<Intent> queued_;
 	uint64_t serial_ = 0;
 	Snapshot snapshot_;

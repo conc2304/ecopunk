@@ -38,8 +38,8 @@ shasum -a 256 "$BIN"
 
 status=0
 for mode in $MODES; do
-	printf '{ "performanceProfile": "original", "sceneAutoCycle": { "enabled": false, "durationSeconds": 120 }, "modeAutoCycle": { "enabled": false, "durationSeconds": 60 }, "mediaAutoCycle": { "enabled": true, "durationSeconds": 30 } }\n' > "$OUT/settings-$mode.json"
-	flag=1; [ "$mode" = off ] && flag=""
+	printf '{ "renderQuality": "dynamic", "sceneAutoCycle": { "enabled": false, "durationSeconds": 120 }, "modeAutoCycle": { "enabled": false, "durationSeconds": 60 }, "mediaAutoCycle": { "enabled": true, "durationSeconds": 30 } }\n' > "$OUT/settings-$mode.json"
+	flag=1; [ "$mode" = off ] && flag=0
 	echo "== $mode"
 	if env -u EXPERIENCE_RUNTIME_VITALS_SYNTHETIC \
 		EXPERIENCE_RUNTIME_ADAPTIVE_QUALITY="$flag" \

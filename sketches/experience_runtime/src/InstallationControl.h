@@ -50,9 +50,10 @@ struct Settings {
 	int minimalBackgroundDark = 0;
 	// Navigation-button labels: "text" (default), "icon" (icon only) or "both" (icon above text).
 	std::string buttonLabels = "text";
-	// Performance profile (Experience Settings page): the installation-wide tier a future level-of-detail system
-	// will read. "original" (default) | "balanced" | "aggressive". Stored only: nothing consumes it yet.
-	std::string performanceProfile = "original";
+	// Render quality (Experience Settings page): "dynamic" (default: adapts to frame time and temperature) or a
+	// fixed "original" | "balanced" | "performance". Only scenes registered with AdaptiveQualityRuntime respond.
+	// Stored as "renderQuality"; the earlier, never-connected "performanceProfile" key is ignored.
+	std::string performanceProfile = "dynamic";
 	// OC-005 Stage 2: the two committed Orbit observations (global to the installation). Stored as the
 	// persisted tokens (source "fx"|"raw", metric "avg"|"dom"|"vib"); the HUD maps them to its own enums.
 	// OC-006 defaults: A = RAW/VIB, B = RAW/DOM (the source is legacy storage only).
@@ -79,7 +80,7 @@ inline bool parseOrbitSelection(const std::string& text, Settings::OrbitSelectio
 	return true;
 }
 inline bool validButtonLabels(const std::string& v) { return v == "text" || v == "icon" || v == "both"; }
-inline bool validPerformanceProfile(const std::string& v) { return v == "aggressive" || v == "balanced" || v == "original"; }
+inline bool validPerformanceProfile(const std::string& v) { return v == "dynamic" || v == "original" || v == "balanced" || v == "performance"; }
 
 constexpr int kMaxMinimalBackgrounds = 16;
 inline bool validSystemModeId(const std::string& id) {
@@ -116,7 +117,7 @@ struct Request {
 		SetSystemMode,     // text = mode id
 		SetMinimalBackground, // flag = dark group (else light), steps = preset index
 		SetButtonLabels,   // text = "text" | "icon" | "both"
-		SetPerformanceProfile, // text = "aggressive" | "balanced" | "original"
+		SetPerformanceProfile, // text = "dynamic" | "original" | "balanced" | "performance"
 		SetOrbitObservation, // flag = observation B (else A), text = "<source>.<metric>" (OC-005 Stage 2)
 		ToggleFullscreen,
 		SetEnergyTarget,   // value

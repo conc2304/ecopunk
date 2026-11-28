@@ -432,39 +432,39 @@ void test_performance_profile() {
 	gotoRow(p, RowId::PerformanceProfile);
 	check(p.focusedRow() == RowId::PerformanceProfile && p.tab() == Tab::Display, "Performance profile is reachable on the DISPLAY tab");
 	auto value = [](Page& pg) { for (const auto& r : pg.rows()) if (r.id == RowId::PerformanceProfile) return r.value; return std::string(); };
-	check(value(p) == "ORIGINAL", "defaults to ORIGINAL");
+	check(value(p) == "DYNAMIC", "defaults to DYNAMIC");
 	press(p, Dpad::Ok);
-	check(p.editing() && press(p, Dpad::Left).empty(), "stepping the dial emits no action");
+	check(p.editing() && press(p, Dpad::Right).empty(), "stepping the dial emits no action");
 	auto a = press(p, Dpad::Ok);
-	check(a.size() == 1 && a[0].kind == Action::Kind::SetPerformanceProfile && a[0].text == "balanced", "one step left from original is balanced");
+	check(a.size() == 1 && a[0].kind == Action::Kind::SetPerformanceProfile && a[0].text == "original", "one step right from dynamic is original");
 	press(p, Dpad::Ok);
-	press(p, Dpad::Left, 2);
+	press(p, Dpad::Right, 3);
 	a = press(p, Dpad::Ok);
-	check(a.size() == 1 && a[0].text == "aggressive", "two steps left from original is aggressive");
+	check(a.size() == 1 && a[0].text == "performance", "three steps right from dynamic is performance");
 	press(p, Dpad::Ok);
-	press(p, Dpad::Right);
+	press(p, Dpad::Left);
 	a = press(p, Dpad::Ok);
-	check(a.size() == 1 && a[0].text == "aggressive", "options wrap");
+	check(a.size() == 1 && a[0].text == "performance", "options wrap");
 	press(p, Dpad::Ok);
 	press(p, Dpad::Left);
 	check(press(p, Dpad::Back).empty() && !p.editing(), "Back abandons the dial edit");
 
 	installation::Controller ctl;
-	check(ctl.settings().performanceProfile == "original", "controller default is original");
+	check(ctl.settings().performanceProfile == "dynamic", "controller default is dynamic");
 	installation::Request r;
 	r.kind = installation::Request::Kind::SetPerformanceProfile;
-	for (const char* v : {"aggressive", "balanced", "original"}) {
+	for (const char* v : {"original", "balanced", "performance", "dynamic"}) {
 		r.text = v;
 		check(ctl.submit(r).accepted && ctl.settings().performanceProfile == v && ctl.takeSettingsChanged(), std::string("controller accepts ") + v);
 	}
-	r.text = "Balanced";
-	check(!ctl.submit(r).accepted && ctl.settings().performanceProfile == "original" && !ctl.takeSettingsChanged(), "controller rejects an unknown tier without a write");
+	r.text = "aggressive";
+	check(!ctl.submit(r).accepted && ctl.settings().performanceProfile == "dynamic" && !ctl.takeSettingsChanged(), "controller rejects an unknown choice without a write");
 	installation::Settings loaded;
 	loaded.performanceProfile = "balanced";
-	check(ctl.load(loaded).empty() && ctl.settings().performanceProfile == "balanced", "a saved tier survives load()");
+	check(ctl.load(loaded).empty() && ctl.settings().performanceProfile == "balanced", "a saved choice survives load()");
 	loaded.performanceProfile = "turbo";
 	const auto rejected = ctl.load(loaded);
-	check(rejected.size() == 1 && rejected[0] == "performanceProfile" && ctl.settings().performanceProfile == "original", "an invalid saved tier falls back to original");
+	check(rejected.size() == 1 && rejected[0] == "performanceProfile" && ctl.settings().performanceProfile == "dynamic", "an invalid saved choice falls back to dynamic");
 }
 
 void test_clock_service() {

@@ -100,15 +100,17 @@ bool PhosphorContoursScene::qualityTiersAvailable(std::string& whyNot) const {
 std::string PhosphorContoursScene::effectiveQualityProfile() const {
 	const phc::ContourLevel level = pipe_.effectiveContourLevel();
 	if (level == phc::ContourLevel::Current) return kProfileOriginal;
-	if (level == phc::ContourLevel::Balanced) return kProfileBalanced;
-	return phc::contourLevelName(level); // aggressive: reachable only by environment setting, never a registered profile
+	return level == phc::ContourLevel::Balanced ? kProfileBalanced : kProfilePerformance;
 }
 
 bool PhosphorContoursScene::applyQualityProfile(const std::string& profileId) {
 	std::string why;
 	if (!qualityTiersAvailable(why)) return false;
-	if (profileId != kProfileOriginal && profileId != kProfileBalanced) return false;
-	const phc::ContourLevel level = profileId == kProfileBalanced ? phc::ContourLevel::Balanced : phc::ContourLevel::Current;
+	phc::ContourLevel level;
+	if (profileId == kProfileOriginal) level = phc::ContourLevel::Current;
+	else if (profileId == kProfileBalanced) level = phc::ContourLevel::Balanced;
+	else if (profileId == kProfilePerformance) level = phc::ContourLevel::Aggressive; // the pipeline's name for 320x180
+	else return false;
 	if (!pipe_.retargetContour(level)) return false;
 	contour_ = level; // deactivate()/activate() re-allocates at this level
 	return effectiveQualityProfile() == profileId;
