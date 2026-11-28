@@ -71,7 +71,7 @@ ecopunk_supervisor.sh  (tools/supervisor/)
                                          (MaintenanceApp: no ExperienceRuntime, scenes, decoders or shaders;
                                           only the portal + upload screen, --pipeline publish)
                                          then ALWAYS starts the experience again, whatever the exit code
-    crash    restart with backoff (1..30 s); more than 5 crashes in 120 s -> stop (1)
+    crash    restart with backoff (1..30 s); more than 5 crashes in 600 s -> stop (1)
     SIGTERM  forwarded to the child; supervisor exits 0
 ```
 

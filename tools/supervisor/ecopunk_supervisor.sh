@@ -15,13 +15,14 @@
 #
 # It never uses ssh/systemd by itself. To run it at boot, point a service manager at this script (see
 # docs/media-upload-portal.md for a unit template; installing it is a human step).
-# Tunables (env): ECOPUNK_CRASH_LIMIT (5), ECOPUNK_CRASH_WINDOW (120), ECOPUNK_BACKOFF_MAX (30),
+# Tunables (env): ECOPUNK_CRASH_LIMIT (5), ECOPUNK_CRASH_WINDOW (600), ECOPUNK_BACKOFF_MAX (30),
 #                 ECOPUNK_SUPERVISOR_LOG (default ~/.ecopunk-supervisor.log)
 
 set -u
 EXIT_MAINTENANCE=75
 CRASH_LIMIT=${ECOPUNK_CRASH_LIMIT:-5}
-CRASH_WINDOW=${ECOPUNK_CRASH_WINDOW:-120}
+# The window must span CRASH_LIMIT+1 restarts, each of which can sit 60 s on the splash before the experience starts.
+CRASH_WINDOW=${ECOPUNK_CRASH_WINDOW:-600}
 BACKOFF_MAX=${ECOPUNK_BACKOFF_MAX:-30}
 LOG=${ECOPUNK_SUPERVISOR_LOG:-$HOME/.ecopunk-supervisor.log}
 
@@ -55,11 +56,8 @@ run() {   # run <label> [env assignments via env(1)] ; sets $rc
 
 crashes=()   # epoch seconds of recent crashes
 backoff=1
-splash=${ECOPUNK_SPLASH:-1}   # 1: first launch shows the "press any key" splash (CLYZBY Fieldworks); 0: straight in
 while :; do
-  # The splash gates only the FIRST launch: restarts after a crash or maintenance must come up unattended.
-  run experience env EXPERIENCE_RUNTIME_SUPERVISED=1 EXPERIENCE_RUNTIME_SPLASH="$splash" "$BIN" "$@"
-  splash=0
+  run experience env EXPERIENCE_RUNTIME_SUPERVISED=1 "$BIN" "$@"
   [ "$stopping" -eq 1 ] && exit 0
   case $rc in
     0) log "operator quit; supervisor done"; exit 0 ;;

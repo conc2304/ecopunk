@@ -30,9 +30,8 @@ int main() {
 	auto window = ofCreateWindow(settings);
 	// Supervised maintenance: no scenes, decoders or ExperienceRuntime at all (see MaintenanceApp.h).
 	if (portallaunch::maintenanceRequested()) ofRunApp(window, std::make_shared<MaintenanceApp>());
-	// Opt-in "press any key" splash (EXPERIENCE_RUNTIME_SPLASH=1, see SplashApp.h): defers ofApp::setup() until a key
-	// is pressed so a busy Pi stays responsive to ssh until then. Unset: ofApp runs directly, as always.
-	else if (SplashApp::requested()) ofRunApp(window, std::make_shared<SplashApp>());
-	else ofRunApp(window, std::make_shared<ofApp>());
+	// The splash defers ofApp::setup() until a key press or its 60 s dwell ends, so a busy Pi stays reachable over
+	// ssh long enough to stop the app (see SplashApp.h).
+	else ofRunApp(window, std::make_shared<SplashApp>());
 	return ofRunMainLoop(); // the exit status the supervisor reads (75 = enter maintenance)
 }

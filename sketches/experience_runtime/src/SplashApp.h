@@ -3,28 +3,19 @@
 #include "ofMain.h"
 #include "ofApp.h"
 
-#include <cstdlib>
 #include <memory>
 #include <string>
 
-// SplashApp — a deliberately tiny "press any key" gate in front of the full experience.
+// SplashApp — a deliberately tiny gate in front of the full experience.
 //
 // Why it exists: on the Pi, ofApp::setup() (scenes, decoders, shaders) is heavy enough that ssh tunnels can
 // hang while it runs, which makes deployment awkward. SplashApp is the process's top-level ofBaseApp; it draws
-// a cheap procedural animation using nothing but ofPolyline/ofDrawBitmapString (no shaders, no FBOs, no video,
-// no ExperienceRuntime) and does NOT construct ofApp until a key or pointer press arrives. After that it
-// forwards the whole openFrameworks callback surface to the real ofApp, unchanged.
-//
-// Enabled with EXPERIENCE_RUNTIME_SPLASH=1 (tools/supervisor/ecopunk_supervisor.sh sets it for the FIRST
-// launch only, so crash restarts and the return from maintenance never wait on a keypress). Unset: main.cpp
-// runs ofApp directly, exactly as before — harnesses and dev runs are untouched.
+// a cheap procedural animation (polylines and text only: no shaders, video or ExperienceRuntime) and does NOT
+// construct ofApp until a key or pointer press arrives, or kDwellSeconds pass. The dwell gives a developer time
+// to quit or stop the app, while an unattended installation still starts by itself. After that it forwards the
+// openFrameworks callback surface to the real ofApp, unchanged. Every non-maintenance launch goes through it.
 class SplashApp : public ofBaseApp {
 public:
-	static bool requested() {
-		const char* v = std::getenv("EXPERIENCE_RUNTIME_SPLASH");
-		return v != nullptr && std::string(v) == "1";
-	}
-
 	void setup() override {
 		ofSetFrameRate(30);          // static-ish; leave CPU/GPU to whatever else the Pi is doing
 		ofSetVerticalSync(true);
@@ -40,11 +31,12 @@ public:
 			renderText(titleFbo_, kTitle);
 			renderText(promptFbo_, kPrompt);
 		}
+		startTime_ = ofGetElapsedTimef(); // last, so the dwell counts from when the splash is ready
 	}
 
 	void update() override {
 		if (app_) { app_->update(); return; }
-		if (startRequested_) launch();
+		if (startRequested_ || secondsLeft() <= 0.0f) launch();
 	}
 
 	void draw() override {
@@ -76,8 +68,12 @@ private:
 			|| key == OF_KEY_LEFT_SUPER || key == OF_KEY_RIGHT_SUPER;
 	}
 
+	float secondsLeft() const {
+		return kDwellSeconds - (static_cast<float>(ofGetElapsedTimef()) - startTime_);
+	}
+
 	void launch() {
-		ofLogNotice("Splash") << "key pressed; starting the full experience";
+		ofLogNotice("Splash") << (startRequested_ ? "key pressed" : "dwell time elapsed") << "; starting the full experience";
 		// One frame of "starting" feedback is not possible without drawing here, so just hand over: the splash
 		// stays on screen (last presented frame) until ofApp::setup() finishes and its first draw swaps in.
 		app_ = std::make_unique<ofApp>();
@@ -119,6 +115,14 @@ private:
 		ofSetColor(200, 255, 225, static_cast<int>(60 + 195 * blink));
 		if (fontOk_) promptFont_.drawString(kPrompt, cx - pw * 0.5f, H * 0.5f + 52 * s);
 		else drawText(promptFbo_, cx - pw * 0.5f, H * 0.5f + 48 * s, pscale);
+
+		// Countdown to the automatic start, steady (not blinking) under the prompt.
+		const std::string countdown = "starting automatically in "
+			+ ofToString(std::max(0, static_cast<int>(std::ceil(secondsLeft())))) + " s";
+		const float dw = fontOk_ ? promptFont_.stringWidth(countdown) : 8.0f * static_cast<float>(countdown.size());
+		ofSetColor(200, 255, 225, 150);
+		if (fontOk_) promptFont_.drawString(countdown, cx - dw * 0.5f, H * 0.5f + 76 * s);
+		else ofDrawBitmapString(countdown, cx - dw * 0.5f, H * 0.5f + 76 * s);
 		ofSetColor(255);
 	}
 
@@ -166,6 +170,8 @@ private:
 
 	std::unique_ptr<ofApp> app_;
 	bool startRequested_ = false;
+	float startTime_ = 0.0f;
+	static constexpr float kDwellSeconds = 60.0f;
 	ofPolyline line_;
 	ofFbo titleFbo_, promptFbo_;      // bitmap fallback only
 	ofTrueTypeFont titleFont_, promptFont_;
