@@ -230,6 +230,7 @@ public:
 		i = ((i + delta) % n + n) % n;
 	}
 	Mode mode() const { return modes_[mi_]; }
+	Mode modeAt(int i) const { return modes_[i]; } // 0 <= i < count(Axis::Composition)
 	Structure structure() const { return structures_[si_]; }
 	ColorMap colorMap() const { return palettes_[pi_]; }
 	const char* id(Axis a) const {

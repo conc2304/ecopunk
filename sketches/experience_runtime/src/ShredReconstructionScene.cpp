@@ -282,7 +282,7 @@ SceneCapabilities ShredReconstructionScene::capabilities() const {
 	cmd(SceneCommand::NextMedia, "Next", "NEXT");
 	cmd(SceneCommand::PreviousMedia, "Previous", "PREV");
 	cmd(SceneCommand::Regenerate, "Reseed", "RESEED");
-	cmd(SceneCommand::NextMode, "Next mode", "NEXT MODE");
+	cmd(SceneCommand::NextMode, "Next mode", "NEXT MODE"); cmd(SceneCommand::PreviousMode, "Previous mode", "PREV MODE");
 	for (int d = 0; d < 2; ++d) { SceneOptionAxis a; a.id = "dial" + std::to_string(d); a.label = shred::spec(engine_.mode()).dial[d].label; a.count = kDetents; caps.optionAxes.push_back(a); }
 	return caps; // Reset honoured, not advertised.
 }
@@ -294,6 +294,7 @@ bool ShredReconstructionScene::executeCommand(SceneCommand command) {
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::Regenerate: ++generation_; engine_.reseed(engine_.currentSeed() * 6364136223846793005ULL + 1442695040888963407ULL + generation_); return true;
 		case SceneCommand::NextMode: engine_.setMode(ModeId((int(engine_.mode()) + 1) % shred::kModeCount)); return true;
+		case SceneCommand::PreviousMode: engine_.setMode(ModeId((int(engine_.mode()) + shred::kModeCount - 1) % shred::kModeCount)); return true;
 		case SceneCommand::Reset: reset(); return true;
 		default: return false;
 	}
@@ -318,4 +319,30 @@ bool ShredReconstructionScene::stepOption(int axisIndex, int delta) {
 	const int i = std::clamp(detentOf(engine_.dial(m, axisIndex)) + (delta > 0 ? 1 : -1), 0, kDetents - 1);
 	engine_.setDial(m, axisIndex, float(i) / float(kDetents - 1));
 	return true;
+}
+
+// HUD-007 mode catalog: ShredReconstructionScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> ShredReconstructionScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < shred::kModeCount; ++i) modes.push_back({shred::spec(static_cast<shred::ModeId>(i)).key, shred::spec(static_cast<shred::ModeId>(i)).title, true});
+	return modes;
+}
+
+bool ShredReconstructionScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == static_cast<int>(engine_.mode())) return true;
+		engine_.setMode(static_cast<shred::ModeId>(i));
+		return true;
+	}
+	return false;
+}
+
+bool ShredReconstructionScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

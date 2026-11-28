@@ -27,6 +27,7 @@
 
 #include "HudDataTypes.h"
 #include "HudHistoryStore.h"
+#include "HudSelectorModel.h"
 #include "HudWidgetTypes.h"
 
 #include <string>
@@ -73,6 +74,12 @@ struct HudWidgetInput {
 	// emphasised (the selected row of the group being edited). Renderer-set from the generic
 	// interaction phase; the widget never knows which scene it is showing.
 	uint8_t selectorState = 0;
+
+	// HUD-007: this binding is a previous/next selector (see HudSelectorModel.h). Renderer-set; the
+	// widget draws the chevrons and centres the item label between them.
+	bool navSelector = false;
+	HudChevron navPrevious = HudChevron::None;
+	HudChevron navNext = HudChevron::None;
 
 	// Already resolved via HudVocabularyResolver at compile time
 	// (HudCompiledBinding::resolvedLabelText) — a static caption, not a

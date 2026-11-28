@@ -81,6 +81,7 @@ public:
 	void reseedColor() { color_.reseed(); trayAnchor_ = TopRight; trayAnchorSince_ = color_.clock(); }
 	const ColorCore& color() const { return color_; }
 	void nextComposition() { setComposition(comp_ + 1); }
+	void previousComposition() { setComposition(comp_ - 1); }
 	int composition() const { return comp_; }
 	// Shared-effect hook: apply canonical video effect `id` to a texture subsection (texture px; empty rect = whole texture)
 	// drawn into `dst`. Returns false when the effect is unavailable (the engine then draws the content untreated).

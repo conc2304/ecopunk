@@ -132,6 +132,10 @@ public:
 	std::optional<std::string> focusActivationTarget() const { return focus_.activationTarget(); }
 	const HudFocusNavigator& focus() const { return focus_; }
 
+	// -- HUD-007 selectors: the scene / mode / media identity regions, one focus stop each -------------
+	// Presentation only: the chevron state of a selector region. ExperienceRuntime dispatches.
+	hudpresent::HudSelectorState selectorState(hudpresent::HudSelectorKind kind) const { return renderer_.selectorStateFor(kind); }
+
 	// -- OC-005 Orbit observations: HUD-owned configuration + editor ----------------
 	// The observations are two extra focus stops after the HUD-006 row ("orbit.a" =
 	// region #7, "orbit.b" = region #8). Activating a focused one opens its editor; while
@@ -180,6 +184,9 @@ public:
 	void setDayPeriod(bool daytime) { renderer_.setDayPeriod(daytime); }
 	void setButtonLabelMode(int mode) { renderer_.setButtonLabelMode(mode); }
 	void setViewportStyle(const ofColor& backing, const ofColor& border, bool borderOn) { renderer_.setViewportStyle(backing, border, borderOn); }
+	// HUD-007 catalog overlay: where it draws (canonical pixels) and in which palette. Read-only.
+	ofRectangle mediaViewportBounds() const { return renderer_.pixelBoundsFor("media_viewport"); }
+	const hudpresent::HudWidgetColors& widgetColors() const { return renderer_.colors(); }
 	// Minimal look: drop the active skin (shell, button faces) — the plain wireframe HUD remains.
 	void clearSkin() { shutdownSkins(); }
 	// Development-only Live Typography Playground (null = production default).
@@ -201,6 +208,9 @@ private:
 	// informational and no longer a focus stop).
 	HudFocusNavigator focus_{{"controls.scene_previous", "controls.scene_next", "controls.mode",
 		"controls.media_previous", "controls.media_next", "controls.fullscreen", "controls.menu",
+		// HUD-007: the right column's selectors, top to bottom (after the controls row, so first
+		// engagement is unchanged).
+		hudpresent::kSceneSelectorRegionId, hudpresent::kModeSelectorRegionId, hudpresent::kMediaSelectorRegionId,
 		hudpresent::HudWireframeRenderer::kInteractiveFocusId, // generic interactive region: ONE stop
 		hudpresent::HudWireframeRenderer::kOrbitFocusA, hudpresent::HudWireframeRenderer::kOrbitFocusB}};
 

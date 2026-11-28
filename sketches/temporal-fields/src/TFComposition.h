@@ -74,6 +74,7 @@ class TFComposition {
 			}
 			return 0;
 		}
+		TFPatternType getPatternTypeAt(size_t i) const { return patterns[i].first; } // i < getPatternCount()
 		int getCycleSeed() const { return cycleSeed; }
 		// Increments once per new cycle (every switchToPattern(): startCycle,
 		// auto-advance, forcePattern) — lets per-cycle consumers (ambient
@@ -85,6 +86,7 @@ class TFComposition {
 		// in registration order without waiting for the cycle timer. Mirrors
 		// blueprint_emergence's debug-key idiom (BEComposition::forceAxisFlip()).
 		void forceNextPattern();
+		void forcePreviousPattern(); // the same, one step back in registration order
 
 		// Jumps straight to a specific pattern — used when a loaded preset
 		// (or a waypoint) belongs to a pattern that isn't currently running,
@@ -118,7 +120,7 @@ class TFComposition {
 		TFPattern* activePattern() const;
 		TFPattern* findPattern(TFPatternType type) const;
 		void switchToPattern(TFPatternType type);
-		void beginTransitionToNextPattern();
+		void beginTransitionToNextPattern(int direction = 1); // negative: previous
 		void captureOutgoingSnapshot();
 
 		Timing timing{};

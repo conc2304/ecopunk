@@ -58,6 +58,9 @@ public:
 	SceneHudStatus hudStatus() const override;
 	SceneCapabilities capabilities() const override;
 	bool executeCommand(SceneCommand command) override;
+	bool selectMedia(const std::string& mediaId) override;
+	std::vector<SceneModeDescriptor> modeCatalog() const override;
+	bool selectMode(const std::string& modeId) override;
 	// Axis 0/1 = the ACTIVE mode's two dials, 11 detents (0..10 -> normalized 0..1), clamped. Same Tier C option port
 	// (capabilities().optionAxes + stepOption) CRT Phosphor / FX Gallery / Raw Video use; no new command.
 	bool stepOption(int axisIndex, int delta) override;

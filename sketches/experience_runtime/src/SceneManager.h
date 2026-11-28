@@ -41,6 +41,14 @@
 //      during non-live frames.
 class SceneManager {
 public:
+	// HUD-007: one registered scene, in registry (NextScene ring) order. Read-only view of the registry.
+	struct SceneCatalogItem {
+		std::string sceneId;
+		std::string displayName;
+		int index = 0;
+		bool selectable = false; // a switch to it would be accepted now (false for the active one too)
+		bool active = false;
+	};
 	using EffectActivitySource = std::function<std::optional<videoeffects::EffectActivityStatus>()>;
 
 	// Lifecycle/publication counters per registered scene — test/evidence
@@ -138,6 +146,16 @@ public:
 	// a registered pair; requests during any non-Idle phase (including
 	// Failed) are rejected and never queued. Returns the controller's result.
 	sceneswitch::RequestResult handleSceneSwitchCommand(RuntimeCommand command);
+
+	std::vector<SceneCatalogItem> sceneCatalog() const;
+	// Direct selection by sceneId(), through the same transition as NextScene/PreviousScene.
+	sceneswitch::RequestResult requestSceneById(const std::string& sceneId);
+
+	// The live owner's mode list (empty while there is no owner able to take commands).
+	std::vector<SceneModeDescriptor> activeModeCatalog() const;
+	// Same gating as dispatchSceneCommand.
+	bool dispatchSceneMode(const std::string& modeId);
+	bool dispatchSceneMedia(const std::string& mediaId);
 
 	const SceneHudStatus& currentSceneStatus() const { return cachedStatus_; }
 	const SceneCapabilities& activeCapabilities() const { return cachedCapabilities_; }

@@ -43,6 +43,9 @@ struct HudWidgetColors {
 	// placeholders and other non-caption marks.
 	ofColor caption = ofColor(124, 232, 230, 165);
 	ofColor background = ofColor(0, 20, 16, 40);
+	// Opaque colour of the theme's panels, which the text tokens are readable on. For surfaces the HUD
+	// paints itself (the catalog backdrop); a skin or minimal theme replaces it.
+	ofColor surface = ofColor(8, 14, 12);
 	ofColor warning = ofColor(255, 120, 90, 230);
 	// Data-series colours for charts that compare two things (Orbit observations A
 	// and B). Themes pull them to readable lightness on their panel surface.
@@ -69,6 +72,8 @@ struct HudWidgetColors {
 	int buttonLabelMode = 0;
 	// Nav-button icon opacity (idle 0.8, focused 0.9, active 1.0), set per button by the renderer.
 	float iconOpacity = 0.8f;
+	float navEmphasis = 1.0f;  // navigation controls only: < 1 while a content slot holds focus
+	bool focusedHere = false; // HUD-007: the widget being drawn is in the focused region (renderer-set)
 };
 
 // Day/night text palettes, chosen by the runtime's skin schedule
@@ -84,6 +89,7 @@ inline HudWidgetColors hudPaletteNamed(const std::string& name) {
 		c.muted = ofColor(60, 52, 36, 120);
 		c.caption = ofColor(72, 62, 44, 215);
 		c.background = ofColor(255, 248, 232, 50);
+		c.surface = ofColor(238, 234, 222);
 		c.warning = ofColor(170, 48, 28, 240);
 		c.shadow = ofColor(255, 250, 238, 150);
 		c.buttonText = ofColor(238, 228, 200, 240); // light labels on the day skin's dark button faces

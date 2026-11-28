@@ -198,9 +198,24 @@ void BlueprintSceneCore::restartCycle() {
 bool BlueprintSceneCore::requestNextMode() {
 	// Cycles through every grammar in enum order. Refused during DISSOLVE (the
 	// composition's own transition); never advances the shared media.
+	return stepGrammar(1);
+}
+
+bool BlueprintSceneCore::requestPreviousMode() {
+	return stepGrammar(GRAMMAR_COUNT - 1);
+}
+
+bool BlueprintSceneCore::requestGrammar(Grammar g) {
 	if (!didSetup_ || !active_) return false;
 	if (composition_.getPhase() == CompositionBase::CyclePhase::DISSOLVE) return false;
-	setGrammar(static_cast<Grammar>((static_cast<int>(grammar_) + 1) % GRAMMAR_COUNT));
+	setGrammar(g);
+	return true;
+}
+
+bool BlueprintSceneCore::stepGrammar(int offset) {
+	if (!didSetup_ || !active_) return false;
+	if (composition_.getPhase() == CompositionBase::CyclePhase::DISSOLVE) return false;
+	setGrammar(static_cast<Grammar>((static_cast<int>(grammar_) + offset) % GRAMMAR_COUNT));
 	return true;
 }
 

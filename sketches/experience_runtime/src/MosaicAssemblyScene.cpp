@@ -230,7 +230,7 @@ SceneCapabilities MosaicAssemblyScene::capabilities() const {
 	SceneCapabilities caps;
 	auto cmd = [&caps](SceneCommand c, const char* label, const char* shortLabel) { SceneCommandDescriptor d; d.command = c; d.label = label; d.shortLabel = shortLabel; caps.commands.push_back(d); };
 	cmd(SceneCommand::NextMedia, "Next", "NEXT"); cmd(SceneCommand::PreviousMedia, "Previous", "PREV");
-	cmd(SceneCommand::Regenerate, "Reseed", "RESEED"); cmd(SceneCommand::NextMode, "Next mode", "NEXT MODE");
+	cmd(SceneCommand::Regenerate, "Reseed", "RESEED"); cmd(SceneCommand::NextMode, "Next mode", "NEXT MODE"); cmd(SceneCommand::PreviousMode, "Previous mode", "PREV MODE");
 	for (int d = 0; d < 2; ++d) { SceneOptionAxis a; a.id = "dial" + std::to_string(d); a.label = mosaic::spec(engine_.mode()).dial[d].label; a.count = kDetents; caps.optionAxes.push_back(a); }
 	return caps; // exactly the active mode's two dials; Reset honoured, not advertised
 }
@@ -242,6 +242,7 @@ bool MosaicAssemblyScene::executeCommand(SceneCommand command) {
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::Regenerate: ++generation_; engine_.reseed(engine_.currentSeed() * 6364136223846793005ULL + 1442695040888963407ULL + generation_); return true;
 		case SceneCommand::NextMode: engine_.setMode(ModeId((int(engine_.mode()) + 1) % mosaic::kModeCount)); return true;
+		case SceneCommand::PreviousMode: engine_.setMode(ModeId((int(engine_.mode()) + mosaic::kModeCount - 1) % mosaic::kModeCount)); return true;
 		case SceneCommand::Reset: reset(); return true;
 		default: return false;
 	}
@@ -258,3 +259,29 @@ bool MosaicAssemblyScene::stepOption(int axisIndex, int delta) {
 void MosaicAssemblyScene::reset() { engine_.resetDials(); engine_.hardReset(engine_.mode()); time_ = 0; colorClock_ = 99.f; }
 
 void MosaicAssemblyScene::shutdown() { active_ = false; didShutdown_ = true; desat_.reset(); }
+
+// HUD-007 mode catalog: MosaicAssemblyScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> MosaicAssemblyScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < mosaic::kModeCount; ++i) modes.push_back({mosaic::spec(static_cast<mosaic::ModeId>(i)).key, mosaic::spec(static_cast<mosaic::ModeId>(i)).title, true});
+	return modes;
+}
+
+bool MosaicAssemblyScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == static_cast<int>(engine_.mode())) return true;
+		engine_.setMode(static_cast<mosaic::ModeId>(i));
+		return true;
+	}
+	return false;
+}
+
+bool MosaicAssemblyScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
+}

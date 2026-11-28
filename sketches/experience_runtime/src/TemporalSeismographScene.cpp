@@ -119,7 +119,8 @@ SceneCapabilities TemporalSeismographScene::capabilities() const {
 	SceneCommandDescriptor next; next.command = SceneCommand::NextMedia; next.label = "Next"; next.shortLabel = "NEXT";
 	SceneCommandDescriptor prev; prev.command = SceneCommand::PreviousMedia; prev.label = "Previous"; prev.shortLabel = "PREV";
 	SceneCommandDescriptor mode; mode.command = SceneCommand::NextMode; mode.label = "Next mode"; mode.shortLabel = "NEXT MODE";
-	caps.commands = {next, prev, mode};
+	SceneCommandDescriptor modeBack; modeBack.command = SceneCommand::PreviousMode; modeBack.label = "Previous mode"; modeBack.shortLabel = "PREV MODE";
+	caps.commands = {next, prev, mode, modeBack};
 	for (auto [id, label] : {std::pair<const char*, const char*>{"sample", "SAMPLE"}, {"time", "TIME"}}) {
 		SceneOptionAxis a; a.id = id; a.label = label; a.count = tseis::kAxisSteps;
 		caps.optionAxes.push_back(a);
@@ -133,6 +134,7 @@ bool TemporalSeismographScene::executeCommand(SceneCommand command) {
 		case SceneCommand::NextMedia: return video_.next();
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::NextMode: engine_.nextMode(); generation_++; return true; // history is continuous across modes
+		case SceneCommand::PreviousMode: engine_.previousMode(); generation_++; return true;
 		case SceneCommand::Reset: reset(); return true;
 		default: return false;
 	}
@@ -157,4 +159,31 @@ void TemporalSeismographScene::shutdown() {
 	active_ = false;
 	if (didSetup_ && !didShutdown_) engine_.release();
 	didShutdown_ = true;
+}
+
+// HUD-007 mode catalog: TemporalSeismographScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> TemporalSeismographScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < tseis::kModeCount; ++i) modes.push_back({tseis::modeId(i), tseis::modeLabel(i), true});
+	return modes;
+}
+
+bool TemporalSeismographScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == engine_.modeIndex()) return true;
+		engine_.setMode(i);
+		generation_++;
+		return true;
+	}
+	return false;
+}
+
+bool TemporalSeismographScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

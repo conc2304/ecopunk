@@ -61,6 +61,9 @@ public:
 	SceneHudStatus hudStatus() const override;
 	SceneCapabilities capabilities() const override;
 	bool executeCommand(SceneCommand command) override;
+	bool selectMedia(const std::string& mediaId) override;
+	std::vector<SceneModeDescriptor> modeCatalog() const override;
+	bool selectMode(const std::string& modeId) override;
 	// Axis 0 = DENSITY, axis 1 = DECAY; wraps. Dispatched by SceneManager::dispatchSceneOption.
 	bool stepOption(int axisIndex, int delta) override;
 

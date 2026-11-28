@@ -318,6 +318,10 @@ SceneCapabilities TemporalProductionScene::capabilities() const {
 	modeCmd.shortLabel = "NEXT MODE";
 	modeCmd.prominent = false;
 	caps.commands.push_back(modeCmd);
+	modeCmd.command = SceneCommand::PreviousMode;
+	modeCmd.label = "Previous mode";
+	modeCmd.shortLabel = "PREV MODE";
+	caps.commands.push_back(modeCmd);
 
 	// Reset: not advertised — product direction forbids a visible
 	// reset/restart control; still reachable via SceneCommand::Reset
@@ -339,12 +343,14 @@ bool TemporalProductionScene::executeCommand(SceneCommand command) {
 			reset();
 			return true;
 		case SceneCommand::NextMode:
+		case SceneCommand::PreviousMode:
 			// Wraps in registration order and restarts the 90 s auto-advance
 			// timer (automatic advancement continues from the new pattern).
 			// Refused while a pattern transition is still playing, so a step
 			// never captures a half-finished transition as its outgoing frame.
 			if (!core_.isActive() || core_.compositionPhase() != TFComposition::CyclePhase::RUNNING) return false;
-			core_.composition().forceNextPattern();
+			if (command == SceneCommand::NextMode) core_.composition().forceNextPattern();
+			else core_.composition().forcePreviousPattern();
 			return true;
 		case SceneCommand::Regenerate:
 		default:
@@ -360,4 +366,30 @@ void TemporalProductionScene::reset() {
 void TemporalProductionScene::shutdown() {
 	core_.shutdown();
 	didShutdown_ = true;
+}
+
+// HUD-007 mode catalog: TemporalProductionScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> TemporalProductionScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < static_cast<int>(core_.patternCount()); ++i) modes.push_back({patternSemanticId(core_.patternTypeAt(static_cast<size_t>(i))), tfPatternTypeName(core_.patternTypeAt(static_cast<size_t>(i))), true});
+	return modes;
+}
+
+bool TemporalProductionScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_ || !core_.isActive() || core_.compositionPhase() != TFComposition::CyclePhase::RUNNING) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == static_cast<int>(core_.activePatternIndex())) return true;
+		core_.composition().forcePattern(core_.patternTypeAt(static_cast<size_t>(i)));
+		return true;
+	}
+	return false;
+}
+
+bool TemporalProductionScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

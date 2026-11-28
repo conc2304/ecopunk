@@ -230,6 +230,9 @@ public:
 	// nullopt = hidden (unsupported), false = disabled (dimmed), true =
 	// enabled — so focus never disagrees with what is drawn.
 	std::optional<bool> controlEnabled(const std::string& regionId) const;
+	// HUD-007 selectors (scene / mode / media): chevron state resolved by the last
+	// update(HudFrameData). Not present on the fake/Studio path.
+	HudSelectorState selectorStateFor(HudSelectorKind kind) const { return selectors_[selectorIndex(kind)]; }
 	// Region to outline as focused, or nullopt for none (the default — the
 	// HUD is unchanged until something sets focus). Drawn after all widgets.
 	void setFocusedControl(const std::optional<std::string>& regionId) {
@@ -422,10 +425,13 @@ private:
 	void resolveInteractionStyleFromColors();
 	void refreshInteractionInputs();
 	void drawInteractionAffordance() const;
+	void drawSlotFocusChrome() const; // HUD-007: selectors + Orbit observations
 	bool daytime_ = true;
 	int buttonLabelMode_ = 0;
 	std::string pressedRegionId_;
 	std::optional<std::string> focusedControl_;
+	std::array<HudSelectorState, 3> selectors_{}; // HUD-007, indexed by HudSelectorKind
+	void refreshSelectors(const HudFrameData& frame);
 	float activationStart_ = -1.0f;
 	bool activationPending_ = false; // set by triggerActivationFeedback(), started by the next update()
 	bool activationAccepted_ = false;

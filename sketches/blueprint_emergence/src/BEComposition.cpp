@@ -88,6 +88,8 @@ void BEComposition::onCycleStart() {
 	hudGauge       = nullptr;
 	hudNodeNetwork = nullptr;
 	hudReticle     = nullptr;
+	hudHexGrid     = nullptr; // every alias goes with the widget: a stale one is written through later
+	hudStatusLight = nullptr;
 	hudPhase = HudPhase::SILENCE;
 	hudTimer = 0.0f;
 	hudTimerTarget = randRangeF(SLOT_SILENCE_MIN, SLOT_SILENCE_MAX);
@@ -1011,6 +1013,8 @@ void BEComposition::enterMode(CycleMode mode) {
 			hudGauge       = nullptr;
 			hudNodeNetwork = nullptr;
 			hudReticle     = nullptr;
+			hudHexGrid     = nullptr;
+			hudStatusLight = nullptr;
 		}
 		hudPhase = HudPhase::SILENCE;
 		hudTimer = 0.0f;

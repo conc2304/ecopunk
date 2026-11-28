@@ -37,6 +37,9 @@ public:
 	SceneHudStatus hudStatus() const override;
 	SceneCapabilities capabilities() const override;
 	bool executeCommand(SceneCommand command) override;
+	bool selectMedia(const std::string& mediaId) override;
+	std::vector<SceneModeDescriptor> modeCatalog() const override;
+	bool selectMode(const std::string& modeId) override;
 	// Axis 0 = SAMPLE (gate position in the source), axis 1 = TIME (history window); wraps. Never resets history.
 	bool stepOption(int axisIndex, int delta) override;
 	void reset() override;

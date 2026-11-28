@@ -383,6 +383,10 @@ SceneCapabilities BlobProductionScene::capabilities() const {
 	modeCmd.shortLabel = "NEXT MODE";
 	modeCmd.prominent = false;
 	caps.commands.push_back(modeCmd);
+	modeCmd.command = SceneCommand::PreviousMode;
+	modeCmd.label = "Previous mode";
+	modeCmd.shortLabel = "PREV MODE";
+	caps.commands.push_back(modeCmd);
 
 	// Regenerate: not advertised — no curated/proven-safe visual-variant
 	// table exists yet (see migration report "Explicitly out of scope").
@@ -411,8 +415,10 @@ bool BlobProductionScene::executeCommand(SceneCommand command) {
 			reset();
 			return true;
 		case SceneCommand::NextMode:
+		case SceneCommand::PreviousMode:
 			if (!core_.isActive()) return false;
-			backgroundModeIndex_ = (backgroundModeIndex_ + 1) % kBackgroundModeCount;
+			backgroundModeIndex_ = (backgroundModeIndex_
+				+ (command == SceneCommand::NextMode ? 1 : kBackgroundModeCount - 1)) % kBackgroundModeCount;
 			applyBackgroundMode();
 			return true;
 		case SceneCommand::Regenerate:
@@ -429,4 +435,31 @@ void BlobProductionScene::reset() {
 void BlobProductionScene::shutdown() {
 	core_.shutdown();
 	didShutdown_ = true;
+}
+
+// HUD-007 mode catalog: BlobProductionScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> BlobProductionScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < kBackgroundModeCount; ++i) modes.push_back({kBackgroundModes[i].id, kBackgroundModes[i].name, true});
+	return modes;
+}
+
+bool BlobProductionScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_ || !core_.isActive()) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == backgroundModeIndex_) return true;
+		backgroundModeIndex_ = i;
+		applyBackgroundMode();
+		return true;
+	}
+	return false;
+}
+
+bool BlobProductionScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

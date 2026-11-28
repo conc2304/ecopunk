@@ -101,6 +101,10 @@ void TFComposition::forceNextPattern() {
 	beginTransitionToNextPattern();
 }
 
+void TFComposition::forcePreviousPattern() {
+	beginTransitionToNextPattern(-1);
+}
+
 void TFComposition::forcePattern(TFPatternType type) {
 	if (type == activeType || findPattern(type) == nullptr) {
 		return;
@@ -110,7 +114,7 @@ void TFComposition::forcePattern(TFPatternType type) {
 	phaseElapsed = 0.0f;
 }
 
-void TFComposition::beginTransitionToNextPattern() {
+void TFComposition::beginTransitionToNextPattern(int direction) {
 	if (patterns.size() < 2) {
 		return;
 	}
@@ -122,7 +126,8 @@ void TFComposition::beginTransitionToNextPattern() {
 			break;
 		}
 	}
-	TFPatternType next = patterns[(currentIdx + 1) % patterns.size()].first;
+	const size_t offset = direction < 0 ? patterns.size() - 1 : 1;
+	TFPatternType next = patterns[(currentIdx + offset) % patterns.size()].first;
 
 	switchToPattern(next);
 	phase = CyclePhase::PATTERN_TRANSITION;

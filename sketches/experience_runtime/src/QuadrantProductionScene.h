@@ -53,6 +53,9 @@ public:
 	SceneHudStatus hudStatus() const override;
 	SceneCapabilities capabilities() const override;
 	bool executeCommand(SceneCommand command) override;
+	bool selectMedia(const std::string& mediaId) override;
+	std::vector<SceneModeDescriptor> modeCatalog() const override;
+	bool selectMode(const std::string& modeId) override;
 
 	void reset() override;
 	void shutdown() override;
@@ -66,6 +69,8 @@ private:
 	quadrantcrosshair::QuadrantSceneCore::VideoFrame canonicalFrame() const;
 	void observeCanonicalMedia(bool notifyCore);
 	quadrantsemantics::Inputs semanticInputs() const;
+	std::string modeIdAt(int index) const;
+	std::string modeNameAt(int index) const;
 	SceneSemanticData buildSemanticData() const;
 
 	VideoPlaybackService& video_; // not owned — RuntimeServices' canonical instance

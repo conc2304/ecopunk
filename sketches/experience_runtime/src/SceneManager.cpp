@@ -21,6 +21,8 @@ const char* requestResultName(sceneswitch::RequestResult r) {
 		case sceneswitch::RequestResult::RejectedTransitionActive: return "rejected (transition in progress)";
 		case sceneswitch::RequestResult::RejectedNoOtherScene:     return "rejected (no other registered scene)";
 		case sceneswitch::RequestResult::RejectedNoOwner:          return "rejected (no active scene owner)";
+		case sceneswitch::RequestResult::RejectedUnknownScene: return "RejectedUnknownScene";
+		case sceneswitch::RequestResult::RejectedAlreadyActive: return "RejectedAlreadyActive";
 	}
 	return "rejected";
 }
@@ -326,6 +328,62 @@ sceneswitch::RequestResult SceneManager::handleSceneSwitchCommand(RuntimeCommand
 	ofLogNotice("SceneManager") << commandName << " " << requestResultName(result)
 								<< (result == sceneswitch::RequestResult::Accepted ? (": \"" + outgoingId + "\" -> \"" + incomingId + "\"") : std::string());
 	return result;
+}
+
+std::vector<SceneManager::SceneCatalogItem> SceneManager::sceneCatalog() const {
+	std::vector<SceneCatalogItem> items;
+	const Entry* owner = hasBeenActivated_ ? ownerEntry() : nullptr;
+	const bool idle = !didShutdown_ && controller_.phase() == sceneswitch::Phase::Idle;
+	for (size_t i = 0; i < entries_.size(); ++i) {
+		SceneCatalogItem item;
+		item.sceneId = entries_[i].scene->sceneId();
+		item.displayName = entries_[i].scene->displayName();
+		item.index = static_cast<int>(i);
+		item.active = owner == &entries_[i];
+		item.selectable = idle && owner != nullptr && !item.active;
+		items.push_back(std::move(item));
+	}
+	return items;
+}
+
+sceneswitch::RequestResult SceneManager::requestSceneById(const std::string& sceneId) {
+	if (entries_.empty() || didShutdown_) return sceneswitch::RequestResult::RejectedNoOwner;
+	int index = -1;
+	for (size_t i = 0; i < entries_.size(); ++i) {
+		if (entries_[i].scene->sceneId() == sceneId) index = static_cast<int>(i);
+	}
+	const std::string outgoingId = sceneIdAt(controller_.ownerIndex());
+	const sceneswitch::RequestResult result = controller_.requestSwitchTo(index, target_);
+	if (result == sceneswitch::RequestResult::Accepted) {
+		cachedCapabilities_ = SceneCapabilities{};
+		managerMessage_ = "SceneManager: SelectScene \"" + outgoingId + "\" -> \"" + sceneId + "\"";
+	}
+	ofLogNotice("SceneManager") << "SelectScene \"" << sceneId << "\" " << requestResultName(result);
+	return result;
+}
+
+std::vector<SceneModeDescriptor> SceneManager::activeModeCatalog() const {
+	if (entries_.empty() || didShutdown_) return {};
+	const sceneswitch::Phase phase = controller_.phase();
+	if (phase != sceneswitch::Phase::Idle && phase != sceneswitch::Phase::FadingIn) return {};
+	const Entry* e = ownerEntry();
+	return e != nullptr ? e->scene->modeCatalog() : std::vector<SceneModeDescriptor>{};
+}
+
+bool SceneManager::dispatchSceneMode(const std::string& modeId) {
+	if (entries_.empty() || didShutdown_) return false;
+	const sceneswitch::Phase phase = controller_.phase();
+	if (phase != sceneswitch::Phase::Idle && phase != sceneswitch::Phase::FadingIn) return false;
+	Entry* e = ownerEntry();
+	return e != nullptr && e->scene->selectMode(modeId);
+}
+
+bool SceneManager::dispatchSceneMedia(const std::string& mediaId) {
+	if (entries_.empty() || didShutdown_) return false;
+	const sceneswitch::Phase phase = controller_.phase();
+	if (phase != sceneswitch::Phase::Idle && phase != sceneswitch::Phase::FadingIn) return false;
+	Entry* e = ownerEntry();
+	return e != nullptr && e->scene->selectMedia(mediaId);
 }
 
 SceneManagerStatus SceneManager::status() const {

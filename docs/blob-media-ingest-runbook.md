@@ -77,6 +77,8 @@ An existing name is refused unless you pass `--replace`, which recalibrates and 
 | 7 | atomic-publish | as §3 |
 | 8 | preview-render | only with `--preview` |
 
+After a real publish the tool also makes the clip's HUD catalog thumbnail ([`tools/thumbnails`](../tools/thumbnails/README.md)). A failure there is only a warning.
+
 ## 5. Deploying to the Pi (human step)
 
 Nothing here deploys. Deployment stays a manual `scripts/deploy.sh`.

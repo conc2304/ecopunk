@@ -66,6 +66,58 @@ VideoPlaybackService::Config configFor(const std::string& root) {
 } // namespace
 
 int main() {
+	// -- HUD-007: a direct selection discards no history --------------------------
+	{
+		FakeControl ctl;
+		VideoPlaybackService svc(std::make_unique<FakeDecoder>(&ctl));
+		CHECK(svc.setup(configFor(makeRoot("history", 6))), "setup with six clips");
+		const auto id = [&svc] { return *svc.status().mediaId; };
+		const std::string a = id();
+		svc.next(); const std::string b = id();
+		svc.next(); const std::string c = id();
+		svc.previous(); // back on b, with c ahead
+		std::string x;
+		for (const auto& i : svc.catalogItems()) if (i.mediaId != a && i.mediaId != b && i.mediaId != c) { x = i.mediaId; break; }
+		CHECK(svc.select(x) && id() == x, "direct selection from the middle of history");
+		CHECK(svc.next() && id() == c, "Next carries on to what was ahead");
+		CHECK(svc.previous() && id() == x, "Previous returns to the selection");
+		CHECK(svc.previous() && id() == b, "then to the item it was chosen from");
+		CHECK(svc.previous() && id() == a, "earlier history intact");
+	}
+
+	// -- HUD-007: catalog enumeration and direct selection ------------------------
+	{
+		FakeControl ctl;
+		VideoPlaybackService svc(std::make_unique<FakeDecoder>(&ctl));
+		CHECK(svc.catalogItems().empty(), "no catalog before setup");
+		CHECK(svc.setup(configFor(makeRoot("select", 5))), "setup with five clips");
+		const auto items = svc.catalogItems();
+		CHECK(items.size() == 5, "all five listed");
+		int actives = 0, activeAt = 0;
+		for (int i = 0; i < 5; ++i) if (items[i].active) { actives++; activeAt = i; }
+		CHECK(actives == 1 && items[activeAt].mediaId == *svc.status().mediaId, "exactly the status item is active");
+		CHECK(*svc.status().sampleIndex == uint32_t(activeAt + 1), "catalog order is sample order");
+		const std::string start = items[activeAt].mediaId;
+		const std::string target = items[(activeAt + 3) % 5].mediaId;
+		const int loads = ctl.loads;
+		const uint64_t count = svc.activationCount();
+		CHECK(svc.select(start) && ctl.loads == loads && svc.activationCount() == count, "selecting the active item changes nothing");
+		CHECK(!svc.select("no.such.media") && !svc.select("") && ctl.loads == loads, "unknown id rejected without a load");
+		CHECK(svc.select(target), "direct select");
+		CHECK(*svc.status().mediaId == target, "exactly the requested item is active");
+		CHECK(ctl.loads == loads + 1 && svc.activationCount() == count + 1, "one load, one activation, nothing in between");
+		CHECK(svc.status().selectionOrigin == MediaSelectionOrigin::ManualNext, "recorded as a manual selection");
+		CHECK(svc.previous() && *svc.status().mediaId == start, "Previous returns to the item left");
+		// A file that cannot load: the previous item stays, and no substitute is chosen.
+		const auto bad = items[(activeAt + 2) % 5];
+		ctl.failName = bad.relativePath;
+		CHECK(!svc.select(bad.mediaId), "failed load reported");
+		CHECK(*svc.status().mediaId == start && svc.status().health == VideoPlaybackHealth::Ready, "previous item restored");
+		// ...and history is exactly as before the failure: Next still reaches what was ahead.
+		ctl.failName.clear();
+		CHECK(svc.next() && *svc.status().mediaId == target, "forward history survives a failed selection");
+	}
+
 	// -- first activation + ordinary updates + media change -----------------------
 	{
 		FakeControl ctl;

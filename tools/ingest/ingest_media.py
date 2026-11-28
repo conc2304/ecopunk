@@ -392,6 +392,18 @@ def backfill_source_hashes():
     print(f"backfilled sourceHash on {changed} profile(s); schemaVersion {PROFILE_SCHEMA}")
 
 
+def make_thumbnail(name):
+    """HUD catalog thumbnail for a published clip. A failure is a warning: the clip is already published and
+    the catalog shows a placeholder."""
+    r = subprocess.run([sys.executable, str(ROOT / "tools/thumbnails/thumbnails.py"), "generate", "--media-only",
+                        "--only", "media:" + name], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                       env=dict(os.environ, THUMBNAIL_ASSETS_DIR=str(_ASSETS)))
+    if r.returncode != 0:
+        print("WARNING: no catalog thumbnail for %s: %s" % (name, (r.stdout + r.stderr).strip()[-300:]))
+    else:
+        print("Catalog thumbnail generated.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", nargs="?")
@@ -474,6 +486,7 @@ def main():
         if args.stage_dir:
             print(f"Staged in {args.stage_dir} - the runtime was not touched.")
         else:
+            make_thumbnail(ctx["name"])
             print("Restart the runtime to load the new clip.")
     return 0
 

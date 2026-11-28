@@ -1,0 +1,1571 @@
+[notice ] VideoPlaybackService: catalog built: 28 playable-candidate entries from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/shared/media
+2026-11-28 09:29:53.655 experience_runtime[80009:2268959] video file loaded at 960 x 540 @ 24.000000 fps
+[notice ] ShaderLibrary: loaded: desaturate
+[notice ] ShaderLibrary: loaded: invert
+[notice ] ShaderLibrary: loaded: recolor
+[notice ] ShaderLibrary: loaded: threshold
+[notice ] ShaderLibrary: loaded: dither
+[notice ] ShaderLibrary: loaded: solarize
+[notice ] ShaderLibrary: loaded: scanlines
+[notice ] ShaderLibrary: loaded: channelshift
+[notice ] ShaderLibrary: loaded: hue_rotate
+[notice ] ShaderLibrary: loaded: ascii_solarpunk
+[notice ] ShaderLibrary: loaded: heatmap_recolor
+[notice ] ShaderLibrary: loaded: bioluminescence
+[notice ] ShaderLibrary: loaded: chromatic_aberration
+[notice ] ShaderLibrary: loaded: edge_glow
+[notice ] ShaderLibrary: loaded: ink_outlines
+[notice ] ShaderLibrary: loaded: pixel_drift
+[notice ] ShaderLibrary: loaded: pixel_sorting
+[notice ] ShaderLibrary: loaded: water_refraction
+[notice ] HudSkin: shell palettes loaded from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/hud/themes/shell-palettes.json (3 skin(s))
+[notice ] ClipActivity: loaded 28 clip curve(s) from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/shared/clip-activity/clip-activity.json
+[notice ] HudSkin: skin schedule: day 1 skin(s) from 7:00, night 2 skin(s) from 19:00
+[notice ] HudSkin: optional controls/button faces: 3/3 loaded (idle, focused, active)
+[notice ] HudSkin: optional controls/scene_next/pressed.png: absent
+[notice ] HudSkin: activated 'plywood-marble'; peak GPU 3763200 B, steady 3763200 B
+[notice ] HudSkin: skin 'plywood-marble' (day palette) — schedule: day
+[notice ] Typography: registry /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/hud/dev-typography/fonts.json: 26 font file(s) available, 6 missing
+[notice ] Typography:   missing candidate: Rajdhani SemiBold (fonts/Rajdhani-SemiBold.ttf)
+[notice ] Typography:   missing candidate: Rajdhani Medium (fonts/Rajdhani-Medium.ttf)
+[notice ] Typography:   missing candidate: Oxanium Medium (fonts/Oxanium-Medium.ttf)
+[notice ] Typography:   missing candidate: Barlow Condensed Medium (fonts/BarlowCondensed-Medium.ttf)
+[notice ] Typography:   missing candidate: IBM Plex Mono (fonts/IBMPlexMono-Regular.ttf)
+[notice ] Typography:   missing candidate: Share Tech Mono (fonts/ShareTechMono-Regular.ttf)
+[notice ] Typography: loaded: font 'W3$iP Regular (Jaydenlikesfonts)' 13 px, spacing 1.00, color HUD teal (current), glow 0.00 (loads 6)
+[notice ] Typography: skin: plywood-marble (day): font 'W3$iP Regular (Jaydenlikesfonts)' 13 px, spacing 1.00, color Charcoal, glow 0.00 (loads 6)
+[notice ] Typography: typography preset applied from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/hud/dev-typography
+[notice ] Installation: settings loaded from /private/tmp/claude-501/-Users-joseconchello-openFrameworks/edb59828-09e8-45e4-8450-6f548b0cf36b/scratchpad/catalog-verify2/settings.json
+[notice ] Installation: applied: sceneAutoCycle off 120 s, mediaAutoCycle off 30 s, modeAutoCycle off 60 s, launchFullscreen off, energy.target 0.5, performanceProfile original
+[notice ] Installation: orbit observations: A raw/vib, B raw/dom
+[notice ] SystemMode: minimal themes loaded from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/hud/themes/minimal-theme.json (16 value(s) applied)
+[notice ] ExperienceRuntime: media cadence -> manual only (installation setting)
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1280x720
+[notice ] Presentation: framebuffer 1280x720 (windowed) -> direct 1280x720
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 408x84
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 408x188
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 423x188
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 434x188
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 434x203
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 434x214
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 434x218
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 434x220
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 434x262
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 436x280
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 492x324
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 534x357
+[harness] ok   scene catalog opens with Enter
+[harness] ok   scene: lists the owner's items (14)
+[harness] ok   scene: highlight starts on the current item
+[harness] ok   scene: item ids are unique
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 534x420
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 534x499
+[harness] ok   scene: arrows and shortcuts changed nothing
+[notice ] HudCatalog: closed (cancelled)
+[harness] ok   scene: Escape closes, focus restored, nothing selected
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] HudCatalog: closed (already selected)
+[harness] ok   scene: Enter on the current item closes with no command
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[harness] ok   mode: lists the owner's items (4)
+[harness] ok   mode: highlight starts on the current item
+[harness] ok   mode: item ids are unique
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 534x551
+[harness] ok   mode: arrows and shortcuts changed nothing
+[notice ] HudCatalog: closed (cancelled)
+[harness] ok   mode: Escape closes, focus restored, nothing selected
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: closed (already selected)
+[harness] ok   mode: Enter on the current item closes with no command
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+[harness] ok   media: lists the owner's items (28)
+[harness] ok   media: highlight starts on the current item
+[harness] ok   media: item ids are unique
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 584x551
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 641x585
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 722x611
+[harness] ok   media: arrows and shortcuts changed nothing
+[notice ] HudCatalog: closed (cancelled)
+[harness] ok   media: Escape closes, focus restored, nothing selected
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+[notice ] HudCatalog: closed (already selected)
+[harness] ok   media: Enter on the current item closes with no command
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+[notice ] Settings: page opened (scene/media auto-cycle paused; artwork keeps running)
+[notice ] HudCatalog: closed (covered or HUD hidden)
+[harness] ok   Settings takes precedence and closes the catalog
+[notice ] Settings: page closed (automation resumes with a fresh period)
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] SceneManager: SelectScene "mosaic-assembly" accepted
+[harness] ok   direct request accepted
+[notice ] SceneManager: SelectScene "raw-video" rejected (transition in progress)
+[harness] ok   a second request during the transition is rejected, not queued
+[harness] ok   mode selection rejected during the transition
+[notice ] HudCatalog: closed (list empty)
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] SceneManager: scene "mosaic-assembly" is now the active owner
+[harness] ok   mode catalog closed when its scene went away
+[harness] ok   arrived at exactly the requested scene (mosaic-assembly)
+[harness] ok   unknown mode and media ids are rejected
+[notice ] SceneManager: SelectScene "no-such-scene" RejectedUnknownScene
+[harness] ok   unknown scene id is rejected
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "raw-video" accepted
+[notice ] HudCatalog: SceneManager::SelectScene raw-video, accepted=1
+[notice ] SceneManager: scene "raw-video" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene mosaic-assembly -> raw-video: owner reports it selected (attempts 1)
+[harness] ok   scene mosaic-assembly -> raw-video: no intermediate selection
+[harness] ok   scene mosaic-assembly -> raw-video: focus back on its selector
+[harness] ok   raw-video: empty mode catalog, no mode stop
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "blob-region-prototype" accepted
+[notice ] HudCatalog: SceneManager::SelectScene blob-region-prototype, accepted=1
+[notice ] SceneManager: scene "blob-region-prototype" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 884x611
+[harness] ok   scene raw-video -> blob-region-prototype: owner reports it selected (attempts 1)
+[harness] ok   scene raw-video -> blob-region-prototype: no intermediate selection
+[harness] ok   scene raw-video -> blob-region-prototype: focus back on its selector
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[harness] screenshot skin-0-scene.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot skin-0-mode.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+[harness] screenshot skin-0-media.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "fragment-trail" accepted
+[notice ] HudCatalog: SceneManager::SelectScene fragment-trail, accepted=1
+2026-11-28 09:30:53.312 experience_runtime[80009:2269246] video file loaded at 960 x 540 @ 24.000000 fps
+[notice ] TimeOffsetVideoBuffer: loadExplicit: loaded /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/shared/media/Crystal_Bloom.mp4
+[notice ] ShaderLibrary: loaded: desaturate
+[notice ] ShaderLibrary: loaded: invert
+[notice ] ShaderLibrary: loaded: recolor
+[notice ] ShaderLibrary: loaded: threshold
+[notice ] ShaderLibrary: loaded: dither
+[notice ] ShaderLibrary: loaded: solarize
+[notice ] ShaderLibrary: loaded: scanlines
+[notice ] ShaderLibrary: loaded: channelshift
+[notice ] ShaderLibrary: loaded: hue_rotate
+[notice ] ShaderLibrary: loaded: ascii_solarpunk
+[notice ] ShaderLibrary: loaded: heatmap_recolor
+[notice ] ShaderLibrary: loaded: bioluminescence
+[notice ] ShaderLibrary: loaded: chromatic_aberration
+[notice ] ShaderLibrary: loaded: edge_glow
+[notice ] ShaderLibrary: loaded: ink_outlines
+[notice ] ShaderLibrary: loaded: pixel_drift
+[notice ] ShaderLibrary: loaded: pixel_sorting
+[notice ] ShaderLibrary: loaded: water_refraction
+[ error ] ofDirectory: listDir:() source directory does not exist: "../../../data/fragment-trail/backgrounds/"
+[ error ] ofDirectory: listDir:() source directory does not exist: "../../../data/fragment-trail/backgrounds/"
+[ error ] ofDirectory: listDir:() source directory does not exist: "../../../data/fragment-trail/backgrounds/"
+[notice ] SceneManager: scene "fragment-trail" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene blob-region-prototype -> fragment-trail: owner reports it selected (attempts 1)
+[harness] ok   scene blob-region-prototype -> fragment-trail: no intermediate selection
+[harness] ok   scene blob-region-prototype -> fragment-trail: focus back on its selector
+[harness] scene fragment-trail: 4 modes
+[harness] ok   fragment-trail: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-fragment-trail.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode backdrop_effect, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode effect_varied -> backdrop_effect: owner reports it selected (attempts 1)
+[harness] ok   mode effect_varied -> backdrop_effect: no intermediate selection
+[harness] ok   mode effect_varied -> backdrop_effect: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode effect_varied, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode backdrop_effect -> effect_varied: owner reports it selected (attempts 1)
+[harness] ok   mode backdrop_effect -> effect_varied: no intermediate selection
+[harness] ok   mode backdrop_effect -> effect_varied: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode effect_param_variant, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode effect_varied -> effect_param_variant: owner reports it selected (attempts 1)
+[harness] ok   mode effect_varied -> effect_param_variant: no intermediate selection
+[harness] ok   mode effect_varied -> effect_param_variant: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode backdrop_effect, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode effect_param_variant -> backdrop_effect: owner reports it selected (attempts 1)
+[harness] ok   mode effect_param_variant -> backdrop_effect: no intermediate selection
+[harness] ok   mode effect_param_variant -> backdrop_effect: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:31:12.580 experience_runtime[80009:2268936] video file loaded at 960 x 540 @ 24.000000 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.d0a9a208, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+2026-11-28 09:31:12.610 experience_runtime[80009:2268935] video file loaded at 960 x 540 @ 24.000000 fps
+[notice ] TimeOffsetVideoBuffer: loadExplicit: loaded /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/shared/media/Neon_Drip.mp4
+[harness] ok   media media.auto.0b153878 -> media.auto.d0a9a208: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.0b153878 -> media.auto.d0a9a208: no intermediate selection
+[harness] ok   media media.auto.0b153878 -> media.auto.d0a9a208: exactly one media activation
+[harness] ok   media media.auto.0b153878 -> media.auto.d0a9a208: focus back on its selector
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "phosphor-contours" accepted
+[notice ] HudCatalog: SceneManager::SelectScene phosphor-contours, accepted=1
+[notice ] SceneManager: scene "phosphor-contours" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene fragment-trail -> phosphor-contours: owner reports it selected (attempts 1)
+[harness] ok   scene fragment-trail -> phosphor-contours: no intermediate selection
+[harness] ok   scene fragment-trail -> phosphor-contours: focus back on its selector
+[harness] scene phosphor-contours: 4 modes
+[harness] ok   phosphor-contours: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-phosphor-contours.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode scanlines, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode topology -> scanlines: owner reports it selected (attempts 1)
+[harness] ok   mode topology -> scanlines: no intermediate selection
+[harness] ok   mode topology -> scanlines: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode topology, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode scanlines -> topology: owner reports it selected (attempts 1)
+[harness] ok   mode scanlines -> topology: no intermediate selection
+[harness] ok   mode scanlines -> topology: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode isolines, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode topology -> isolines: owner reports it selected (attempts 1)
+[harness] ok   mode topology -> isolines: no intermediate selection
+[harness] ok   mode topology -> isolines: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode strata, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode isolines -> strata: owner reports it selected (attempts 1)
+[harness] ok   mode isolines -> strata: no intermediate selection
+[harness] ok   mode isolines -> strata: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:31:35.912 experience_runtime[80009:2269050] video file loaded at 960 x 540 @ 29.970030 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.644595e0, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.d0a9a208 -> media.auto.644595e0: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.d0a9a208 -> media.auto.644595e0: no intermediate selection
+[harness] ok   media media.auto.d0a9a208 -> media.auto.644595e0: exactly one media activation
+[harness] ok   media media.auto.d0a9a208 -> media.auto.644595e0: focus back on its selector
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "optical-lens" accepted
+[notice ] HudCatalog: SceneManager::SelectScene optical-lens, accepted=1
+[notice ] SceneManager: scene "optical-lens" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene phosphor-contours -> optical-lens: owner reports it selected (attempts 1)
+[harness] ok   scene phosphor-contours -> optical-lens: no intermediate selection
+[harness] ok   scene phosphor-contours -> optical-lens: focus back on its selector
+[harness] scene optical-lens: 7 modes
+[harness] ok   optical-lens: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-optical-lens.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode rising_bubbles, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode portrait_capsule -> rising_bubbles: owner reports it selected (attempts 1)
+[harness] ok   mode portrait_capsule -> rising_bubbles: no intermediate selection
+[harness] ok   mode portrait_capsule -> rising_bubbles: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode portrait_capsule, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode rising_bubbles -> portrait_capsule: owner reports it selected (attempts 1)
+[harness] ok   mode rising_bubbles -> portrait_capsule: no intermediate selection
+[harness] ok   mode rising_bubbles -> portrait_capsule: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode specimen_lens, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode portrait_capsule -> specimen_lens: owner reports it selected (attempts 1)
+[harness] ok   mode portrait_capsule -> specimen_lens: no intermediate selection
+[harness] ok   mode portrait_capsule -> specimen_lens: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode drift_field, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode specimen_lens -> drift_field: owner reports it selected (attempts 1)
+[harness] ok   mode specimen_lens -> drift_field: no intermediate selection
+[harness] ok   mode specimen_lens -> drift_field: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode metaballs, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode drift_field -> metaballs: owner reports it selected (attempts 1)
+[harness] ok   mode drift_field -> metaballs: no intermediate selection
+[harness] ok   mode drift_field -> metaballs: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode pill_rows, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode metaballs -> pill_rows: owner reports it selected (attempts 1)
+[harness] ok   mode metaballs -> pill_rows: no intermediate selection
+[harness] ok   mode metaballs -> pill_rows: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode bounce, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode pill_rows -> bounce: owner reports it selected (attempts 1)
+[harness] ok   mode pill_rows -> bounce: no intermediate selection
+[harness] ok   mode pill_rows -> bounce: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:32:12.844 experience_runtime[80009:2269050] video file loaded at 960 x 540 @ 23.976025 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.4a619257, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.644595e0 -> media.auto.4a619257: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.644595e0 -> media.auto.4a619257: no intermediate selection
+[harness] ok   media media.auto.644595e0 -> media.auto.4a619257: exactly one media activation
+[harness] ok   media media.auto.644595e0 -> media.auto.4a619257: focus back on its selector
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "shared-effects-gallery" accepted
+[notice ] HudCatalog: SceneManager::SelectScene shared-effects-gallery, accepted=1
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] SceneManager: scene "shared-effects-gallery" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene optical-lens -> shared-effects-gallery: owner reports it selected (attempts 1)
+[harness] ok   scene optical-lens -> shared-effects-gallery: no intermediate selection
+[harness] ok   scene optical-lens -> shared-effects-gallery: focus back on its selector
+[harness] scene shared-effects-gallery: 18 modes
+[harness] ok   shared-effects-gallery: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-shared-effects-gallery.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode hue_rotate, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode desaturate -> hue_rotate: owner reports it selected (attempts 1)
+[harness] ok   mode desaturate -> hue_rotate: no intermediate selection
+[harness] ok   mode desaturate -> hue_rotate: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode desaturate, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode hue_rotate -> desaturate: owner reports it selected (attempts 1)
+[harness] ok   mode hue_rotate -> desaturate: no intermediate selection
+[harness] ok   mode hue_rotate -> desaturate: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode invert, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode desaturate -> invert: owner reports it selected (attempts 1)
+[harness] ok   mode desaturate -> invert: no intermediate selection
+[harness] ok   mode desaturate -> invert: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode solarize, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode invert -> solarize: owner reports it selected (attempts 1)
+[harness] ok   mode invert -> solarize: no intermediate selection
+[harness] ok   mode invert -> solarize: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode scanlines, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode solarize -> scanlines: owner reports it selected (attempts 1)
+[harness] ok   mode solarize -> scanlines: no intermediate selection
+[harness] ok   mode solarize -> scanlines: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode recolor, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode scanlines -> recolor: owner reports it selected (attempts 1)
+[harness] ok   mode scanlines -> recolor: no intermediate selection
+[harness] ok   mode scanlines -> recolor: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode threshold, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode recolor -> threshold: owner reports it selected (attempts 1)
+[harness] ok   mode recolor -> threshold: no intermediate selection
+[harness] ok   mode recolor -> threshold: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode dither, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode threshold -> dither: owner reports it selected (attempts 1)
+[harness] ok   mode threshold -> dither: no intermediate selection
+[harness] ok   mode threshold -> dither: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode channelshift, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode dither -> channelshift: owner reports it selected (attempts 1)
+[harness] ok   mode dither -> channelshift: no intermediate selection
+[harness] ok   mode dither -> channelshift: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode heatmap_recolor, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode channelshift -> heatmap_recolor: owner reports it selected (attempts 1)
+[harness] ok   mode channelshift -> heatmap_recolor: no intermediate selection
+[harness] ok   mode channelshift -> heatmap_recolor: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode ascii_solarpunk, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode heatmap_recolor -> ascii_solarpunk: owner reports it selected (attempts 1)
+[harness] ok   mode heatmap_recolor -> ascii_solarpunk: no intermediate selection
+[harness] ok   mode heatmap_recolor -> ascii_solarpunk: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode bioluminescence, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode ascii_solarpunk -> bioluminescence: owner reports it selected (attempts 1)
+[harness] ok   mode ascii_solarpunk -> bioluminescence: no intermediate selection
+[harness] ok   mode ascii_solarpunk -> bioluminescence: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode chromatic_aberration, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode bioluminescence -> chromatic_aberration: owner reports it selected (attempts 1)
+[harness] ok   mode bioluminescence -> chromatic_aberration: no intermediate selection
+[harness] ok   mode bioluminescence -> chromatic_aberration: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode edge_glow, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode chromatic_aberration -> edge_glow: owner reports it selected (attempts 1)
+[harness] ok   mode chromatic_aberration -> edge_glow: no intermediate selection
+[harness] ok   mode chromatic_aberration -> edge_glow: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode ink_outlines, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode edge_glow -> ink_outlines: owner reports it selected (attempts 1)
+[harness] ok   mode edge_glow -> ink_outlines: no intermediate selection
+[harness] ok   mode edge_glow -> ink_outlines: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode pixel_drift, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode ink_outlines -> pixel_drift: owner reports it selected (attempts 1)
+[harness] ok   mode ink_outlines -> pixel_drift: no intermediate selection
+[harness] ok   mode ink_outlines -> pixel_drift: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode pixel_sorting, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode pixel_drift -> pixel_sorting: owner reports it selected (attempts 1)
+[harness] ok   mode pixel_drift -> pixel_sorting: no intermediate selection
+[harness] ok   mode pixel_drift -> pixel_sorting: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=18
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode water_refraction, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode pixel_sorting -> water_refraction: owner reports it selected (attempts 1)
+[harness] ok   mode pixel_sorting -> water_refraction: no intermediate selection
+[harness] ok   mode pixel_sorting -> water_refraction: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:33:21.645 experience_runtime[80009:2269245] video file loaded at 960 x 540 @ 24.000000 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.b5b696ee, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.4a619257 -> media.auto.b5b696ee: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.4a619257 -> media.auto.b5b696ee: no intermediate selection
+[harness] ok   media media.auto.4a619257 -> media.auto.b5b696ee: exactly one media activation
+[harness] ok   media media.auto.4a619257 -> media.auto.b5b696ee: focus back on its selector
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "temporal-fields" accepted
+[notice ] HudCatalog: SceneManager::SelectScene temporal-fields, accepted=1
+2026-11-28 09:33:25.677 experience_runtime[80009:2268935] video file loaded at 960 x 540 @ 24.000000 fps
+[notice ] TimeOffsetVideoBuffer: loadExplicit: loaded /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/shared/media/Calm_Ocean.mp4
+[notice ] ShaderLibrary: loaded: desaturate
+[notice ] ShaderLibrary: loaded: invert
+[notice ] ShaderLibrary: loaded: recolor
+[notice ] ShaderLibrary: loaded: threshold
+[notice ] ShaderLibrary: loaded: dither
+[notice ] ShaderLibrary: loaded: solarize
+[notice ] ShaderLibrary: loaded: scanlines
+[notice ] ShaderLibrary: loaded: channelshift
+[notice ] ShaderLibrary: loaded: hue_rotate
+[notice ] ShaderLibrary: loaded: ascii_solarpunk
+[notice ] ShaderLibrary: loaded: heatmap_recolor
+[notice ] ShaderLibrary: loaded: bioluminescence
+[notice ] ShaderLibrary: loaded: chromatic_aberration
+[notice ] ShaderLibrary: loaded: edge_glow
+[notice ] ShaderLibrary: loaded: ink_outlines
+[notice ] ShaderLibrary: loaded: pixel_drift
+[notice ] ShaderLibrary: loaded: pixel_sorting
+[notice ] ShaderLibrary: loaded: water_refraction
+[notice ] EffectKnowledgeBase: skipped duplicate whitelist entry for ascii_solarpunk
+[notice ] EffectKnowledgeBase: skipped duplicate whitelist entry for dither
+[notice ] SceneManager: scene "temporal-fields" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene shared-effects-gallery -> temporal-fields: owner reports it selected (attempts 1)
+[harness] ok   scene shared-effects-gallery -> temporal-fields: no intermediate selection
+[harness] ok   scene shared-effects-gallery -> temporal-fields: focus back on its selector
+[harness] scene temporal-fields: 9 modes
+[harness] ok   temporal-fields: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-temporal-fields.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode telescoping_frames, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode bsp -> telescoping_frames: owner reports it selected (attempts 1)
+[harness] ok   mode bsp -> telescoping_frames: no intermediate selection
+[harness] ok   mode bsp -> telescoping_frames: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode bsp, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode telescoping_frames -> bsp: owner reports it selected (attempts 1)
+[harness] ok   mode telescoping_frames -> bsp: no intermediate selection
+[harness] ok   mode telescoping_frames -> bsp: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode blob_grid, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode bsp -> blob_grid: owner reports it selected (attempts 1)
+[harness] ok   mode bsp -> blob_grid: no intermediate selection
+[harness] ok   mode bsp -> blob_grid: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode bands, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode blob_grid -> bands: owner reports it selected (attempts 1)
+[harness] ok   mode blob_grid -> bands: no intermediate selection
+[harness] ok   mode blob_grid -> bands: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode column_grid, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode bands -> column_grid: owner reports it selected (attempts 1)
+[harness] ok   mode bands -> column_grid: no intermediate selection
+[harness] ok   mode bands -> column_grid: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode particle_field, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode column_grid -> particle_field: owner reports it selected (attempts 1)
+[harness] ok   mode column_grid -> particle_field: no intermediate selection
+[harness] ok   mode column_grid -> particle_field: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode ecological_succession, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode particle_field -> ecological_succession: owner reports it selected (attempts 1)
+[harness] ok   mode particle_field -> ecological_succession: no intermediate selection
+[harness] ok   mode particle_field -> ecological_succession: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode network_growth, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode ecological_succession -> network_growth: owner reports it selected (attempts 1)
+[harness] ok   mode ecological_succession -> network_growth: no intermediate selection
+[harness] ok   mode ecological_succession -> network_growth: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=9
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode temporal_tides, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode network_growth -> temporal_tides: owner reports it selected (attempts 1)
+[harness] ok   mode network_growth -> temporal_tides: no intermediate selection
+[harness] ok   mode network_growth -> temporal_tides: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:34:01.281 experience_runtime[80009:2269050] video file loaded at 960 x 540 @ 29.970030 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.2c15ecd7, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+2026-11-28 09:34:01.318 experience_runtime[80009:2268936] video file loaded at 960 x 540 @ 29.970030 fps
+[notice ] TimeOffsetVideoBuffer: loadExplicit: loaded /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/shared/media/Hurricane_Milton.mp4
+[harness] ok   media media.auto.b5b696ee -> media.auto.2c15ecd7: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.b5b696ee -> media.auto.2c15ecd7: no intermediate selection
+[harness] ok   media media.auto.b5b696ee -> media.auto.2c15ecd7: exactly one media activation
+[harness] ok   media media.auto.b5b696ee -> media.auto.2c15ecd7: focus back on its selector
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "quadrant-crosshair" accepted
+[notice ] HudCatalog: SceneManager::SelectScene quadrant-crosshair, accepted=1
+[notice ] SceneManager: scene "quadrant-crosshair" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene temporal-fields -> quadrant-crosshair: owner reports it selected (attempts 1)
+[harness] ok   scene temporal-fields -> quadrant-crosshair: no intermediate selection
+[harness] ok   scene temporal-fields -> quadrant-crosshair: focus back on its selector
+[harness] scene quadrant-crosshair: 7 modes
+[harness] ok   quadrant-crosshair: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-quadrant-crosshair.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode motion_nervous, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode motion_drift -> motion_nervous: owner reports it selected (attempts 1)
+[harness] ok   mode motion_drift -> motion_nervous: no intermediate selection
+[harness] ok   mode motion_drift -> motion_nervous: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode motion_drift, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode motion_nervous -> motion_drift: owner reports it selected (attempts 1)
+[harness] ok   mode motion_nervous -> motion_drift: no intermediate selection
+[harness] ok   mode motion_nervous -> motion_drift: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode motion_scan, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode motion_drift -> motion_scan: owner reports it selected (attempts 1)
+[harness] ok   mode motion_drift -> motion_scan: no intermediate selection
+[harness] ok   mode motion_drift -> motion_scan: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode motion_hunt, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode motion_scan -> motion_hunt: owner reports it selected (attempts 1)
+[harness] ok   mode motion_scan -> motion_hunt: no intermediate selection
+[harness] ok   mode motion_scan -> motion_hunt: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode motion_orbit, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode motion_hunt -> motion_orbit: owner reports it selected (attempts 1)
+[harness] ok   mode motion_hunt -> motion_orbit: no intermediate selection
+[harness] ok   mode motion_hunt -> motion_orbit: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode linework, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode motion_orbit -> linework: owner reports it selected (attempts 1)
+[harness] ok   mode motion_orbit -> linework: no intermediate selection
+[harness] ok   mode motion_orbit -> linework: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=7
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode relay, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode linework -> relay: owner reports it selected (attempts 1)
+[harness] ok   mode linework -> relay: no intermediate selection
+[harness] ok   mode linework -> relay: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:34:34.410 experience_runtime[80009:2268935] video file loaded at 960 x 540 @ 29.970032 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.497121bc, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.2c15ecd7 -> media.auto.497121bc: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.2c15ecd7 -> media.auto.497121bc: no intermediate selection
+[harness] ok   media media.auto.2c15ecd7 -> media.auto.497121bc: exactly one media activation
+[harness] ok   media media.auto.2c15ecd7 -> media.auto.497121bc: focus back on its selector
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "shred-reconstruction" accepted
+[notice ] HudCatalog: SceneManager::SelectScene shred-reconstruction, accepted=1
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] SceneManager: scene "shred-reconstruction" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene quadrant-crosshair -> shred-reconstruction: owner reports it selected (attempts 1)
+[harness] ok   scene quadrant-crosshair -> shred-reconstruction: no intermediate selection
+[harness] ok   scene quadrant-crosshair -> shred-reconstruction: focus back on its selector
+[harness] scene shred-reconstruction: 13 modes
+[harness] ok   shred-reconstruction: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-shred-reconstruction.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode conveyor, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode shred -> conveyor: owner reports it selected (attempts 1)
+[harness] ok   mode shred -> conveyor: no intermediate selection
+[harness] ok   mode shred -> conveyor: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode shred, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode conveyor -> shred: owner reports it selected (attempts 1)
+[harness] ok   mode conveyor -> shred: no intermediate selection
+[harness] ok   mode conveyor -> shred: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode echo, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode shred -> echo: owner reports it selected (attempts 1)
+[harness] ok   mode shred -> echo: no intermediate selection
+[harness] ok   mode shred -> echo: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode scan, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode echo -> scan: owner reports it selected (attempts 1)
+[harness] ok   mode echo -> scan: no intermediate selection
+[harness] ok   mode echo -> scan: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode fault, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode scan -> fault: owner reports it selected (attempts 1)
+[harness] ok   mode scan -> fault: no intermediate selection
+[harness] ok   mode scan -> fault: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode accordion, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode fault -> accordion: owner reports it selected (attempts 1)
+[harness] ok   mode fault -> accordion: no intermediate selection
+[harness] ok   mode fault -> accordion: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode magnet, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode accordion -> magnet: owner reports it selected (attempts 1)
+[harness] ok   mode accordion -> magnet: no intermediate selection
+[harness] ok   mode accordion -> magnet: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode recursive, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode magnet -> recursive: owner reports it selected (attempts 1)
+[harness] ok   mode magnet -> recursive: no intermediate selection
+[harness] ok   mode magnet -> recursive: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode weave, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode recursive -> weave: owner reports it selected (attempts 1)
+[harness] ok   mode recursive -> weave: no intermediate selection
+[harness] ok   mode recursive -> weave: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode symmetry, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode weave -> symmetry: owner reports it selected (attempts 1)
+[harness] ok   mode weave -> symmetry: no intermediate selection
+[harness] ok   mode weave -> symmetry: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode moire, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode symmetry -> moire: owner reports it selected (attempts 1)
+[harness] ok   mode symmetry -> moire: no intermediate selection
+[harness] ok   mode symmetry -> moire: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode block, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode moire -> block: owner reports it selected (attempts 1)
+[harness] ok   mode moire -> block: no intermediate selection
+[harness] ok   mode moire -> block: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=13
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode interrupt, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode block -> interrupt: owner reports it selected (attempts 1)
+[harness] ok   mode block -> interrupt: no intermediate selection
+[harness] ok   mode block -> interrupt: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:35:27.279 experience_runtime[80009:2269995] video file loaded at 960 x 540 @ 24.000000 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.768dc974, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.497121bc -> media.auto.768dc974: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.497121bc -> media.auto.768dc974: no intermediate selection
+[harness] ok   media media.auto.497121bc -> media.auto.768dc974: exactly one media activation
+[harness] ok   media media.auto.497121bc -> media.auto.768dc974: focus back on its selector
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "temporal-seismograph" accepted
+[notice ] HudCatalog: SceneManager::SelectScene temporal-seismograph, accepted=1
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene shred-reconstruction -> temporal-seismograph: owner reports it selected (attempts 1)
+[harness] ok   scene shred-reconstruction -> temporal-seismograph: no intermediate selection
+[harness] ok   scene shred-reconstruction -> temporal-seismograph: focus back on its selector
+[harness] scene temporal-seismograph: 5 modes
+[harness] ok   temporal-seismograph: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=5
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-temporal-seismograph.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=5
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode horizontal, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode line -> horizontal: owner reports it selected (attempts 1)
+[harness] ok   mode line -> horizontal: no intermediate selection
+[harness] ok   mode line -> horizontal: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=5
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode line, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode horizontal -> line: owner reports it selected (attempts 1)
+[harness] ok   mode horizontal -> line: no intermediate selection
+[harness] ok   mode horizontal -> line: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=5
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode zigzag, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode line -> zigzag: owner reports it selected (attempts 1)
+[harness] ok   mode line -> zigzag: no intermediate selection
+[harness] ok   mode line -> zigzag: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=5
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode dual-fall, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode zigzag -> dual-fall: owner reports it selected (attempts 1)
+[harness] ok   mode zigzag -> dual-fall: no intermediate selection
+[harness] ok   mode zigzag -> dual-fall: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=5
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode radial, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode dual-fall -> radial: owner reports it selected (attempts 1)
+[harness] ok   mode dual-fall -> radial: no intermediate selection
+[harness] ok   mode dual-fall -> radial: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:35:53.777 experience_runtime[80009:2269063] video file loaded at 960 x 540 @ 29.970030 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.c15c43ce, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.768dc974 -> media.auto.c15c43ce: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.768dc974 -> media.auto.c15c43ce: no intermediate selection
+[harness] ok   media media.auto.768dc974 -> media.auto.c15c43ce: exactly one media activation
+[harness] ok   media media.auto.768dc974 -> media.auto.c15c43ce: focus back on its selector
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "raw-video" accepted
+[notice ] HudCatalog: SceneManager::SelectScene raw-video, accepted=1
+[notice ] SceneManager: scene "raw-video" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene temporal-seismograph -> raw-video: owner reports it selected (attempts 1)
+[harness] ok   scene temporal-seismograph -> raw-video: no intermediate selection
+[harness] ok   scene temporal-seismograph -> raw-video: focus back on its selector
+[harness] scene raw-video: 0 modes
+[harness] ok   raw-video: only raw-video has no modes
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:36:01.178 experience_runtime[80009:2269063] video file loaded at 960 x 540 @ 30.000000 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.7021ad87, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.c15c43ce -> media.auto.7021ad87: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.c15c43ce -> media.auto.7021ad87: no intermediate selection
+[harness] ok   media media.auto.c15c43ce -> media.auto.7021ad87: exactly one media activation
+[harness] ok   media media.auto.c15c43ce -> media.auto.7021ad87: focus back on its selector
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "blueprint_emergence" accepted
+[notice ] HudCatalog: SceneManager::SelectScene blueprint_emergence, accepted=1
+[notice ] ShaderLibrary: loaded: desaturate
+[notice ] ShaderLibrary: loaded: invert
+[notice ] ShaderLibrary: loaded: recolor
+[notice ] ShaderLibrary: loaded: threshold
+[notice ] ShaderLibrary: loaded: dither
+[notice ] ShaderLibrary: loaded: solarize
+[notice ] ShaderLibrary: loaded: scanlines
+[notice ] ShaderLibrary: loaded: channelshift
+[notice ] ShaderLibrary: loaded: hue_rotate
+[notice ] ShaderLibrary: loaded: ascii_solarpunk
+[notice ] ShaderLibrary: loaded: heatmap_recolor
+[notice ] ShaderLibrary: loaded: bioluminescence
+[notice ] ShaderLibrary: loaded: chromatic_aberration
+[notice ] ShaderLibrary: loaded: edge_glow
+[notice ] ShaderLibrary: loaded: ink_outlines
+[notice ] ShaderLibrary: loaded: pixel_drift
+[notice ] ShaderLibrary: loaded: pixel_sorting
+[notice ] ShaderLibrary: loaded: water_refraction
+[notice ] CompositionBase: starting cycle, seed=356970334
+[notice ] SceneManager: scene "blueprint_emergence" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene raw-video -> blueprint_emergence: owner reports it selected (attempts 1)
+[harness] ok   scene raw-video -> blueprint_emergence: no intermediate selection
+[harness] ok   scene raw-video -> blueprint_emergence: focus back on its selector
+[harness] scene blueprint_emergence: 6 modes
+[harness] ok   blueprint_emergence: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-blueprint_emergence.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] CompositionBase: starting cycle, seed=-614026513
+[notice ] HudCatalog: Scene::selectMode contact_sheet, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode ghost_layers -> contact_sheet: owner reports it selected (attempts 1)
+[harness] ok   mode ghost_layers -> contact_sheet: no intermediate selection
+[harness] ok   mode ghost_layers -> contact_sheet: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 399x291
+[notice ] CompositionBase: starting cycle, seed=-73707318
+[notice ] HudCatalog: Scene::selectMode ghost_layers, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode contact_sheet -> ghost_layers: owner reports it selected (attempts 1)
+[harness] ok   mode contact_sheet -> ghost_layers: no intermediate selection
+[harness] ok   mode contact_sheet -> ghost_layers: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] CompositionBase: starting cycle, seed=-1620601860
+[notice ] HudCatalog: Scene::selectMode editorial_collage, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode ghost_layers -> editorial_collage: owner reports it selected (attempts 1)
+[harness] ok   mode ghost_layers -> editorial_collage: no intermediate selection
+[harness] ok   mode ghost_layers -> editorial_collage: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] CompositionBase: starting cycle, seed=-604407930
+[notice ] HudCatalog: Scene::selectMode strata, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode editorial_collage -> strata: owner reports it selected (attempts 1)
+[harness] ok   mode editorial_collage -> strata: no intermediate selection
+[harness] ok   mode editorial_collage -> strata: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] CompositionBase: starting cycle, seed=-96205266
+[notice ] HudCatalog: Scene::selectMode exploded_view, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode strata -> exploded_view: owner reports it selected (attempts 1)
+[harness] ok   mode strata -> exploded_view: no intermediate selection
+[harness] ok   mode strata -> exploded_view: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 243x106
+[notice ] CompositionBase: starting cycle, seed=-2133125498
+[notice ] HudCatalog: Scene::selectMode section_cut, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode exploded_view -> section_cut: owner reports it selected (attempts 1)
+[harness] ok   mode exploded_view -> section_cut: no intermediate selection
+[harness] ok   mode exploded_view -> section_cut: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x224
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:36:31.212 experience_runtime[80009:2269255] video file loaded at 960 x 540 @ 24.000000 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.46d6aa46, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.7021ad87 -> media.auto.46d6aa46: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.7021ad87 -> media.auto.46d6aa46: no intermediate selection
+[harness] ok   media media.auto.7021ad87 -> media.auto.46d6aa46: exactly one media activation
+[harness] ok   media media.auto.7021ad87 -> media.auto.46d6aa46: focus back on its selector
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x225
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x226
+[notice ] HudCatalog: open kind=0 items=14
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x227
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x228
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x229
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x230
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x231
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x232
+[harness] ok   scene catalog opens with Enter
+[notice ] VideoRegionEffectRenderer: scratch FBOs (re)allocated to 1200x233
+[notice ] SceneManager: SelectScene "crt-phosphor" accepted
+[notice ] HudCatalog: SceneManager::SelectScene crt-phosphor, accepted=1
+[notice ] SceneManager: scene "crt-phosphor" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene blueprint_emergence -> crt-phosphor: owner reports it selected (attempts 1)
+[harness] ok   scene blueprint_emergence -> crt-phosphor: no intermediate selection
+[harness] ok   scene blueprint_emergence -> crt-phosphor: focus back on its selector
+[harness] scene crt-phosphor: 4 modes
+[harness] ok   crt-phosphor: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-crt-phosphor.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode phosphor_memory, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode phosphor_portrait -> phosphor_memory: owner reports it selected (attempts 1)
+[harness] ok   mode phosphor_portrait -> phosphor_memory: no intermediate selection
+[harness] ok   mode phosphor_portrait -> phosphor_memory: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode phosphor_portrait, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode phosphor_memory -> phosphor_portrait: owner reports it selected (attempts 1)
+[harness] ok   mode phosphor_memory -> phosphor_portrait: no intermediate selection
+[harness] ok   mode phosphor_memory -> phosphor_portrait: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode raster_excavation, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode phosphor_portrait -> raster_excavation: owner reports it selected (attempts 1)
+[harness] ok   mode phosphor_portrait -> raster_excavation: no intermediate selection
+[harness] ok   mode phosphor_portrait -> raster_excavation: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode signal_columns, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode raster_excavation -> signal_columns: owner reports it selected (attempts 1)
+[harness] ok   mode raster_excavation -> signal_columns: no intermediate selection
+[harness] ok   mode raster_excavation -> signal_columns: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:36:54.645 experience_runtime[80009:2271869] video file loaded at 960 x 540 @ 30.000002 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.b6b38c6d, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.46d6aa46 -> media.auto.b6b38c6d: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.46d6aa46 -> media.auto.b6b38c6d: no intermediate selection
+[harness] ok   media media.auto.46d6aa46 -> media.auto.b6b38c6d: exactly one media activation
+[harness] ok   media media.auto.46d6aa46 -> media.auto.b6b38c6d: focus back on its selector
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "mosaic-assembly" accepted
+[notice ] HudCatalog: SceneManager::SelectScene mosaic-assembly, accepted=1
+[notice ] SceneManager: scene "mosaic-assembly" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene crt-phosphor -> mosaic-assembly: owner reports it selected (attempts 1)
+[harness] ok   scene crt-phosphor -> mosaic-assembly: no intermediate selection
+[harness] ok   scene crt-phosphor -> mosaic-assembly: focus back on its selector
+[harness] scene mosaic-assembly: 14 modes
+[harness] ok   mosaic-assembly: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-mosaic-assembly.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode CELLULAR_GROWTH, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode OPEN_SLOT_PUZZLE -> CELLULAR_GROWTH: owner reports it selected (attempts 1)
+[harness] ok   mode OPEN_SLOT_PUZZLE -> CELLULAR_GROWTH: no intermediate selection
+[harness] ok   mode OPEN_SLOT_PUZZLE -> CELLULAR_GROWTH: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode OPEN_SLOT_PUZZLE, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode CELLULAR_GROWTH -> OPEN_SLOT_PUZZLE: owner reports it selected (attempts 1)
+[harness] ok   mode CELLULAR_GROWTH -> OPEN_SLOT_PUZZLE: no intermediate selection
+[harness] ok   mode CELLULAR_GROWTH -> OPEN_SLOT_PUZZLE: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode MIRROR_QUARTET, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode OPEN_SLOT_PUZZLE -> MIRROR_QUARTET: owner reports it selected (attempts 1)
+[harness] ok   mode OPEN_SLOT_PUZZLE -> MIRROR_QUARTET: no intermediate selection
+[harness] ok   mode OPEN_SLOT_PUZZLE -> MIRROR_QUARTET: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode KALEIDOSCOPE_FIELD, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode MIRROR_QUARTET -> KALEIDOSCOPE_FIELD: owner reports it selected (attempts 1)
+[harness] ok   mode MIRROR_QUARTET -> KALEIDOSCOPE_FIELD: no intermediate selection
+[harness] ok   mode MIRROR_QUARTET -> KALEIDOSCOPE_FIELD: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode CHROMATIC_OCCUPATION, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode KALEIDOSCOPE_FIELD -> CHROMATIC_OCCUPATION: owner reports it selected (attempts 1)
+[harness] ok   mode KALEIDOSCOPE_FIELD -> CHROMATIC_OCCUPATION: no intermediate selection
+[harness] ok   mode KALEIDOSCOPE_FIELD -> CHROMATIC_OCCUPATION: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode DISSOLVING_GRID, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode CHROMATIC_OCCUPATION -> DISSOLVING_GRID: owner reports it selected (attempts 1)
+[harness] ok   mode CHROMATIC_OCCUPATION -> DISSOLVING_GRID: no intermediate selection
+[harness] ok   mode CHROMATIC_OCCUPATION -> DISSOLVING_GRID: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode ECHO_MATRIX, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode DISSOLVING_GRID -> ECHO_MATRIX: owner reports it selected (attempts 1)
+[harness] ok   mode DISSOLVING_GRID -> ECHO_MATRIX: no intermediate selection
+[harness] ok   mode DISSOLVING_GRID -> ECHO_MATRIX: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode CHECKERBOARD_EXCHANGE, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode ECHO_MATRIX -> CHECKERBOARD_EXCHANGE: owner reports it selected (attempts 1)
+[harness] ok   mode ECHO_MATRIX -> CHECKERBOARD_EXCHANGE: no intermediate selection
+[harness] ok   mode ECHO_MATRIX -> CHECKERBOARD_EXCHANGE: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode HIERARCHICAL_MOSAIC, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode CHECKERBOARD_EXCHANGE -> HIERARCHICAL_MOSAIC: owner reports it selected (attempts 1)
+[harness] ok   mode CHECKERBOARD_EXCHANGE -> HIERARCHICAL_MOSAIC: no intermediate selection
+[harness] ok   mode CHECKERBOARD_EXCHANGE -> HIERARCHICAL_MOSAIC: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode CHROMATIC_EXCAVATION, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode HIERARCHICAL_MOSAIC -> CHROMATIC_EXCAVATION: owner reports it selected (attempts 1)
+[harness] ok   mode HIERARCHICAL_MOSAIC -> CHROMATIC_EXCAVATION: no intermediate selection
+[harness] ok   mode HIERARCHICAL_MOSAIC -> CHROMATIC_EXCAVATION: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode DOMINO_TRANSLATION, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode CHROMATIC_EXCAVATION -> DOMINO_TRANSLATION: owner reports it selected (attempts 1)
+[harness] ok   mode CHROMATIC_EXCAVATION -> DOMINO_TRANSLATION: no intermediate selection
+[harness] ok   mode CHROMATIC_EXCAVATION -> DOMINO_TRANSLATION: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode SYMMETRY_COLLAPSE, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode DOMINO_TRANSLATION -> SYMMETRY_COLLAPSE: owner reports it selected (attempts 1)
+[harness] ok   mode DOMINO_TRANSLATION -> SYMMETRY_COLLAPSE: no intermediate selection
+[harness] ok   mode DOMINO_TRANSLATION -> SYMMETRY_COLLAPSE: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode TRAVELING_APERTURE, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode SYMMETRY_COLLAPSE -> TRAVELING_APERTURE: owner reports it selected (attempts 1)
+[harness] ok   mode SYMMETRY_COLLAPSE -> TRAVELING_APERTURE: no intermediate selection
+[harness] ok   mode SYMMETRY_COLLAPSE -> TRAVELING_APERTURE: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=14
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode BLOCK_SLIDE, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode TRAVELING_APERTURE -> BLOCK_SLIDE: owner reports it selected (attempts 1)
+[harness] ok   mode TRAVELING_APERTURE -> BLOCK_SLIDE: no intermediate selection
+[harness] ok   mode TRAVELING_APERTURE -> BLOCK_SLIDE: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:37:50.251 experience_runtime[80009:2269257] video file loaded at 960 x 540 @ 30.000000 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.3838009d, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.b6b38c6d -> media.auto.3838009d: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.b6b38c6d -> media.auto.3838009d: no intermediate selection
+[harness] ok   media media.auto.b6b38c6d -> media.auto.3838009d: exactly one media activation
+[harness] ok   media media.auto.b6b38c6d -> media.auto.3838009d: focus back on its selector
+[notice ] HudFocus: focus -> interactive.region
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "novelty-atlas" accepted
+[notice ] HudCatalog: SceneManager::SelectScene novelty-atlas, accepted=1
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] SceneManager: scene "novelty-atlas" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene mosaic-assembly -> novelty-atlas: owner reports it selected (attempts 1)
+[harness] ok   scene mosaic-assembly -> novelty-atlas: no intermediate selection
+[harness] ok   scene mosaic-assembly -> novelty-atlas: focus back on its selector
+[harness] scene novelty-atlas: 6 modes
+[harness] ok   novelty-atlas: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-novelty-atlas.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode split_reveal, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode field_notes -> split_reveal: owner reports it selected (attempts 1)
+[harness] ok   mode field_notes -> split_reveal: no intermediate selection
+[harness] ok   mode field_notes -> split_reveal: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode field_notes, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode split_reveal -> field_notes: owner reports it selected (attempts 1)
+[harness] ok   mode split_reveal -> field_notes: no intermediate selection
+[harness] ok   mode split_reveal -> field_notes: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode contact_sheet, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode field_notes -> contact_sheet: owner reports it selected (attempts 1)
+[harness] ok   mode field_notes -> contact_sheet: no intermediate selection
+[harness] ok   mode field_notes -> contact_sheet: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode lens, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode contact_sheet -> lens: owner reports it selected (attempts 1)
+[harness] ok   mode contact_sheet -> lens: no intermediate selection
+[harness] ok   mode contact_sheet -> lens: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode differential, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode lens -> differential: owner reports it selected (attempts 1)
+[harness] ok   mode lens -> differential: no intermediate selection
+[harness] ok   mode lens -> differential: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=6
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode color_trays, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode differential -> color_trays: owner reports it selected (attempts 1)
+[harness] ok   mode differential -> color_trays: no intermediate selection
+[harness] ok   mode differential -> color_trays: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:38:20.211 experience_runtime[80009:2269063] video file loaded at 960 x 540 @ 29.970030 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.f26fab29, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.3838009d -> media.auto.f26fab29: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.3838009d -> media.auto.f26fab29: no intermediate selection
+[harness] ok   media media.auto.3838009d -> media.auto.f26fab29: exactly one media activation
+[harness] ok   media media.auto.3838009d -> media.auto.f26fab29: focus back on its selector
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[notice ] SceneManager: SelectScene "blob-region-prototype" accepted
+[notice ] HudCatalog: SceneManager::SelectScene blob-region-prototype, accepted=1
+[notice ] SceneManager: scene "blob-region-prototype" is now the active owner
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   scene novelty-atlas -> blob-region-prototype: owner reports it selected (attempts 1)
+[harness] ok   scene novelty-atlas -> blob-region-prototype: no intermediate selection
+[harness] ok   scene novelty-atlas -> blob-region-prototype: focus back on its selector
+[harness] scene blob-region-prototype: 4 modes
+[harness] ok   blob-region-prototype: catalog order and ids match the published mode status
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot mode-catalog-blob-region-prototype.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode analysis_overlay, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode desaturated_background -> analysis_overlay: owner reports it selected (attempts 1)
+[harness] ok   mode desaturated_background -> analysis_overlay: no intermediate selection
+[harness] ok   mode desaturated_background -> analysis_overlay: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode desaturated_background, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode analysis_overlay -> desaturated_background: owner reports it selected (attempts 1)
+[harness] ok   mode analysis_overlay -> desaturated_background: no intermediate selection
+[harness] ok   mode analysis_overlay -> desaturated_background: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode no_background, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode desaturated_background -> no_background: owner reports it selected (attempts 1)
+[harness] ok   mode desaturated_background -> no_background: no intermediate selection
+[harness] ok   mode desaturated_background -> no_background: focus back on its selector
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[notice ] HudCatalog: Scene::selectMode analysis_overlay, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   mode no_background -> analysis_overlay: owner reports it selected (attempts 1)
+[harness] ok   mode no_background -> analysis_overlay: no intermediate selection
+[harness] ok   mode no_background -> analysis_overlay: focus back on its selector
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+2026-11-28 09:38:43.512 experience_runtime[80009:2271868] video file loaded at 960 x 540 @ 30.000000 fps
+[notice ] HudCatalog: SharedVideo::select media.auto.731d3e18, accepted=1
+[notice ] HudCatalog: closed (owner confirmed the selection)
+[harness] ok   media media.auto.f26fab29 -> media.auto.731d3e18: owner reports it selected (attempts 1)
+[harness] ok   media media.auto.f26fab29 -> media.auto.731d3e18: no intermediate selection
+[harness] ok   media media.auto.f26fab29 -> media.auto.731d3e18: exactly one media activation
+[harness] ok   media media.auto.f26fab29 -> media.auto.731d3e18: focus back on its selector
+[notice ] HudSkin: optional controls/button faces: 3/3 loaded (idle, focused, active)
+[notice ] HudSkin: optional controls/scene_next/pressed.png: loaded
+[notice ] HudSkin: activated 'dark-moss-experimental' (previous skin released); peak GPU 7552644 B, steady 3789444 B
+[notice ] Typography: skin: dark-moss-experimental (night): font 'W3$iP Regular (Jaydenlikesfonts)' 13 px, spacing 1.00, color Pale sage, glow 0.00 (loads 6)
+[notice ] HudSkin: skin 'dark-moss-experimental' (night palette) — manual ('v')
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[harness] screenshot skin-1-scene.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot skin-1-mode.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+[harness] screenshot skin-1-media.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudSkin: optional controls/button faces: 3/3 loaded (idle, focused, active)
+[notice ] HudSkin: optional controls/scene_next/pressed.png: absent
+[notice ] HudSkin: activated 'abyssal-bioluminescence' (previous skin released); peak GPU 7552644 B, steady 3763200 B
+[notice ] Typography: skin: abyssal-bioluminescence (night): font 'W3$iP Regular (Jaydenlikesfonts)' 13 px, spacing 1.00, color HUD teal (current), glow 0.00 (loads 6)
+[notice ] HudSkin: skin 'abyssal-bioluminescence' (night palette) — manual ('v')
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[harness] screenshot skin-2-scene.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudCatalog: open kind=1 items=4
+[harness] ok   mode catalog opens with Enter
+[harness] screenshot skin-2-mode.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+[harness] screenshot skin-2-media.png
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+[notice ] HudCatalog: closed (cancelled)
+[notice ] HudCatalog: open kind=2 items=28
+[harness] ok   media catalog opens with Enter
+[harness] ok   reopening reuses cached textures (no new loads)
+[harness] ok   texture cache is bounded
+[harness] thumbnail cache: 64 textures, 14745600 bytes (RGBA estimate), 165 loads in total
+[notice ] HudCatalog: closed (cancelled)
+[harness] mean frame time, catalog closed: 33.33 ms
+[notice ] HudFocus: focus -> orbit.a
+[notice ] HudFocus: focus -> orbit.b
+[notice ] HudFocus: focus -> controls.scene_previous
+[notice ] HudFocus: focus -> controls.scene_next
+[notice ] HudFocus: focus -> controls.mode
+[notice ] HudFocus: focus -> controls.media_previous
+[notice ] HudFocus: focus -> controls.media_next
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudCatalog: open kind=0 items=14
+[harness] ok   scene catalog opens with Enter
+[harness] mean frame time, catalog open: 33.33 ms
+[notice ] HudCatalog: closed (cancelled)
+[harness] RESULT 614/614 checks passed

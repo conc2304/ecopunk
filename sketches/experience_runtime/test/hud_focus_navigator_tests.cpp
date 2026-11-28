@@ -5,6 +5,8 @@
 #include "../src/SceneFxModel.h"
 #include "../src/RawRevealController.h"
 #include "../../../shared/src/hud-compositor/HudFocusEmphasis.h"
+#include "../../../shared/src/hud-compositor/HudSelectorModel.h"
+#include "../../../shared/src/hud-compositor/HudCatalogModel.h"
 
 #include <cmath>
 
@@ -506,7 +508,191 @@ void test_reveal_reset_returns_to_hidden() {
 	HUD_CHECK(r.phase() == RevealPhase::HiddenDwell && r.width() == 0.f && revealSpanPx(r.left(), r.right(), 1280).empty());
 }
 
+// ---- HUD-007 selectors (scene / mode / media) ----
+
+using hudpresent::HudChevron;
+
+void test_selector_ids() {
+	using namespace hudpresent;
+	HudSelectorKind k = HudSelectorKind::Media;
+	HUD_CHECK(selectorKindForRegion("universal.scene_title", k) && k == HudSelectorKind::Scene);
+	HUD_CHECK(selectorKindForRegion("universal.media_title", k) && k == HudSelectorKind::Mode); // hosts the MODE line
+	HUD_CHECK(selectorKindForRegion("universal.primary_state", k) && k == HudSelectorKind::Media);
+	HUD_CHECK(!isSelectorRegionId("controls.menu") && !isSelectorRegionId("universal.effect_summary") && !isSelectorRegionId("orbit.a"));
+}
+
+void test_scene_selector_states() {
+	using namespace hudpresent;
+	auto s = sceneSelectorState(5, true);
+	HUD_CHECK(s.present && s.previous == HudChevron::Active && s.next == HudChevron::Active && s.navigable());
+	s = sceneSelectorState(5, false); // transition: stays a stop, cannot step
+	HUD_CHECK(s.present && s.previous == HudChevron::Dim && s.next == HudChevron::Dim && !s.navigable());
+	s = sceneSelectorState(1, true);  // single item: no chevrons
+	HUD_CHECK(s.present && s.previous == HudChevron::None && s.next == HudChevron::None);
+	HUD_CHECK(!sceneSelectorState(0, true).present);
+}
+
+void test_mode_selector_states() {
+	using namespace hudpresent;
+	auto s = modeSelectorState(true, 3, true, true, false);
+	HUD_CHECK(s.present && s.previous == HudChevron::Active && s.next == HudChevron::Active);
+	s = modeSelectorState(true, 3, false, true, false); // NextMode only: left stays visible, never active
+	HUD_CHECK(s.toward(-1) == HudChevron::Dim && s.toward(+1) == HudChevron::Active);
+	s = modeSelectorState(true, 1, true, true, false);
+	HUD_CHECK(s.present && s.previous == HudChevron::None && s.next == HudChevron::None);
+	s = modeSelectorState(true, 3, false, false, false); // not advertised: unsupported
+	HUD_CHECK(s.present && s.next == HudChevron::None);
+	HUD_CHECK(!modeSelectorState(false, 0, false, false, false).present); // no mode model: hidden once idle
+	s = modeSelectorState(false, 0, false, false, true);                  // loading: focus survives, disabled
+	HUD_CHECK(s.present && s.previous == HudChevron::Dim && s.next == HudChevron::Dim && !s.navigable());
+	s = modeSelectorState(true, 3, false, false, true);                   // fading out, capabilities already withdrawn
+	HUD_CHECK(s.next == HudChevron::Dim);
+}
+
+void test_media_selector_states() {
+	using namespace hudpresent;
+	auto s = mediaSelectorState(true, 4, false, true, true, true, false); // history boundary on the left
+	HUD_CHECK(s.present && s.previous == HudChevron::Dim && s.next == HudChevron::Active && s.navigable());
+	s = mediaSelectorState(true, 4, true, true, true, true, false);
+	HUD_CHECK(s.previous == HudChevron::Active && s.next == HudChevron::Active);
+	s = mediaSelectorState(true, 1, false, true, true, true, false);      // single item
+	HUD_CHECK(s.present && s.previous == HudChevron::None && s.next == HudChevron::None);
+	s = mediaSelectorState(true, 4, true, true, false, false, false);     // scene without media commands
+	HUD_CHECK(s.present && s.previous == HudChevron::None && s.next == HudChevron::None);
+	s = mediaSelectorState(true, 4, true, true, false, false, true);      // transition
+	HUD_CHECK(s.present && s.previous == HudChevron::Dim && s.next == HudChevron::Dim);
+	HUD_CHECK(!mediaSelectorState(false, 0, false, false, true, true, false).present);
+}
+
+void test_slot_chrome_states() {
+	using namespace hudpresent;
+	using S = HudSlotChromeState;
+	HUD_CHECK(slotChromeState(false, true, true) == S::None);             // absent slot: nothing
+	HUD_CHECK(slotChromeState(true, true, false) == S::Blurred);
+	HUD_CHECK(slotChromeState(true, true, true) == S::Focused);
+	HUD_CHECK(slotChromeState(true, false, true) == S::FocusedDisabled);  // focus stays visible in a transition
+	HUD_CHECK(slotChromeState(true, false, false) == S::None);            // blurred + unusable implies nothing
+	HUD_CHECK(slotChromeState(true, true, false, true) == S::Active);
+	HUD_CHECK(kSelectorChevronColumn >= 3.0f + 8.0f + 2.0f);              // pad + glyph + doubled stroke fit the column
+}
+
+void test_selector_focus_traversal() {
+	using namespace hudpresent;
+	const std::vector<std::string> ring = {"controls.menu", kSceneSelectorRegionId, kModeSelectorRegionId,
+		kMediaSelectorRegionId, "orbit.a"};
+	World w;
+	for (const auto& s : ring) w.state[s] = A::Enabled;
+	HudFocusNavigator nav(ring);
+	nav.refresh(w.fn());
+	nav.step(+1);
+	std::vector<std::string> seen;
+	for (size_t i = 0; i < ring.size(); ++i) { seen.push_back(*nav.focused()); nav.step(+1); }
+	HUD_CHECK(seen == ring);
+	nav.step(+1); // scene
+	nav.step(+1); // mode
+	nav.step(-1); // back: scene
+	HUD_CHECK(nav.focused() == std::string(kSceneSelectorRegionId));
+	nav.step(+1); // mode
+	w.state[kModeSelectorRegionId] = A::Disabled; // transition
+	nav.refresh(w.fn());
+	HUD_CHECK(nav.focused() == std::string(kModeSelectorRegionId));
+	w.state.erase(kModeSelectorRegionId);         // incoming scene has no modes
+	nav.refresh(w.fn());
+	HUD_CHECK(nav.focused() == std::string(kMediaSelectorRegionId) && nav.restorationPending());
+	w.state[kModeSelectorRegionId] = A::Enabled;  // a scene with modes again
+	nav.refresh(w.fn());
+	HUD_CHECK(nav.focused() == std::string(kModeSelectorRegionId));
+}
+
+// ---------------------------------------------------------------- HUD-007 Stage 2: catalog model
+std::vector<hudpresent::HudCatalogItem> catalogItems(int n, int current = 0) {
+	std::vector<hudpresent::HudCatalogItem> items;
+	for (int i = 0; i < n; ++i) items.push_back({"id" + std::to_string(i), "Title " + std::to_string(i), "k" + std::to_string(i), true, i == current});
+	return items;
+}
+
+void test_catalog_open_and_navigation() {
+	using namespace hudpresent;
+	HudCatalogModel m;
+	HUD_CHECK(!m.open(HudSelectorKind::Mode, {}) && !m.isOpen()); // nothing listed: nothing fabricated
+	m.setGrid(4, 2);
+	HUD_CHECK(m.open(HudSelectorKind::Scene, catalogItems(10, 6)) && m.highlight() == 6 && m.firstVisibleRow() == 0);
+	m.moveHorizontal(+1); HUD_CHECK(m.highlight() == 7);
+	m.moveVertical(+1);   HUD_CHECK(m.highlight() == 9 && m.firstVisibleRow() == 1); // short last row, scrolled
+	m.moveVertical(+1);   HUD_CHECK(m.highlight() == 9);                             // bottom edge
+	m.moveHorizontal(+1); HUD_CHECK(m.highlight() == 0 && m.firstVisibleRow() == 0); // horizontal wraps
+	m.moveHorizontal(-1); HUD_CHECK(m.highlight() == 9);
+	m.moveVertical(-1);   HUD_CHECK(m.highlight() == 5);
+	m.moveVertical(-1);   m.moveVertical(-1); HUD_CHECK(m.highlight() == 1);          // top edge
+	HUD_CHECK(m.currentIndex() == 6 && !m.pending()); // browsing selected nothing
+	HudCatalogModel one;
+	HUD_CHECK(one.open(HudSelectorKind::Media, catalogItems(1)));
+	one.moveHorizontal(1); one.moveVertical(1); HUD_CHECK(one.highlight() == 0);
+}
+
+void test_catalog_activation_and_confirmation() {
+	using namespace hudpresent;
+	using A = HudCatalogModel::Activation;
+	HudCatalogModel m;
+	m.setGrid(4, 3);
+	m.open(HudSelectorKind::Media, catalogItems(5, 2));
+	std::string id;
+	HUD_CHECK(m.activate(id) == A::Close && id.empty()); // current item: nothing to send
+	m.moveHorizontal(+1);
+	HUD_CHECK(m.activate(id) == A::Dispatch && id == "id3");
+	m.rejected();
+	HUD_CHECK(m.isOpen() && !m.pending() && m.message() == "SELECTION REJECTED");
+	HUD_CHECK(m.activate(id) == A::Dispatch);
+	m.accepted(id, 10.0);
+	HUD_CHECK(m.pending() && m.activate(id) == A::None);      // no duplicate dispatch while pending
+	HUD_CHECK(!m.refresh(catalogItems(5, 2)) && m.isOpen());  // not yet confirmed: no optimistic success
+	HUD_CHECK(m.refresh(catalogItems(5, 3)) && !m.isOpen());  // the owner reports it: closed
+	m.open(HudSelectorKind::Media, catalogItems(5, 0));
+	m.moveHorizontal(+1);
+	m.activate(id); m.accepted(id, 0.0);
+	m.tick(HudCatalogModel::kPendingTimeoutSeconds + 0.1);
+	HUD_CHECK(m.isOpen() && !m.pending() && m.message() == "NOT CONFIRMED");
+	auto items = catalogItems(5, 0);
+	items[1].selectable = false;
+	m.refresh(items);
+	HUD_CHECK(m.activate(id) == A::Unavailable && m.message() == "NOT AVAILABLE");
+}
+
+void test_catalog_list_changes_and_layout() {
+	using namespace hudpresent;
+	HudCatalogModel m;
+	m.setGrid(4, 2);
+	m.open(HudSelectorKind::Media, catalogItems(8, 0));
+	m.moveHorizontal(+1); m.moveHorizontal(+1); // id2
+	auto shifted = catalogItems(8, 0);
+	shifted.erase(shifted.begin() + 1);
+	m.refresh(shifted);
+	HUD_CHECK(m.highlightedId() == "id2" && m.highlight() == 1); // highlight follows identity
+	m.moveHorizontal(-1); m.moveHorizontal(-1);                  // last item (id7)
+	m.refresh(catalogItems(3, 0));
+	HUD_CHECK(m.highlight() == 2 && m.firstVisibleRow() == 0);   // clamped
+	m.refresh({});
+	HUD_CHECK(!m.isOpen());
+	const auto layout = HudCatalogLayout::forViewport(900.0f, 480.0f);
+	const float gridW = layout.columns * layout.thumbWidth + (layout.columns - 1) * HudCatalogLayout::kGap;
+	const float gridH = layout.rows * (layout.thumbHeight + HudCatalogLayout::kTitle) + (layout.rows - 1) * HudCatalogLayout::kGap;
+	HUD_CHECK(layout.rows >= 1 && gridW <= 900.0f - 2 * HudCatalogLayout::kPadding + 0.01f);
+	HUD_CHECK(gridH <= 480.0f - 2 * HudCatalogLayout::kPadding - HudCatalogLayout::kHeader + 0.01f);
+	HUD_CHECK(std::abs(layout.thumbWidth / layout.thumbHeight - 16.0f / 9.0f) < 0.01f);
+	HUD_CHECK(thumbnailSafeId("a b/c:d") == "a_b_c_d" && thumbnailSafeId("..x")[0] == '_');
+	HUD_CHECK(modeThumbnailKey("optical-lens", "bounce") == "modes/optical-lens/bounce");
+}
+
 int main() {
+	test_catalog_open_and_navigation();
+	test_catalog_activation_and_confirmation();
+	test_catalog_list_changes_and_layout();
+	test_selector_ids();
+	test_scene_selector_states();
+	test_mode_selector_states();
+	test_media_selector_states();
+	test_slot_chrome_states();
+	test_selector_focus_traversal();
 	test_no_focus_before_first_input();
 	test_first_step_engages_on_first_enabled();
 	test_first_step_falls_back_to_first_visible_when_none_enabled();

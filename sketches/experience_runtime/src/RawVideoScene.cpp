@@ -213,3 +213,8 @@ void RawVideoScene::shutdown() {
 	active_ = false;
 	didShutdown_ = true;
 }
+
+bool RawVideoScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
+}

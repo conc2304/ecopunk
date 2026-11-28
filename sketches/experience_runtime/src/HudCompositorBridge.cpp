@@ -64,6 +64,7 @@ void HudCompositorBridge::refreshFocus() {
 			return (visible_ && renderer_.orbitObservationsPresent()) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
 		}
 		if (isInteractiveFocusId(regionId)) return interactiveRegionAvailable() ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
+		if (hudpresent::isSelectorRegionId(regionId) && !visible_) return HudControlAvailability::Hidden; // never edit unseen
 		const std::optional<bool> enabled = renderer_.controlEnabled(regionId);
 		if (!enabled) return HudControlAvailability::Hidden;
 		return *enabled ? HudControlAvailability::Enabled : HudControlAvailability::Disabled;

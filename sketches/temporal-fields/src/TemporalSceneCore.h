@@ -146,6 +146,7 @@ public:
 	float compositionPhaseElapsed() const { return composition_.getPhaseElapsed(); }
 	TFPatternType activePatternType() const { return composition_.getActivePatternType(); }
 	size_t patternCount() const { return composition_.getPatternCount(); }
+	TFPatternType patternTypeAt(size_t i) const { return composition_.getPatternTypeAt(i); }
 	size_t activePatternIndex() const { return composition_.getActivePatternIndex(); }
 	bool hasMedia() const { return buffer_ != nullptr && buffer_->hasMedia(); }
 	int historyFrameCount() const { return buffer_ != nullptr ? buffer_->getHistoryFrameCount() : 0; }

@@ -35,6 +35,8 @@ public:
 	// (TIME_SLICE -> EFFECT_VARIED -> EFFECT_PARAM_VARIANT -> BACKDROP_EFFECT -> TIME_SLICE),
 	// regardless of strategy — a host-driven step, like the '1'-'3' keys.
 	void nextMode();
+	void previousMode(); // the same order, backwards
+	void selectMode(FTContentMode mode) { switchTo(mode); } // direct host-driven selection
 	static constexpr int kModeCount = 4; // FTContentMode values, all reachable
 	int currentModeIndex() const { return static_cast<int>(currentMode); }
 	const std::string& getModeCEffectName() const { return modeCEffectName; }

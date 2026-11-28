@@ -121,7 +121,10 @@ enum class SceneCommand {
 	PreviousMedia,
 	Regenerate,
 	Reset,
-	NextMode // advance to the scene's next mode, wrapping; only when advertised
+	NextMode, // advance to the scene's next mode, wrapping; only when advertised
+	// APPROVED ADDITIVE EXTENSION (HUD-007; docs/reviews/hud-007-previous-mode-contract-change-proposal.md;
+	// directed by the project owner 2026-11-28, Architecture ratification pending).
+	PreviousMode // step back one mode, wrapping; same preconditions as NextMode; only when advertised
 };
 
 enum class RuntimeCommand {
@@ -130,6 +133,16 @@ enum class RuntimeCommand {
 	ToggleHud,
 	ToggleFullscreen,
 	Exit
+};
+
+// APPROVED ADDITIVE EXTENSION (HUD-007 Stages 2/3; docs/reviews/hud-007-catalog-contract-extensions.md;
+// architecture disposition APPROVED, relayed by the project owner 2026-11-28). One selectable mode of a
+// scene, in the scene's own NextMode order. modeId equals SceneModeStatus::modeId while that mode is
+// current; it never depends on a localized label.
+struct SceneModeDescriptor {
+	std::string modeId;
+	std::string displayName;
+	bool available = true; // false: listed, but selectMode() would refuse it
 };
 
 // ---------------------------------------------------------------------------
@@ -199,6 +212,15 @@ public:
 	// by `delta` (+/-1; the scene wraps). Default: unsupported. Dispatched only via
 	// SceneManager::dispatchSceneOption, with the same Idle/FadingIn gating as executeCommand.
 	virtual bool stepOption(int axisIndex, int delta) { (void)axisIndex; (void)delta; return false; }
+
+	// Additive (see SceneModeDescriptor). Empty = no modes. selectMode() activates exactly that mode (no
+	// intermediate ones) under the same preconditions as NextMode; selecting the current mode succeeds
+	// and changes nothing. Dispatched only via SceneManager::dispatchSceneMode.
+	virtual std::vector<SceneModeDescriptor> modeCatalog() const { return {}; }
+	virtual bool selectMode(const std::string& modeId) { (void)modeId; return false; }
+	// Additive (HUD-007): the direct counterpart of NextMedia/PreviousMedia - the scene passes the
+	// selection to its playback owner. Dispatched only via SceneManager::dispatchSceneMedia.
+	virtual bool selectMedia(const std::string& mediaId) { (void)mediaId; return false; }
 
 	virtual void reset() = 0;
 	virtual void shutdown() = 0;

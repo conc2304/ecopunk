@@ -154,7 +154,13 @@ std::optional<int> VideoSelectionPolicy::requestRecoveryCandidate(const std::vec
 	return std::nullopt;
 }
 
-void VideoSelectionPolicy::confirmActivationSucceeded(int catalogIndex, MediaSelectionOrigin origin) {
+void VideoSelectionPolicy::noteActiveReloaded() {
+	activeOrigin_ = MediaSelectionOrigin::Recovery;
+	holdElapsedSeconds_ = 0.0f;
+	resetVisit();
+}
+
+void VideoSelectionPolicy::confirmActivationSucceeded(int catalogIndex, MediaSelectionOrigin origin, bool keepForwardHistory) {
 	if (origin == MediaSelectionOrigin::ManualPrevious) {
 		// Precondition: caller only confirms with this origin after a
 		// successful requestManualPreviousCandidate() result. Replay moves
@@ -171,6 +177,9 @@ void VideoSelectionPolicy::confirmActivationSucceeded(int catalogIndex, MediaSel
 		&& history_[static_cast<size_t>(cursor_ + 1)] == catalogIndex) {
 		// Replaying an existing forward history entry.
 		cursor_ = cursor_ + 1;
+	} else if (keepForwardHistory) {
+		history_.insert(history_.begin() + (cursor_ + 1), catalogIndex);
+		++cursor_;
 	} else {
 		// Fresh append: Startup, Automatic, Recovery, or a ManualNext that
 		// picked a brand-new item (no forward history to replay). Discard

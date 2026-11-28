@@ -55,6 +55,27 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 		opacity = 0.35f; // supported but currently disabled
 	}
 
+	// HUD-007 selector: "<" and ">" in reserved columns at the region's two ends; every layout below
+	// then works inside the narrowed bounds. Active = accent (doubled stroke while focused), dim =
+	// caption colour, none = blank column. ASCII glyphs: the bitmap font has no angle quotes.
+	// All three selectors start their label at the same x (kSelectorTextInset past the chevron column).
+	if (input.navSelector) {
+		const float pad = containerPad(bounds);
+		const float baselineY = bounds.getCenter().y + kBitmapCapHeight * 0.5f;
+		auto chevron = [&](HudChevron c, const char* glyph, float x) {
+			if (c == HudChevron::None) return;
+			const bool active = c == HudChevron::Active;
+			// Dim uses the caption token (legible on every skin panel); `muted` is nearly invisible there.
+			ofSetColor(scaledAlpha(active ? colors.accent : colors.caption, active ? 1.0f : 0.8f));
+			drawText(glyph, x, baselineY);
+			if (active && colors.focusedHere) drawText(glyph, x + 1.0f, baselineY); // non-colour focus cue
+		};
+		chevron(input.navPrevious, "<", bounds.x + pad);
+		chevron(input.navNext, ">", bounds.getRight() - pad - HudTextMetricsCache::kGlyphWidthLocal);
+		bounds.x += kSelectorChevronColumn;
+		bounds.width = std::max(0.0f, bounds.width - kSelectorChevronColumn * 2.0f);
+	}
+
 	// Progress Label (HUD & Scene Experience v0.3, media slot): when a
 	// "progress" role is bound, draw the title ("text" role) plus a
 	// horizontal bar and the right-aligned suffix ("0:42 / 1:30"). Two lines
@@ -64,7 +85,7 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 	// misleading 0%; the title still shows.
 	if (const auto* progressRole = input.findRole("progress")) {
 		const float pad = containerPad(bounds);
-		const float left = bounds.x + pad;
+		const float left = bounds.x + (input.navSelector ? kSelectorTextInset : pad);
 		const float right = bounds.getRight() - pad;
 		const bool twoLines = bounds.height >= kBitmapTwoLineMinHeight;
 		// Title 3 px lower than the caption line (and centred, below).
@@ -221,7 +242,8 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 	// restyles it like any other info text.
 	if (input.variantId == "modeline") {
 		const float padM = containerPad(bounds);
-		const float availM = std::max(0.0f, bounds.width - padM * 2.0f);
+		const float leftM = bounds.x + (input.navSelector ? kSelectorTextInset : padM);
+		const float availM = std::max(0.0f, bounds.getRight() - padM - leftM);
 		const auto* posRole = input.findRole("suffix");
 		const bool hasPos = posRole && posRole->shouldRender && !posRole->formattedText.empty();
 		std::string word = input.captionText; // "Mode:" -> "Mode"
@@ -232,8 +254,10 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 		const auto& nameT = textCache_.truncateToWidth(text, std::max(0.0f, availM - posW - (hasPos ? gap : 0.0f)));
 		// Centre the glyph box, but never let a larger restyled font rise above the region top.
 		const float lineH = hudLineHeight(13.0f);
-		const float baselineM = std::max(bounds.getCenter().y + kBitmapCapHeight * 0.5f, bounds.y + padM + lineH * 0.85f) + 6.0f; // lower in its panel, clear of the panel art's bottom edge
-		drawBoldText(nameT.text, bounds.x + padM, baselineM, scaledAlpha(colors.primary, opacity));
+		// Selector: vertically centred. Otherwise lower in its panel, clear of the panel art's bottom edge.
+		const float baselineM = input.navSelector ? bounds.getCenter().y + kBitmapCapHeight * 0.5f
+			: std::max(bounds.getCenter().y + kBitmapCapHeight * 0.5f, bounds.y + padM + lineH * 0.85f) + 6.0f;
+		drawBoldText(nameT.text, leftM, baselineM, scaledAlpha(colors.primary, opacity));
 		if (hasPos) {
 			ofSetColor(scaledAlpha(colors.caption, opacity));
 			drawText(posText, bounds.getRight() - padM - posW, baselineM);
@@ -320,7 +344,7 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 		drawTextScaled(suffix.text, bounds.getRight() - pad - w, bounds.getCenter().y + kBitmapCapHeight * kSuffixScale * 0.5f, kSuffixScale);
 	};
 	if (input.labelTypography != nullptr && !text.empty()
-		&& input.labelTypography->drawLabel(input.regionId, bounds, text, opacity)) {
+		&& input.labelTypography->drawLabel(input.regionId, bounds, text, opacity * colors.navEmphasis)) {
 		drawTitleSuffix();
 		ofPopStyle();
 		return;

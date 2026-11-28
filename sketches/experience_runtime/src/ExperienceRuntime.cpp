@@ -109,7 +109,7 @@ void ExperienceRuntime::applyMediaCadence(bool liveThisFrame) {
 	// automatic-advance timer (still the only media scheduler); boundary-
 	// driven scenes keep it off as before.
 	const installation::AutoCycle& media = installation_.settings().mediaAutoCycle;
-	const bool timerWanted = media.enabled && !boundaryDriven && !settingsPage_.isOpen(); // paused while Settings is open; re-enabling starts a fresh dwell
+	const bool timerWanted = media.enabled && !boundaryDriven && !settingsPage_.isOpen() && !catalog_.isOpen(); // paused while Settings or the catalog is open; re-enabling starts a fresh dwell
 	VideoPlaybackService& video = runtimeServices_.video();
 	if (video.minimumDwellSeconds() != media.durationSeconds) video.setMinimumDwellSeconds(media.durationSeconds);
 	if (video.automaticAdvanceEnabled() != timerWanted) {
@@ -571,7 +571,9 @@ void ExperienceRuntime::saveInstallationSettings() {
 // Start of every frame — the same point key events reach the runtime, so a
 // scheduled NextScene takes exactly the path a ']' press takes.
 void ExperienceRuntime::tickInstallation(float dt) {
-	installation_.setAutomationSuspended(settingsPage_.isOpen()); // Settings page open: scene auto-cycle paused
+	tickCatalog();
+	// Settings page or catalog open: scene/mode/media autoplay paused.
+	installation_.setAutomationSuspended(settingsPage_.isOpen() || catalog_.isOpen());
 	for (const auto& result : installation_.drainQueue()) {
 		if (!result.accepted) ofLogWarning("Installation") << "queued request rejected: " << result.code;
 		else interactionPending_ = true; // an accepted remote request is an interaction
@@ -766,6 +768,10 @@ void ExperienceRuntime::setup() {
 	// the canonical 1280x720 canvas (see HudCompositorBridge's own header
 	// comment for why the window is already sized to match this exactly).
 	hudCompositorBridge_.setup();
+	{ // HUD-007: pre-generated catalog thumbnails (tools/thumbnails); nothing is generated at runtime.
+		const char* root = std::getenv("EXPERIENCE_RUNTIME_THUMBNAIL_ROOT");
+		thumbnails_.setRoot(root && *root ? std::string(root) : ofToDataPath("../../../../assets/shared/thumbnails", true));
+	}
 
 	// HUD-004 first shell-only skin loader. HUD asset paths reach the
 	// compositor through HudAssetPaths, never SceneServices (Scene/HUD
@@ -934,6 +940,7 @@ bool ExperienceRuntime::applySkin(const std::string& skinId, const std::string& 
 			colors.muted = col(t.muted);
 			colors.caption = col(t.caption);
 			colors.background = col(t.panel);
+			colors.surface = ofColor(shell->second.surface.r, shell->second.surface.g, shell->second.surface.b);
 			colors.warning = col(t.warning);
 			colors.dataA = col(t.dataA);
 			colors.dataB = col(t.dataB);
@@ -993,6 +1000,7 @@ bool ExperienceRuntime::applySystemMode(const std::string& modeId, const std::st
 		colors.muted = col(d->muted);
 		colors.caption = col(d->caption);
 		colors.background = col(d->panel);
+		colors.surface = ofColor(d->background.r, d->background.g, d->background.b);
 		colors.warning = col(d->warning);
 		colors.shadow = col(d->shadow);
 		colors.buttonText = col(d->buttonText);
@@ -1153,7 +1161,7 @@ void ExperienceRuntime::update(float dt) {
 	tickUploadScreen();
 	tickImportScreen();
 	if (settingsPage_.isOpen()) refreshSettingsContext(false);
-	else if (escapeQuitSuppressed_ && !hudCompositorBridge_.orbitEditorOpen() && !hudCompositorBridge_.interactiveActive()) { // restored one frame after closing: the closing ESC must not quit
+	else if (escapeQuitSuppressed_ && !catalog_.isOpen() && !hudCompositorBridge_.orbitEditorOpen() && !hudCompositorBridge_.interactiveActive()) { // restored one frame after closing: the closing ESC must not quit
 		ofSetEscapeQuitsApp(true);
 		escapeQuitSuppressed_ = false;
 	}
@@ -1540,6 +1548,11 @@ void ExperienceRuntime::sampleCpuRaw() {
 
 void ExperienceRuntime::drawComposition() {
 	hudCompositorBridge_.draw();
+	if (catalog_.isOpen() && hudCompositorBridge_.isVisible()) { // over the media viewport; the scene keeps rendering beneath
+		thumbnails_.beginFrame();
+		hudpresent::drawCatalogOverlay(catalog_, hudCompositorBridge_.mediaViewportBounds(), hudCompositorBridge_.widgetColors(),
+			thumbnails_, ofGetElapsedTimef());
+	}
 	if (typography_) typography_->drawOverlay(); // dev-only info panel, above the HUD
 	if (settingsPage_.isOpen()) drawExperienceSettingsPage(settingsPage_); // topmost: Experience Settings
 	if (importScreen_.isOpen()) drawMediaImportScreen(importScreen_, importStatus_, importSvc_.running(), importEverStarted_, false);
@@ -1631,6 +1644,22 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 	if (orbitEditorClosedAt_ >= 0.0 && steadySeconds() - orbitEditorClosedAt_ < 0.6) return;
 	// The Enter that closed the interactive region must not re-enter it.
 	if (interactiveClosedAt_ >= 0.0 && steadySeconds() - interactiveClosedAt_ < 0.6) return;
+	// The Enter that closed the catalog must not re-open it.
+	if (catalogClosedAt_ >= 0.0 && steadySeconds() - catalogClosedAt_ < 0.6) return;
+	// HUD-007: selectors apply immediately on Left/Right; Enter opens that selector's visual catalog.
+	hudpresent::HudSelectorKind selectorKind;
+	if (const auto& f = hudCompositorBridge_.focus().focused(); f && hudpresent::selectorKindForRegion(*f, selectorKind)) {
+		hudCompositorBridge_.confirmFocus();
+		FocusActivationRecord opened;
+		opened.serial = lastFocusActivation_.serial + 1;
+		opened.region = *f;
+		opened.command = "HudCatalog::Open";
+		opened.accepted = openCatalog(selectorKind);
+		opened.refused = !opened.accepted;
+		hudCompositorBridge_.reportActivation(opened.accepted);
+		lastFocusActivation_ = opened;
+		return;
+	}
 	// Activate: only an ENABLED focused control dispatches, and only through
 	// the existing command paths — the same calls the 'n'/'p'/'['/']' keys use.
 	FocusActivationRecord rec;
@@ -1707,6 +1736,185 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 	ofLogNotice("HudFocus") << "activate '" << rec.region << "' -> " << (rec.command.empty() ? "(none)" : rec.command)
 		<< ", accepted=" << (rec.accepted && !rec.refused);
 	lastFocusActivation_ = rec;
+}
+
+// HUD-007: previous/next on the focused selector. Each direction goes down the existing command
+// path and the OWNER decides: SceneManager (scene switch), the active scene (mode, media ->
+// Shared Video). Nothing is displayed optimistically — the label follows the next published status.
+bool ExperienceRuntime::handleSelectorInput(DpadInput input) {
+	if (input != DpadInput::Left && input != DpadInput::Right) return false;
+	// Modal consumers of the arrows keep precedence (Settings/upload/import are consumed earlier).
+	if (installation_.energyAdjusting() || hudCompositorBridge_.orbitEditorOpen() || hudCompositorBridge_.interactiveActive()) return false;
+	const auto& focused = hudCompositorBridge_.focus().focused();
+	hudpresent::HudSelectorKind kind;
+	if (!focused || !hudpresent::selectorKindForRegion(*focused, kind)) return false;
+
+	const int delta = input == DpadInput::Left ? -1 : +1;
+	FocusActivationRecord rec;
+	rec.serial = lastFocusActivation_.serial + 1;
+	rec.region = *focused;
+	hudCompositorBridge_.confirmFocus(); // using a selector makes it the intended focus
+
+	if (hudCompositorBridge_.selectorState(kind).toward(delta) == hudpresent::HudChevron::None) {
+		rec.refused = true; // unsupported here (one item, or no command for this direction)
+	} else {
+		switch (kind) {
+			case hudpresent::HudSelectorKind::Scene: {
+				const RuntimeCommand cmd = delta < 0 ? RuntimeCommand::PreviousScene : RuntimeCommand::NextScene;
+				rec.command = delta < 0 ? "RuntimeCommand::PreviousScene" : "RuntimeCommand::NextScene";
+				// The same call handleRuntimeCommand() makes, taken directly for its accept/reject result.
+				rec.accepted = sceneManager_.handleSceneSwitchCommand(cmd) == sceneswitch::RequestResult::Accepted;
+				break;
+			}
+			case hudpresent::HudSelectorKind::Mode:
+				rec.command = delta < 0 ? "SceneCommand::PreviousMode" : "SceneCommand::NextMode";
+				rec.accepted = sceneManager_.dispatchSceneCommand(delta < 0 ? SceneCommand::PreviousMode : SceneCommand::NextMode);
+				break;
+			case hudpresent::HudSelectorKind::Media:
+				rec.command = delta < 0 ? "SceneCommand::PreviousMedia" : "SceneCommand::NextMedia";
+				rec.accepted = sceneManager_.dispatchSceneCommand(delta < 0 ? SceneCommand::PreviousMedia : SceneCommand::NextMedia);
+				break;
+		}
+	}
+	hudCompositorBridge_.reportActivation(rec.accepted);
+	ofLogNotice("HudSelector") << rec.region << (delta < 0 ? " left" : " right") << " -> "
+		<< (rec.command.empty() ? "(unsupported)" : rec.command) << ", accepted=" << rec.accepted;
+	lastFocusActivation_ = rec;
+	return true;
+}
+
+std::vector<hudpresent::HudCatalogItem> ExperienceRuntime::catalogItemsFor(hudpresent::HudSelectorKind kind) const {
+	std::vector<hudpresent::HudCatalogItem> items;
+	const SceneManagerStatus manager = sceneManager_.status();
+	const bool takesCommands = manager.transitionPhase == SceneTransitionPhase::Idle
+		|| manager.transitionPhase == SceneTransitionPhase::FadingIn;
+	switch (kind) {
+		case hudpresent::HudSelectorKind::Scene:
+			for (const auto& s : sceneManager_.sceneCatalog()) {
+				items.push_back({s.sceneId, s.displayName, hudpresent::sceneThumbnailKey(s.sceneId), s.selectable, s.active});
+			}
+			break;
+		case hudpresent::HudSelectorKind::Mode: {
+			const std::optional<SceneModeStatus>& mode = sceneManager_.currentSceneStatus().mode;
+			for (const auto& m : sceneManager_.activeModeCatalog()) {
+				items.push_back({m.modeId, m.displayName, hudpresent::modeThumbnailKey(manager.activeSceneId, m.modeId),
+					m.available && takesCommands, mode && mode->modeId == m.modeId});
+			}
+			break;
+		}
+		case hudpresent::HudSelectorKind::Media: {
+			// A scene that takes no media commands lists the catalog with every other item unavailable.
+			const auto& commands = sceneManager_.activeCapabilities().commands;
+			const bool consumes = takesCommands && std::any_of(commands.begin(), commands.end(),
+				[](const SceneCommandDescriptor& d) { return d.command == SceneCommand::NextMedia; });
+			for (const auto& m : runtimeServices_.video().catalogItems()) {
+				items.push_back({m.mediaId, m.title, hudpresent::mediaThumbnailKey(m.mediaId), m.selectable && consumes, m.active});
+			}
+			break;
+		}
+	}
+	return items;
+}
+
+bool ExperienceRuntime::openCatalog(hudpresent::HudSelectorKind kind) {
+	if (!hudCompositorBridge_.isVisible() || immersive_ || settingsPage_.isOpen()) return false;
+	const ofRectangle viewport = hudCompositorBridge_.mediaViewportBounds();
+	const auto layout = hudpresent::HudCatalogLayout::forViewport(viewport.width, viewport.height);
+	catalog_.setGrid(layout.columns, layout.rows);
+	if (!catalog_.open(kind, catalogItemsFor(kind))) {
+		ofLogNotice("HudCatalog") << "not opened: the owner lists no items";
+		return false;
+	}
+	thumbnails_.forgetMissing();
+	catalogSceneId_ = sceneManager_.status().activeSceneId;
+	catalogOpenedAt_ = catalogInputAt_ = steadySeconds();
+	ofSetEscapeQuitsApp(false); // ESC closes the catalog, never quits
+	escapeQuitSuppressed_ = true;
+	ofLogNotice("HudCatalog") << "open kind=" << hudpresent::selectorIndex(kind) << " items=" << catalog_.items().size();
+	return true;
+}
+
+void ExperienceRuntime::closeCatalog(const char* why) {
+	if (!catalog_.isOpen()) return;
+	catalog_.close();
+	catalogClosedAt_ = steadySeconds();
+	ofLogNotice("HudCatalog") << "closed (" << why << ")";
+}
+
+bool ExperienceRuntime::handleCatalogKey(int key) {
+	if (!catalog_.isOpen()) return false;
+	catalogInputAt_ = steadySeconds();
+	const auto input = inputRouter_.translateToDpad(key);
+	if (!input) return true; // every other key is swallowed: no shortcut acts underneath
+	switch (*input) {
+		case DpadInput::Left:  catalog_.moveHorizontal(-1); break;
+		case DpadInput::Right: catalog_.moveHorizontal(+1); break;
+		case DpadInput::Up:    catalog_.moveVertical(-1); break;
+		case DpadInput::Down:  catalog_.moveVertical(+1); break;
+		case DpadInput::Back:  closeCatalog("cancelled"); break;
+		default:
+			if (key == OF_KEY_RETURN && steadySeconds() - catalogOpenedAt_ >= 0.3) activateCatalogItem();
+			break;
+	}
+	return true;
+}
+
+// One direct request to the owner of the highlighted item. Success is shown only when the owner's
+// refreshed list reports it as current (tickCatalog).
+void ExperienceRuntime::activateCatalogItem() {
+	const hudpresent::HudSelectorKind kind = catalog_.kind();
+	catalog_.refresh(catalogItemsFor(kind));
+	if (!catalog_.isOpen()) return;
+	std::string id;
+	const auto activation = catalog_.activate(id);
+	if (activation == hudpresent::HudCatalogModel::Activation::Close) { closeCatalog("already selected"); return; }
+	if (activation == hudpresent::HudCatalogModel::Activation::None) return;
+	FocusActivationRecord rec;
+	rec.serial = lastFocusActivation_.serial + 1;
+	rec.region = "hud.catalog";
+	if (activation == hudpresent::HudCatalogModel::Activation::Unavailable) {
+		rec.refused = true;
+	} else {
+		switch (kind) {
+			case hudpresent::HudSelectorKind::Scene:
+				rec.command = "SceneManager::SelectScene " + id;
+				rec.accepted = sceneManager_.requestSceneById(id) == sceneswitch::RequestResult::Accepted;
+				break;
+			case hudpresent::HudSelectorKind::Mode:
+				rec.command = "Scene::selectMode " + id;
+				rec.accepted = sceneManager_.dispatchSceneMode(id);
+				break;
+			case hudpresent::HudSelectorKind::Media:
+				rec.command = "Scene::selectMedia " + id; // the PrevMedia/NextMedia path: SceneManager -> scene -> Shared Video
+				rec.accepted = sceneManager_.dispatchSceneMedia(id);
+				break;
+		}
+		if (rec.accepted) catalog_.accepted(id, steadySeconds());
+		else catalog_.rejected();
+	}
+	hudCompositorBridge_.reportActivation(rec.accepted);
+	ofLogNotice("HudCatalog") << (rec.command.empty() ? std::string("unavailable item") : rec.command) << ", accepted=" << rec.accepted;
+	lastFocusActivation_ = rec;
+}
+
+void ExperienceRuntime::tickCatalog() {
+	if (!catalog_.isOpen()) return;
+	constexpr double kIdleCloseSeconds = 60.0; // an unattended catalog must not hold automation paused
+	const double now = steadySeconds();
+	if (!hudCompositorBridge_.isVisible() || immersive_ || settingsPage_.isOpen() || uploadScreen_.isOpen() || importScreen_.isOpen()) {
+		closeCatalog("covered or HUD hidden");
+		return;
+	}
+	if (now - catalogInputAt_ > kIdleCloseSeconds) { closeCatalog("idle"); return; }
+	const std::string scene = sceneManager_.status().activeSceneId;
+	if (catalog_.kind() == hudpresent::HudSelectorKind::Mode && scene != catalogSceneId_) { closeCatalog("scene changed"); return; }
+	catalog_.tick(now);
+	auto items = catalogItemsFor(catalog_.kind());
+	if (items.empty()) { closeCatalog("list empty"); return; }
+	if (catalog_.refresh(std::move(items))) {
+		catalogClosedAt_ = now;
+		ofLogNotice("HudCatalog") << "closed (owner confirmed the selection)";
+	}
 }
 
 void ExperienceRuntime::stepInteractiveOption(int delta) {
@@ -1791,6 +1999,9 @@ void ExperienceRuntime::keyPressed(int key) {
 	// Experience Settings page: F1 / ',' open it; while open it consumes every key.
 	if (handleSettingsKey(key)) return;
 
+	// HUD-007: the open catalog takes every key (Settings/upload/import above keep precedence).
+	if (handleCatalogKey(key)) return;
+
 	// IMMERSIVE: keyboard 'i' or the FULLSCREEN control — distinct from
 	// native window fullscreen, which is 'f'.
 	if (key == 'i' || key == 'I') {
@@ -1830,6 +2041,10 @@ void ExperienceRuntime::keyPressed(int key) {
 	// Interactive region: while active it captures ONLY the arrows + Enter/Esc; every other key
 	// (media, scene, mode ...) still reaches its normal route below.
 	if (hudCompositorBridge_.interactiveActive() && handleInteractiveKey(key)) return;
+
+	// HUD-007: Left/Right belong to a focused selector; Up/Down (and every key on any other focus
+	// stop) fall through to focus navigation below.
+	if (auto d = inputRouter_.translateToDpad(key); d && handleSelectorInput(*d)) return;
 
 	// -- Playable HUD Menu v0.1: focus navigation (arrows / Enter) -------
 	if (auto focusInput = inputRouter_.translateToFocusInput(key, ofGetKeyPressed(OF_KEY_SHIFT))) {

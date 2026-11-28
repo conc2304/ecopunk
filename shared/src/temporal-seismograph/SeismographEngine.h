@@ -107,6 +107,7 @@ public:
 		mode_ = m;
 	}
 	void nextMode() { setMode(int(mode_) + 1); }
+	void previousMode() { setMode(int(mode_) - 1); }
 	int sampleIndex() const { return sampleIdx_; }
 	void stepSample(int d) { sampleIdx_ = wrapStep(sampleIdx_, d); }
 	int timeIndex() const { return timeIdx_; }

@@ -136,8 +136,12 @@ public:
 	// ("never loop forever through invalid media in one update", §12).
 	std::optional<int> requestRecoveryCandidate(const std::vector<int>& alreadyTried);
 
-	// ---- The only mutating call ----
-	void confirmActivationSucceeded(int catalogIndex, MediaSelectionOrigin origin);
+	// ---- The mutating calls ----
+	// keepForwardHistory: a direct selection is inserted after the cursor instead of discarding the
+	// forward entries, so Previous returns to the item left and Next carries on to what was ahead.
+	void confirmActivationSucceeded(int catalogIndex, MediaSelectionOrigin origin, bool keepForwardHistory = false);
+	// The already-active history item was reloaded (a direct selection failed): new visit, history untouched.
+	void noteActiveReloaded();
 
 	// ---- Dwell / resume window (see header comment) ----
 	// Call once per activation, the first time a valid duration is known.

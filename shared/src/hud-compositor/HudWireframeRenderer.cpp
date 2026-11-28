@@ -1,4 +1,5 @@
 #include "HudWireframeRenderer.h"
+#include "HudSlotChrome.h"
 #include "OrbitSnapshotAdapter.h"
 #include "HudReactiveControlArt.h"
 #include "widgets/HudWidgetDrawUtils.h" // hudTextShadowColor()
@@ -191,60 +192,42 @@ void HudWireframeRenderer::drawInteractionAffordance() const {
 	if (ph == HudInteractionPhase::Passive || ph == HudInteractionPhase::Disabled) return; // hidden when unavailable
 	const ofRectangle b = pixelBoundsFor(interactive_->regionId);
 	if (b.width <= 0.0f || b.height <= 0.0f) return;
-	const auto g = HudInteractionStyle::geometry();
-	const HudInteractionStyle& st = interactionStyle_;
-	// Slow, low-amplitude, time-based pulse on the focus/edit highlight alpha only (no geometry change).
-	const float pulse = (ph == HudInteractionPhase::Idle) ? 1.0f : focusPulse(elapsedSeconds_);
-	auto col = [pulse](const HudRgba8& c) { return ofColor(c.r, c.g, c.b, scaleAlpha(c.a, pulse)); };
-	ofPushStyle();
-	ofEnableAlphaBlending();
-	ofNoFill();
-	auto corners = [&](const ofRectangle& r, float arm, float stroke) {
-		ofSetLineWidth(stroke);
-		auto corner = [&](float x, float y, float dx, float dy) {
-			ofDrawLine(x, y, x + dx * arm, y);
-			ofDrawLine(x, y, x, y + dy * arm);
-		};
-		corner(r.x, r.y, 1, 1);
-		corner(r.getRight(), r.y, -1, 1);
-		corner(r.x, r.getBottom(), 1, -1);
-		corner(r.getRight(), r.getBottom(), -1, -1);
-	};
-	const ofRectangle in(b.x + 0.5f, b.y + 0.5f, b.width - 1.0f, b.height - 1.0f);
-	HudRgba8 markerCol = st.idle;
-	if (ph == HudInteractionPhase::Idle) {
-		ofSetColor(col(st.idle));
-		corners(in, g.idleArm, g.idleStroke);
-	} else if (ph == HudInteractionPhase::Focused) {
-		markerCol = st.focus;
-		HudRgba8 faint = st.focus; faint.a = static_cast<uint8_t>(faint.a * 0.55f);
-		ofSetColor(col(faint));
-		ofSetLineWidth(g.focusStroke);
-		ofDrawRectangle(in);
-		ofSetColor(col(st.focus));
-		// A 2 px stroke is centred on its path: inset by half the stroke so it stays inside the region
-		// (measured against the Dark Moss shell rails: a 0.5 px inset spilled 1 px onto them).
-		const float h = g.focusCornerStroke * 0.5f;
-		corners(ofRectangle(b.x + h, b.y + h, b.width - 2.0f * h, b.height - 2.0f * h), g.focusArm, g.focusCornerStroke);
-	} else { // Active
-		markerCol = st.active;
+	if (ph == HudInteractionPhase::Active) { // slot-specific part: the selected row, under the shared frame
+		const auto g = HudInteractionStyle::geometry();
+		const float pulse = focusPulse(elapsedSeconds_);
+		auto col = [pulse](const HudRgba8& c) { return ofColor(c.r, c.g, c.b, scaleAlpha(c.a, pulse)); };
 		const int rows = std::max(1, interactiveRows_);
 		const float rowH = b.height / float(rows);
 		const int sel = std::clamp(interactionRow_, 0, rows - 1);
+		ofPushStyle();
+		ofEnableAlphaBlending();
 		ofFill();
-		ofSetColor(col(st.rowFill)); // tint only: 8x13 text keeps its contrast
+		ofSetColor(col(interactionStyle_.rowFill)); // tint only: 8x13 text keeps its contrast
 		ofDrawRectangle(b.x + g.rowBarWidth, b.y + rowH * float(sel) + 1.0f, b.width - g.rowBarWidth - 1.0f, rowH - 2.0f);
-		ofSetColor(col(st.active));
+		ofSetColor(col(interactionStyle_.active));
 		ofDrawRectangle(b.x + 1.0f, b.y + rowH * float(sel) + 2.0f, g.rowBarWidth, rowH - 4.0f); // selected-row bar
-		ofNoFill();
-		ofSetLineWidth(g.activeStroke);
-		ofDrawRectangle(b.x + 1.0f, b.y + 1.0f, b.width - 2.0f, b.height - 2.0f);
+		ofPopStyle();
 	}
-	// Small "controls" marker (top-right, inside the region): present in every interactive phase.
-	ofFill();
-	ofSetColor(col(markerCol));
-	ofDrawRectangle(b.getRight() - 6.0f, b.y + 3.0f, 3.0f, 3.0f);
-	ofPopStyle();
+	drawSlotChrome(b, interactionStyle_, slotChromeState(true, true, ph == HudInteractionPhase::Focused,
+		ph == HudInteractionPhase::Active), elapsedSeconds_);
+}
+
+// HUD-007 selectors and the Orbit observations: the same shared slot chrome as the parameter group.
+void HudWireframeRenderer::drawSlotFocusChrome() const {
+	for (const char* id : {kSceneSelectorRegionId, kModeSelectorRegionId, kMediaSelectorRegionId}) {
+		HudSelectorKind kind;
+		if (!selectorKindForRegion(id, kind)) continue;
+		const HudSelectorState& s = selectors_[selectorIndex(kind)];
+		const bool focused = focusedControl_ && *focusedControl_ == id;
+		drawSlotChrome(pixelBoundsFor(id), interactionStyle_, slotChromeState(s.present, s.navigable(), focused), elapsedSeconds_);
+	}
+	if (!orbitObservationsPresent() || orbitDraw_.ui.isOpen()) return; // the open editor draws its own frames
+	for (const bool upper : {true, false}) {
+		const bool focused = upper ? orbitDraw_.focusA : orbitDraw_.focusB;
+		// A focused observation shows its "ENTER=EDIT" tag where the marker dot would sit.
+		drawSlotChrome(pixelBoundsFor(upper ? "universal.activity_trace" : "universal.secondary_trace"), interactionStyle_,
+			slotChromeState(true, true, focused), elapsedSeconds_, !focused);
+	}
 }
 
 void HudWireframeRenderer::setup(float canvasWidth, float canvasHeight) {
@@ -270,6 +253,7 @@ void HudWireframeRenderer::setScene(const std::string& sceneId) {
 	}
 	lastValid_.clear();
 	widgetInputs_.clear();
+	selectors_ = {};
 	haveLastGeneration_ = false;
 
 	// New scene epoch: every tracked history series clears. Per-binding
@@ -513,7 +497,6 @@ void HudWireframeRenderer::update(float dt, const HudFrameData& frame) {
 	haveLastGeneration_ = haveLastGeneration_ || (semantic != nullptr);
 
 	frameLoading_ = frame.scene.health == SceneHealth::Loading;
-	orbitDraw_.focusPulse = focusPulse(elapsedSeconds_); // OC-005 observation focus frame pulses like every focused region
 	updateOrbit(frame);
 	visualActivity_.update(frame.sceneVisualActivity.get(), dt); // OC-004: resets on invalid/stale/transition/generation change
 	for (const auto& compiled : compiled_.bindings) {
@@ -526,6 +509,47 @@ void HudWireframeRenderer::update(float dt, const HudFrameData& frame) {
 		resolveBindingReal(compiled, frame);
 	}
 	refreshInteractionInputs(); // after every binding re-resolved (they rebuild widgetInputs_ each frame)
+	refreshSelectors(frame);    // likewise
+}
+
+// HUD-007: derives the three selectors from this frame's facts and hands each its chevrons. Reads
+// only; no selection index is kept here.
+void HudWireframeRenderer::refreshSelectors(const HudFrameData& frame) {
+	const auto& manager = frame.sceneManager;
+	const SceneTransitionPhase phase = manager.transitionPhase;
+	// The phases in which SceneManager::dispatchSceneCommand rejects.
+	const bool handoff = phase != SceneTransitionPhase::Idle && phase != SceneTransitionPhase::FadingIn;
+	auto advertised = [&frame](SceneCommand c) {
+		return std::any_of(frame.capabilities.commands.begin(), frame.capabilities.commands.end(),
+			[c](const SceneCommandDescriptor& d) { return d.command == c; });
+	};
+	selectors_[selectorIndex(HudSelectorKind::Scene)] =
+		sceneSelectorState(manager.availableSceneCount, phase == SceneTransitionPhase::Idle);
+	const SceneModeStatus* mode = frame.scene.mode ? &(*frame.scene.mode) : nullptr;
+	const bool hasMode = mode && !mode->modeId.empty() && mode->count >= 1 && mode->index >= 0 && mode->index < mode->count;
+	selectors_[selectorIndex(HudSelectorKind::Mode)] =
+		modeSelectorState(hasMode, hasMode ? mode->count : 0,
+			advertised(SceneCommand::PreviousMode), advertised(SceneCommand::NextMode), handoff);
+	const auto& video = frame.video;
+	selectors_[selectorIndex(HudSelectorKind::Media)] = video
+		? mediaSelectorState(!mediaFileLabel(*video).empty(), video->sampleCount ? static_cast<int>(*video->sampleCount) : 0,
+			video->canSelectPrevious, video->canSelectNext,
+			advertised(SceneCommand::PreviousMedia), advertised(SceneCommand::NextMedia), handoff)
+		: HudSelectorState{};
+
+	std::array<bool, 3> bound{};
+	for (auto& [bindingId, input] : widgetInputs_) {
+		HudSelectorKind kind;
+		if (!selectorKindForRegion(input.regionId, kind)) continue;
+		const HudSelectorState& s = selectors_[selectorIndex(kind)];
+		bound[selectorIndex(kind)] = true;
+		input.navSelector = true;
+		input.navPrevious = s.previous;
+		input.navNext = s.next;
+	}
+	for (int i = 0; i < 3; ++i) {
+		if (!bound[i]) selectors_[i] = HudSelectorState{}; // nothing laid out there: never a focus stop
+	}
 }
 
 void HudWireframeRenderer::resolveBindingReal(const HudCompiledBinding& compiled, const HudFrameData& frame) {
@@ -1045,6 +1069,7 @@ void HudWireframeRenderer::draw() const {
 		const std::string& regionId = compiled.binding.regionId;
 		const bool focusedHere = focusedControl_ && *focusedControl_ == regionId;
 		widgetColors.iconOpacity = 0.8f;
+		widgetColors.focusedHere = focusedHere;
 		if (focusedHere) {
 			widgetColors.iconOpacity = 0.9f;
 			if (controlEnabled(regionId).has_value()
@@ -1063,6 +1088,7 @@ void HudWireframeRenderer::draw() const {
 				navColors.buttonText.a = scaleAlpha(navColors.buttonText.a, k);
 				navColors.buttonShadow.a = scaleAlpha(navColors.buttonShadow.a, k);
 				navColors.iconOpacity *= k;
+				navColors.navEmphasis = k; // for text drawn by the typography preset, which ignores buttonText
 				colorsPtr = &navColors;
 			}
 		}
@@ -1121,20 +1147,24 @@ void HudWireframeRenderer::draw() const {
 		}
 		// Corner brackets 3 px outside the region (inside the existing gaps),
 		// so the label itself is never overdrawn.
-		const ofRectangle o(b.x - 3.0f, b.y - 3.0f, b.width + 6.0f, b.height + 6.0f);
-		const float arm = std::min(12.0f, o.height * 0.4f);
-		ofSetColor(colors.accent);
-		ofSetLineWidth(2.0f);
-		auto corner = [&](float x, float y, float dx, float dy) {
-			ofDrawLine(x, y, x + dx * arm, y);
-			ofDrawLine(x, y, x, y + dy * arm);
-		};
-		corner(o.x, o.y, 1, 1);
-		corner(o.getRight(), o.y, -1, 1);
-		corner(o.x, o.getBottom(), 1, -1);
-		corner(o.getRight(), o.getBottom(), -1, -1);
+		if (!isSelectorRegionId(*focusedControl_)) { // selectors: shared slot chrome below
+			const ofRectangle o(b.x - 3.0f, b.y - 3.0f, b.width + 6.0f, b.height + 6.0f);
+			const float arm = std::min(12.0f, o.height * 0.4f);
+			ofSetColor(colors.accent);
+			ofSetLineWidth(2.0f);
+			auto corner = [&](float x, float y, float dx, float dy) {
+				ofDrawLine(x, y, x + dx * arm, y);
+				ofDrawLine(x, y, x, y + dy * arm);
+			};
+			corner(o.x, o.y, 1, 1);
+			corner(o.getRight(), o.y, -1, 1);
+			corner(o.x, o.getBottom(), 1, -1);
+			corner(o.getRight(), o.getBottom(), -1, -1);
+		}
 		ofPopStyle();
 	}
+
+	drawSlotFocusChrome();
 
 	drawInteractionAffordance(); // generic interactive-region overlay (no-op for passive scenes)
 
@@ -1182,6 +1212,7 @@ void HudWireframeRenderer::draw() const {
 
 float HudWireframeRenderer::buttonActiveOpacity(const std::string& regionId) const {
 	if (buttonActiveTexture_ == nullptr || !buttonActiveTexture_->isAllocated()) return 0.0f;
+	if (isSelectorRegionId(regionId)) return 0.0f; // HUD-007: no button face there, so the accent/warning flash applies
 	const bool focusedIsRegion = focusedControl_ && *focusedControl_ == regionId;
 	return reactive::pressedArtworkOpacity(true, focusedIsRegion, focusedIsRegion && controlEnabled(regionId).has_value(),
 		activationAccepted_, activationStart_, elapsedSeconds_, kActivationFlashSeconds);
@@ -1196,6 +1227,12 @@ float HudWireframeRenderer::pressedArtworkOpacity() const {
 }
 
 std::optional<bool> HudWireframeRenderer::controlEnabled(const std::string& regionId) const {
+	HudSelectorKind kind;
+	if (selectorKindForRegion(regionId, kind)) { // HUD-007: enabled = at least one direction can be taken now
+		const HudSelectorState& s = selectors_[selectorIndex(kind)];
+		if (!s.present) return std::nullopt;
+		return s.navigable();
+	}
 	for (const auto& [bindingId, input] : widgetInputs_) {
 		if (input.regionId != regionId) continue;
 		if (renderScope_ == RenderScope::MinimalSlice && !regionInMinimalSlice(regionId)) return std::nullopt;

@@ -211,18 +211,8 @@ SceneHudStatus QuadrantProductionScene::hudStatus() const {
 		const quadrantcrosshair::CrosshairSystem& crosshair = core_.crosshair();
 		const int presets = crosshair.getPresetCount();
 		SceneModeStatus mode;
-		if (modeIndex_ < presets) {
-			std::string id = crosshair.getPresetName(modeIndex_);
-			std::transform(id.begin(), id.end(), id.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-			mode.modeId = "motion_" + id;
-			mode.displayName = crosshair.getPresetName(modeIndex_);
-		} else if (modeIndex_ == presets) {
-			mode.modeId = "linework";
-			mode.displayName = "LINEWORK";
-		} else {
-			mode.modeId = "relay";
-			mode.displayName = "RELAY";
-		}
+		mode.modeId = modeIdAt(modeIndex_);
+		mode.displayName = modeNameAt(modeIndex_);
 		mode.index = modeIndex_;
 		mode.count = presets + kExtraModes;
 		status.modeName = mode.displayName;
@@ -257,6 +247,10 @@ SceneCapabilities QuadrantProductionScene::capabilities() const {
 	modeCmd.shortLabel = "NEXT MODE";
 	modeCmd.prominent = false;
 	caps.commands.push_back(modeCmd);
+	modeCmd.command = SceneCommand::PreviousMode;
+	modeCmd.label = "Previous mode";
+	modeCmd.shortLabel = "PREV MODE";
+	caps.commands.push_back(modeCmd);
 
 	// Regenerate: not advertised. The standalone's only candidates are the
 	// expansion trigger keys (E/F1-F4, commented "for testing") and raw preset
@@ -278,8 +272,9 @@ bool QuadrantProductionScene::executeCommand(SceneCommand command) {
 			reset();
 			return true;
 		case SceneCommand::NextMode:
+		case SceneCommand::PreviousMode:
 			if (!core_.isActive()) return false;
-			applyMode(modeIndex_ + 1);
+			applyMode(modeIndex_ + (command == SceneCommand::NextMode ? 1 : -1)); // applyMode wraps
 			return true;
 		case SceneCommand::Regenerate:
 		default:
@@ -302,4 +297,46 @@ void QuadrantProductionScene::reset() {
 void QuadrantProductionScene::shutdown() {
 	core_.deactivate();
 	didShutdown_ = true;
+}
+
+std::string QuadrantProductionScene::modeIdAt(int index) const {
+	const quadrantcrosshair::CrosshairSystem& crosshair = core_.crosshair();
+	const int presets = crosshair.getPresetCount();
+	if (index >= presets) return index == presets ? "linework" : "relay";
+	std::string id = crosshair.getPresetName(index);
+	std::transform(id.begin(), id.end(), id.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	return "motion_" + id;
+}
+
+std::string QuadrantProductionScene::modeNameAt(int index) const {
+	const quadrantcrosshair::CrosshairSystem& crosshair = core_.crosshair();
+	const int presets = crosshair.getPresetCount();
+	if (index >= presets) return index == presets ? "LINEWORK" : "RELAY";
+	return crosshair.getPresetName(index);
+}
+
+// HUD-007 mode catalog: QuadrantProductionScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> QuadrantProductionScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < core_.crosshair().getPresetCount() + kExtraModes; ++i) modes.push_back({modeIdAt(i), modeNameAt(i), true});
+	return modes;
+}
+
+bool QuadrantProductionScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_ || !core_.isActive()) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == modeIndex_) return true;
+		applyMode(i);
+		return true;
+	}
+	return false;
+}
+
+bool QuadrantProductionScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

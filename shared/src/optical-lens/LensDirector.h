@@ -83,6 +83,7 @@ public:
 		pending = c;
 	}
 	void next() { setComposition(pending >= 0 ? pending + 1 : comp + 1, false); }
+	void previous() { setComposition(pending >= 0 ? pending - 1 : comp - 1, false); }
 
 	void setAutoCycle(bool on) { autoCycle = on; }
 	void setMotionSpeed(float s) { speed = s; }

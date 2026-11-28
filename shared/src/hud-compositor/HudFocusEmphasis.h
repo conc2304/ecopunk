@@ -26,6 +26,18 @@ inline float focusPulse(float seconds) {
 	return 1.0f - kFocusPulseDepth * (0.5f + 0.5f * std::sin(kTwoPi * kFocusPulseHz * seconds));
 }
 
+// The shared focus / blur states of a focusable content slot (drawn by HudSlotChrome.h).
+enum class HudSlotChromeState { None, Blurred, Focused, FocusedDisabled, Active };
+
+// `present`: the slot exists on this frame; `usable`: it can take input now; `capturing`: it is
+// being edited. A present slot always shows focus; an unusable blurred slot shows nothing.
+inline HudSlotChromeState slotChromeState(bool present, bool usable, bool focused, bool capturing = false) {
+	if (!present) return HudSlotChromeState::None;
+	if (capturing) return HudSlotChromeState::Active;
+	if (focused) return usable ? HudSlotChromeState::Focused : HudSlotChromeState::FocusedDisabled;
+	return usable ? HudSlotChromeState::Blurred : HudSlotChromeState::None;
+}
+
 // Scales an 8-bit alpha by an emphasis factor (round to nearest; never above 255).
 inline unsigned char scaleAlpha(unsigned char a, float k) {
 	const float v = float(a) * k + 0.5f;

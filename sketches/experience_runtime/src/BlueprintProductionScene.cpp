@@ -211,6 +211,10 @@ SceneCapabilities BlueprintProductionScene::capabilities() const {
 	modeCmd.shortLabel = "NEXT MODE";
 	modeCmd.prominent = false;
 	caps.commands.push_back(modeCmd);
+	modeCmd.command = SceneCommand::PreviousMode;
+	modeCmd.label = "Previous mode";
+	modeCmd.shortLabel = "PREV MODE";
+	caps.commands.push_back(modeCmd);
 
 	// Reset: not advertised (product direction forbids a visible reset
 	// control); still honored via executeCommand(), same split as Blob.
@@ -235,6 +239,9 @@ bool BlueprintProductionScene::executeCommand(SceneCommand command) {
 			// composition's own mode change). Never advances shared media.
 			if (!core_.isActive()) return false;
 			return core_.requestNextMode();
+		case SceneCommand::PreviousMode: // same refusal during DISSOLVE
+			if (!core_.isActive()) return false;
+			return core_.requestPreviousMode();
 		case SceneCommand::Reset:
 			reset();
 			return true;
@@ -251,4 +258,31 @@ void BlueprintProductionScene::reset() {
 void BlueprintProductionScene::shutdown() {
 	core_.deactivate();
 	didShutdown_ = true;
+}
+
+// HUD-007 mode catalog: the composition grammars, in NextMode order. The published modeId of the
+// classic grammar is its cycle mode ("ghost_layers"), which grammarId() also returns.
+std::vector<SceneModeDescriptor> BlueprintProductionScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < BlueprintSceneCore::GRAMMAR_COUNT; ++i) {
+		const char* id = BlueprintSceneCore::grammarId(static_cast<BlueprintSceneCore::Grammar>(i));
+		modes.push_back({id, id, true});
+	}
+	return modes;
+}
+
+bool BlueprintProductionScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_ || !core_.isActive()) return false;
+	for (int i = 0; i < BlueprintSceneCore::GRAMMAR_COUNT; ++i) {
+		const auto grammar = static_cast<BlueprintSceneCore::Grammar>(i);
+		if (modeId != BlueprintSceneCore::grammarId(grammar)) continue;
+		return grammar == core_.grammar() || core_.requestGrammar(grammar);
+	}
+	return false;
+}
+
+bool BlueprintProductionScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

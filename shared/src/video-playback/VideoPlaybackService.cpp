@@ -173,7 +173,8 @@ void VideoPlaybackService::beginPlaybackIfReady() {
 	}
 }
 
-bool VideoPlaybackService::attemptSelection(const std::function<std::optional<int>()>& firstCandidateFn, MediaSelectionOrigin baseOrigin, bool allowRecovery) {
+bool VideoPlaybackService::attemptSelection(const std::function<std::optional<int>()>& firstCandidateFn, MediaSelectionOrigin baseOrigin,
+	bool allowRecovery, bool keepForwardHistory) {
 	// Save the outgoing item's resume position before anything else touches
 	// the decoder (load() below closes it) — every origin, manual included.
 	if (policy_.hasActiveItem()) {
@@ -199,7 +200,7 @@ bool VideoPlaybackService::attemptSelection(const std::function<std::optional<in
 		tried.push_back(*candidate);
 		if (activateCandidate(*candidate)) {
 			MediaSelectionOrigin finalOrigin = anyFailure ? MediaSelectionOrigin::Recovery : baseOrigin;
-			policy_.confirmActivationSucceeded(*candidate, finalOrigin);
+			policy_.confirmActivationSucceeded(*candidate, finalOrigin, keepForwardHistory);
 			++activationCount_; // OC-003B: one per successful activation (same-media reactivation included)
 			health_ = VideoPlaybackHealth::Ready;
 			messageId_.reset();
@@ -256,6 +257,41 @@ bool VideoPlaybackService::previous() {
 	if (!setupComplete_ || catalog_.empty()) return false;
 	if (!policy_.canSelectPrevious()) return false;
 	return attemptSelection([this] { return policy_.requestManualPreviousCandidate(); }, MediaSelectionOrigin::ManualPrevious);
+}
+
+std::vector<VideoPlaybackService::CatalogItem> VideoPlaybackService::catalogItems() const {
+	std::vector<CatalogItem> items;
+	if (!setupComplete_) return items;
+	for (size_t i = 0; i < catalog_.size(); ++i) {
+		const MediaMetadata& m = catalog_[i];
+		CatalogItem item;
+		item.mediaId = m.mediaId;
+		item.title = m.fallbackDisplayTitle;
+		item.relativePath = m.relativePath;
+		item.selectable = m.enabled;
+		item.active = policy_.hasActiveItem() && policy_.activeCatalogIndex() == static_cast<int>(i);
+		items.push_back(std::move(item));
+	}
+	return items;
+}
+
+bool VideoPlaybackService::select(const std::string& mediaId) {
+	if (!setupComplete_ || catalog_.empty()) return false;
+	const std::optional<int> wanted = policy_.requestSpecificCandidate(mediaId);
+	if (!wanted) return false;
+	std::optional<int> previous;
+	if (policy_.hasActiveItem()) previous = policy_.activeCatalogIndex();
+	if (previous == wanted && health_ == VideoPlaybackHealth::Ready) return true;
+	if (attemptSelection([wanted] { return wanted; }, MediaSelectionOrigin::ManualNext, false, true)) return true;
+	if (previous && previous != wanted && activateCandidate(*previous)) {
+		policy_.noteActiveReloaded();
+		++activationCount_;
+		health_ = VideoPlaybackHealth::Ready;
+		messageId_.reset();
+		errorCode_.reset();
+		beginPlaybackIfReady();
+	}
+	return false;
 }
 
 const ofTexture* VideoPlaybackService::currentTexture() const {

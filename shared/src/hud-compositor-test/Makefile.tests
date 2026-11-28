@@ -253,8 +253,8 @@ test-real: $(REAL_BIN)
 test-viewport: $(VIEWPORT_BIN)
 	./$(VIEWPORT_BIN)
 
-test-typography: $(TYPOGRAPHY_BIN) $(ORBIT_BIN)
-	./$(TYPOGRAPHY_BIN) $(ORBIT_BIN)
+test-typography: $(TYPOGRAPHY_BIN)
+	./$(TYPOGRAPHY_BIN)
 
 test-vitals: $(VITALS_BIN)
 	./$(VITALS_BIN)
@@ -292,7 +292,7 @@ $(ORBITCFG_BIN): $(ORBITCFG_SRC) $(HUD_SRC_DIR)/OrbitConsoleModel.h $(HUD_SRC_DI
 	$(CXX) $(CXXFLAGS) -I$(HUD_SRC_DIR) $(ORBITCFG_SRC) -o $(ORBITCFG_BIN)
 
 $(TYPOGRAPHY_BIN): $(TYPOGRAPHY_SRC)
-	$(CXX) $(CXXFLAGS) $(TYPOGRAPHY_SRC) -o $(TYPOGRAPHY_BIN) $(ORBIT_BIN)
+	$(CXX) $(CXXFLAGS) $(TYPOGRAPHY_SRC) -o $(TYPOGRAPHY_BIN)
 
 # HUD Layout Profiles (Stage 1) — OF-free validator tests (needs only the header-only nlohmann json).
 LAYOUT_BIN = hud_layout_profile_tests

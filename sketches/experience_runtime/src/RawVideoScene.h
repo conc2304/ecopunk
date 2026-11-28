@@ -54,6 +54,7 @@ public:
 	SceneHudStatus hudStatus() const override;
 	SceneCapabilities capabilities() const override;
 	bool executeCommand(SceneCommand command) override;
+	bool selectMedia(const std::string& mediaId) override;
 	// Axis 0 = BRIGHTNESS, 1 = CONTRAST, 2 = SATURATION; clamped. Dispatched by SceneManager::dispatchSceneOption.
 	bool stepOption(int axisIndex, int delta) override;
 

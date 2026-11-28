@@ -264,6 +264,8 @@ SceneCapabilities PhosphorContoursScene::capabilities() const {
 	SceneCommandDescriptor mode;
 	mode.command = SceneCommand::NextMode; mode.label = "Next mode"; mode.shortLabel = "NEXT MODE";
 	caps.commands.push_back(mode);
+	mode.command = SceneCommand::PreviousMode; mode.label = "Previous mode"; mode.shortLabel = "PREV MODE";
+	caps.commands.push_back(mode);
 	SceneCommandDescriptor regen;
 	regen.command = SceneCommand::Regenerate; regen.label = "Reseed"; regen.shortLabel = "RESEED";
 	caps.commands.push_back(regen);
@@ -281,7 +283,8 @@ bool PhosphorContoursScene::executeCommand(SceneCommand command) {
 		case SceneCommand::NextMedia: return video_.next();
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::NextMode:
-			presetIdx_ = (presetIdx_ + 1) % phc::kPresetCount;
+		case SceneCommand::PreviousMode:
+			presetIdx_ = (presetIdx_ + (command == SceneCommand::NextMode ? 1 : phc::kPresetCount - 1)) % phc::kPresetCount;
 			refreshLook();
 			clearHistory();
 			return true;
@@ -319,4 +322,32 @@ void PhosphorContoursScene::shutdown() {
 	active_ = false;
 	if (didSetup_ && !didShutdown_) pipe_.release(); // permanent release
 	didShutdown_ = true;
+}
+
+// HUD-007 mode catalog: PhosphorContoursScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> PhosphorContoursScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < phc::kPresetCount; ++i) modes.push_back({phc::modeId(i), phc::modeLabel(i), true});
+	return modes;
+}
+
+bool PhosphorContoursScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == presetIdx_) return true;
+		presetIdx_ = i;
+		refreshLook();
+		clearHistory();
+		return true;
+	}
+	return false;
+}
+
+bool PhosphorContoursScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

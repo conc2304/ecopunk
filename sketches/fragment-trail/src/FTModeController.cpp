@@ -46,6 +46,15 @@ void FTModeController::nextMode() {
 	}
 }
 
+void FTModeController::previousMode() {
+	switch (currentMode) {
+		case FTContentMode::TIME_SLICE: switchTo(FTContentMode::BACKDROP_EFFECT); break;
+		case FTContentMode::EFFECT_VARIED: switchTo(FTContentMode::TIME_SLICE); break;
+		case FTContentMode::EFFECT_PARAM_VARIANT: switchTo(FTContentMode::EFFECT_VARIED); break;
+		case FTContentMode::BACKDROP_EFFECT: switchTo(FTContentMode::EFFECT_PARAM_VARIANT); break;
+	}
+}
+
 void FTModeController::onKeyPressed(int key) {
 	// Direct mode keys always work regardless of strategy — handy for
 	// checking a mode manually even while TIMER/TRIGGER_BUS is active.

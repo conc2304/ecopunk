@@ -207,6 +207,8 @@ SceneCapabilities CrtPhosphorScene::capabilities() const {
 		SceneCommandDescriptor mode;
 		mode.command = SceneCommand::NextMode; mode.label = "Next mode"; mode.shortLabel = "NEXT MODE";
 		caps.commands.push_back(mode);
+		mode.command = SceneCommand::PreviousMode; mode.label = "Previous mode"; mode.shortLabel = "PREV MODE";
+		caps.commands.push_back(mode);
 	}
 	for (auto [id, axis] : {std::pair<const char*, crt::Axis>{"pixels", crt::Axis::Structure}, {"palette", crt::Axis::Palette}}) {
 		SceneOptionAxis a;
@@ -222,8 +224,9 @@ bool CrtPhosphorScene::executeCommand(SceneCommand command) {
 		case SceneCommand::NextMedia: return video_.next();
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::NextMode:
+		case SceneCommand::PreviousMode:
 			if (selection_.count(crt::Axis::Composition) <= 1) return false;
-			selection_.step(crt::Axis::Composition, +1); // composition axis only; wraps; forward-only (no PreviousMode command exists)
+			selection_.step(crt::Axis::Composition, command == SceneCommand::NextMode ? +1 : -1); // composition axis only; wraps
 			return true;
 		case SceneCommand::Reset:
 			reset();
@@ -252,4 +255,30 @@ void CrtPhosphorScene::reset() {
 void CrtPhosphorScene::shutdown() {
 	active_ = false;
 	didShutdown_ = true;
+}
+
+// HUD-007 mode catalog: CrtPhosphorScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> CrtPhosphorScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < selection_.count(crt::Axis::Composition); ++i) modes.push_back({crt::modeInfo(selection_.modeAt(i)).id, crt::hudLabel(selection_.modeAt(i)), true});
+	return modes;
+}
+
+bool CrtPhosphorScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == selection_.index(crt::Axis::Composition)) return true;
+		selection_.step(crt::Axis::Composition, i - selection_.index(crt::Axis::Composition));
+		return true;
+	}
+	return false;
+}
+
+bool CrtPhosphorScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

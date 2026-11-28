@@ -118,6 +118,15 @@ fi
 echo
 
 # ------------------------------------------------------------
+# Predeploy: HUD catalog thumbnails (warnings only; nothing is generated here)
+# ------------------------------------------------------------
+# Missing or stale images show as placeholders. Generate them with
+# tools/thumbnails/thumbnails.py generate; they ship in assets/shared/thumbnails.
+
+python3 "$REPO_ROOT/tools/thumbnails/thumbnails.py" verify || echo "WARNING: thumbnail preflight could not run."
+echo
+
+# ------------------------------------------------------------
 # Rsync
 # ------------------------------------------------------------
 

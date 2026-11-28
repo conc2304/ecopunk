@@ -250,6 +250,10 @@ SceneCapabilities FragmentProductionScene::capabilities() const {
 	modeCmd.shortLabel = "NEXT MODE";
 	modeCmd.prominent = false;
 	caps.commands.push_back(modeCmd);
+	modeCmd.command = SceneCommand::PreviousMode;
+	modeCmd.label = "Previous mode";
+	modeCmd.shortLabel = "PREV MODE";
+	caps.commands.push_back(modeCmd);
 
 	// Regenerate: not advertised — Fragment Trail has no curated, bounded
 	// variation action (its standalone keys are raw mode/preset debug
@@ -271,8 +275,10 @@ bool FragmentProductionScene::executeCommand(SceneCommand command) {
 			reset();
 			return true;
 		case SceneCommand::NextMode:
+		case SceneCommand::PreviousMode:
 			if (!core_.isActive()) return false;
-			core_.modeController().nextMode();
+			if (command == SceneCommand::NextMode) core_.modeController().nextMode();
+			else core_.modeController().previousMode();
 			return true;
 		case SceneCommand::Regenerate:
 		default:
@@ -290,4 +296,30 @@ void FragmentProductionScene::reset() {
 void FragmentProductionScene::shutdown() {
 	core_.deactivate();
 	didShutdown_ = true;
+}
+
+// HUD-007 mode catalog: FragmentProductionScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> FragmentProductionScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < fragmenttrail::FTModeController::kModeCount; ++i) modes.push_back({contentModeSemanticId(static_cast<fragmenttrail::FTContentMode>(i)), contentModeDisplayName(static_cast<fragmenttrail::FTContentMode>(i)), true});
+	return modes;
+}
+
+bool FragmentProductionScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_ || !core_.isActive()) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == core_.modeController().currentModeIndex()) return true;
+		core_.modeController().selectMode(static_cast<fragmenttrail::FTContentMode>(i));
+		return true;
+	}
+	return false;
+}
+
+bool FragmentProductionScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

@@ -280,7 +280,7 @@ SceneCapabilities SharedEffectsGalleryScene::capabilities() const {
 	};
 	cmd(SceneCommand::NextMedia, "Next", "NEXT");
 	cmd(SceneCommand::PreviousMedia, "Previous", "PREV");
-	cmd(SceneCommand::NextMode, "Next effect", "NEXT MODE");
+	cmd(SceneCommand::NextMode, "Next effect", "NEXT MODE"); cmd(SceneCommand::PreviousMode, "Previous effect", "PREV MODE");
 	// Two option axes = the two possible control rows; a mode with fewer controls refuses the extra axis.
 	for (int i = 0; i < scenefx::kMaxControls; ++i) {
 		SceneOptionAxis a; a.id = "control" + std::to_string(i); a.label = a.id; a.count = 0; // count varies per mode
@@ -295,7 +295,8 @@ bool SharedEffectsGalleryScene::executeCommand(SceneCommand command) {
 		case SceneCommand::NextMedia: return video_.next();
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::NextMode:
-			controller_->stepMode(+1); // atomic: effect, labels, controls and activity change together
+		case SceneCommand::PreviousMode:
+			controller_->stepMode(command == SceneCommand::NextMode ? +1 : -1); // atomic: effect, labels, controls and activity change together
 			reveal_.reset();           // a new effect is shown cleanly first (hidden dwell); playback is untouched
 			paramsDirty_ = true;
 			ensureInstance();
@@ -338,4 +339,33 @@ std::optional<videoeffects::EffectActivityStatus> SharedEffectsGalleryScene::cur
 	slot.phase = videoeffects::EvolutionPhase::Holding; slot.transitionProgress01 = 1.0f; slot.prominence = 1.0f;
 	status.slots.push_back(slot);
 	return status;
+}
+
+// HUD-007 mode catalog: SharedEffectsGalleryScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> SharedEffectsGalleryScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_ || !controller_ || !controller_->ok()) return modes;
+	for (int i = 0; i < controller_->modeCount(); ++i) modes.push_back({controller_->modeAt(i).effectId, controller_->modeAt(i).displayName, failed_.count(controller_->modeAt(i).effectId) == 0});
+	return modes;
+}
+
+bool SharedEffectsGalleryScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_ || !controller_ || !controller_->ok()) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == controller_->modeIndex()) return true;
+		controller_->setModeByEffectId(modeId);
+		reveal_.reset();
+		paramsDirty_ = true;
+		ensureInstance();
+		return true;
+	}
+	return false;
+}
+
+bool SharedEffectsGalleryScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_ || !controller_ || !controller_->ok()) return false;
+	return video_.select(mediaId);
 }

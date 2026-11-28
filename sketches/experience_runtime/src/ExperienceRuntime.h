@@ -17,6 +17,7 @@
 #include "NoveltyAtlasScene.h"
 #include "SharedEffectsGalleryScene.h"
 #include "HudCompositorBridge.h"
+#include "HudCatalogOverlay.h" // HUD-007 catalog model, overlay and thumbnail cache
 #include "HudFrameData.h"
 #include "ExperienceSettingsPage.h"
 #include "MediaPortalSession.h"
@@ -300,6 +301,8 @@ private:
 	void establishGlobalRenderingBaseline();
 	void handleRuntimeCommand(RuntimeCommand command);
 	void handleFocusInput(const HudFocusInput& input);
+	// HUD-007: Left/Right on a focused selector. False (not consumed) unless a selector holds focus.
+	bool handleSelectorInput(DpadInput input);
 
 public:
 	// Playable HUD Menu v0.1 — last focus activation, for logs/harness only.
@@ -311,7 +314,33 @@ public:
 		uint64_t serial = 0;     // increments on every Activate input
 	};
 
+	// Verification only (test/hud_selector_desktop): read-only views, no production caller.
+	const FocusActivationRecord& lastFocusActivationForTesting() const { return lastFocusActivation_; }
+	const HudCompositorBridge& hudForTesting() const { return hudCompositorBridge_; }
+	bool settingsOpenForTesting() const { return settingsPage_.isOpen(); }
+	// HUD-007 catalog (tests / thumbnail capture): read-only state, and the owners' direct selection.
+	const hudpresent::HudCatalogModel& catalogForTesting() const { return catalog_; }
+	const hudpresent::HudThumbnailCache& thumbnailsForTesting() const { return thumbnails_; }
+	SceneManager& sceneManagerForTesting() { return sceneManager_; }
+	std::vector<VideoPlaybackService::CatalogItem> mediaCatalogForTesting() const { return runtimeServices_.video().catalogItems(); }
+	bool selectMediaForTesting(const std::string& id) { return runtimeServices_.video().select(id); }
+	const ofTexture& sceneTextureForTesting() const { return sceneFbo_.getTexture(); }
+
 private:
+	// HUD-007 Stage 2: the one visual catalog. Lists, current item and every selection come from the
+	// owners (SceneManager, the active scene, Shared Video); this only presents and dispatches.
+	std::vector<hudpresent::HudCatalogItem> catalogItemsFor(hudpresent::HudSelectorKind kind) const;
+	bool openCatalog(hudpresent::HudSelectorKind kind);
+	void closeCatalog(const char* why);
+	bool handleCatalogKey(int key);
+	void activateCatalogItem();
+	void tickCatalog();
+	hudpresent::HudCatalogModel catalog_;
+	mutable hudpresent::HudThumbnailCache thumbnails_;
+	std::string catalogSceneId_;      // the scene whose modes are listed
+	double catalogOpenedAt_ = -1.0;   // the opening Enter's key-repeat must not activate a tile
+	double catalogClosedAt_ = -1.0;   // the closing Enter must not re-open it
+	double catalogInputAt_ = -1.0;    // idle close
 	FocusActivationRecord lastFocusActivation_;
 	void installProductionScenes(const std::string& startupSceneId, ProductionRoster roster);
 

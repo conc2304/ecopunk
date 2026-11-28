@@ -27,6 +27,7 @@
 #include <iostream>
 #include <memory>
 #include <new>
+#include <set>
 #include <string>
 
 using namespace hudpresent;
@@ -503,8 +504,14 @@ void testCrtSelectorRows() {
 			const auto& d = crtProfile->interactiveRegions[0];
 			CHECK(d.regionId == "universal.effect_summary" && d.kind == HudInteractionKind::SelectorGroup && d.rowCount == 2, "CRT: interactive region is effect_summary, SelectorGroup, 2 rows");
 		}
+		// The scenes whose profiles opt in (each has selector rows); every other scene stays passive.
+		const std::set<std::string> optIn = {"crt-phosphor", "shared-effects-gallery", "phosphor-contours", "raw-video",
+			"shred-reconstruction", "mosaic-assembly", "optical-lens", "temporal-seismograph"};
 		for (const auto& id : registry.knownSceneIds()) {
-			if (id == "crt-phosphor" || id == "shared-effects-gallery") continue; // the two scenes that opt in
+			if (optIn.count(id)) {
+				CHECK(registry.flexibleProfileForScene(id)->interactiveRegions.size() == 1, "interactive: scene '" + id + "' declares exactly one region");
+				continue;
+			}
 			CHECK(registry.flexibleProfileForScene(id)->interactiveRegions.empty(), "passive: scene '" + id + "' declares no interactive region");
 		}
 		CHECK(registry.universalProfile().interactiveRegions.empty(), "passive: the universal profile declares no interactive region");

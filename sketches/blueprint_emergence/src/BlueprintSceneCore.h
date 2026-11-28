@@ -81,6 +81,7 @@ public:
 	// GHOST_LAYERS fires the composition's cycle-start callback; the shared
 	// media is NOT advanced for a manual mode change.
 	bool requestNextMode();
+	bool requestPreviousMode(); // the same order, backwards
 	void forceAxisFlip() { composition_.forceAxisFlip(); }
 
 	// TEMP DIAGNOSTIC carried over from the standalone sketch (default true:
@@ -118,6 +119,7 @@ public:
 	static const char* grammarId(Grammar g);
 	void setGrammar(Grammar g);
 	Grammar grammar() const { return grammar_; }
+	bool requestGrammar(Grammar g); // direct manual selection; refused during DISSOLVE
 	// The active self-contained grammar (STRATA/CONTACT/EXPLODED/SECTION), or null.
 	const BEGrammar* altGrammar() const { return alt_; }
 
@@ -134,6 +136,7 @@ public:
 private:
 	void wireTriggerResponses();
 	void applyGrammar(Grammar g);
+	bool stepGrammar(int offset); // shared by requestNextMode/requestPreviousMode
 	void drawScene();
 	std::vector<std::string> loadCodeFragments() const;
 

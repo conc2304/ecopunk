@@ -61,7 +61,9 @@ enum class RequestResult {
 	Accepted,
 	RejectedTransitionActive, // phase != Idle (includes Failed) — suppressed, never queued
 	RejectedNoOtherScene,     // registry has fewer than two entries
-	RejectedNoOwner           // no active owner to switch away from
+	RejectedNoOwner,          // no active owner to switch away from
+	RejectedUnknownScene,     // direct selection: no such entry
+	RejectedAlreadyActive     // direct selection: that entry is the owner
 };
 
 // What the caller must publish into this frame's HudFrameData scene-side
@@ -130,7 +132,22 @@ public:
 		if (entryCount_ < 2) return RequestResult::RejectedNoOtherScene;
 		if (owner_ < 0) return RequestResult::RejectedNoOwner;
 
-		pending_ = targetIndexFor(direction);
+		return beginSwitch(targetIndexFor(direction), target);
+	}
+
+	// Direct selection: the same transition to exactly `index` — no intermediate entry is set up,
+	// activated or deactivated.
+	RequestResult requestSwitchTo(int index, LifecycleTarget& target) {
+		if (phase_ != Phase::Idle) return RequestResult::RejectedTransitionActive;
+		if (!validIndex(index)) return RequestResult::RejectedUnknownScene;
+		if (owner_ < 0) return RequestResult::RejectedNoOwner;
+		if (index == owner_) return RequestResult::RejectedAlreadyActive;
+		return beginSwitch(index, target);
+	}
+
+private:
+	RequestResult beginSwitch(int index, LifecycleTarget& target) {
+		pending_ = index;
 		phase_ = Phase::FadingOut;
 		framesInPhase_ = 0;
 		progress_ = 0.0f;
@@ -145,6 +162,7 @@ public:
 		return RequestResult::Accepted;
 	}
 
+public:
 	// Call exactly once at the start of every runtime frame, before any scene
 	// update. Advances the transition and performs the lifecycle calls that
 	// belong to this frame.

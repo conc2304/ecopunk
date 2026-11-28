@@ -49,6 +49,14 @@
 
 class VideoPlaybackService {
 public:
+	// HUD-007: one catalog entry, in playlist (sampleIndex) order.
+	struct CatalogItem {
+		std::string mediaId;
+		std::string title;        // fallbackDisplayTitle
+		std::string relativePath; // asset identity beneath the media root
+		bool selectable = false;  // enabled in the catalog
+		bool active = false;      // the item status() reports
+	};
 	struct Config {
 		std::string mediaRoot;   // scanned for playable files (.mp4 today)
 		std::string catalogPath; // optional; empty = auto-synthesized catalog only
@@ -82,6 +90,13 @@ public:
 	// canSelectNext, which reflect exactly the conditions checked here.
 	bool next();
 	bool previous();
+
+	std::vector<CatalogItem> catalogItems() const;
+	// Direct manual selection by mediaId: exactly one activation, no history traversal. Recorded as a
+	// manual selection in the same history next()/previous() walk, discarding nothing. The active item is
+	// a successful no-op. An unknown or disabled id is rejected with no state change. If the file fails to
+	// load, the previous item is reloaded, history is unchanged and false is returned.
+	bool select(const std::string& mediaId);
 
 	// Cadence: true (the default, from Config::automaticAdvance) = timer-
 	// driven automatic advance; false = the caller drives media changes with
@@ -157,7 +172,8 @@ private:
 	// activation is reported with origin `Recovery` if any prior attempt
 	// this call failed, else `baseOrigin` — see VideoPlaybackStatus.h's
 	// MediaSelectionOrigin.
-	bool attemptSelection(const std::function<std::optional<int>()>& firstCandidateFn, MediaSelectionOrigin baseOrigin, bool allowRecovery = true);
+	bool attemptSelection(const std::function<std::optional<int>()>& firstCandidateFn, MediaSelectionOrigin baseOrigin,
+		bool allowRecovery = true, bool keepForwardHistory = false);
 
 	uint64_t activationCount_ = 0;
 	std::string mediaRoot_;

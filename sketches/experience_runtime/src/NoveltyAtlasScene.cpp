@@ -138,6 +138,7 @@ SceneCapabilities NoveltyAtlasScene::capabilities() const {
 	cmd(SceneCommand::NextMedia, "Next", "NEXT");
 	cmd(SceneCommand::PreviousMedia, "Previous", "PREV");
 	cmd(SceneCommand::NextMode, "Next mode", "NEXT MODE"); // steps the composition (HUD mode control)
+	cmd(SceneCommand::PreviousMode, "Previous mode", "PREV MODE");
 	cmd(SceneCommand::Regenerate, "Reseed", "RESEED"); // surfaces as RECONFIGURE (control.scene.reseed.label): next sensitivity variant + re-baseline
 	return caps;
 }
@@ -148,6 +149,7 @@ bool NoveltyAtlasScene::executeCommand(SceneCommand command) {
 		case SceneCommand::NextMedia: return video_.next();
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::NextMode: engine_.nextComposition(); generation_++; return true; // detector keeps running; layout changes
+		case SceneCommand::PreviousMode: engine_.previousComposition(); generation_++; return true;
 		case SceneCommand::Regenerate: // acts WITHIN the active mode (never switches it)
 			if (engine_.colorMode()) engine_.reseedColor(); else engine_.nextVariant(); // colour: reseed selection; others: sensitivity variant + re-baseline
 			generation_++; return true;
@@ -167,4 +169,31 @@ void NoveltyAtlasScene::shutdown() {
 	active_ = false;
 	if (didSetup_ && !didShutdown_) { engine_.release(); fxBridge_.release(); }
 	didShutdown_ = true;
+}
+
+// HUD-007 mode catalog: NoveltyAtlasScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> NoveltyAtlasScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < natlas::kCompositionCount; ++i) modes.push_back({natlas::compositionInfo(i).id, natlas::compositionInfo(i).label, true});
+	return modes;
+}
+
+bool NoveltyAtlasScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == engine_.composition()) return true;
+		engine_.setComposition(i);
+		generation_++;
+		return true;
+	}
+	return false;
+}
+
+bool NoveltyAtlasScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
 }

@@ -142,7 +142,7 @@ SceneCapabilities OpticalLensScene::capabilities() const {
 	SceneCapabilities caps;
 	auto cmd = [&caps](SceneCommand c, const char* label, const char* shortLabel) { SceneCommandDescriptor d; d.command = c; d.label = label; d.shortLabel = shortLabel; caps.commands.push_back(d); };
 	cmd(SceneCommand::NextMedia, "Next", "NEXT"); cmd(SceneCommand::PreviousMedia, "Previous", "PREV");
-	cmd(SceneCommand::Regenerate, "Reseed", "RESEED"); cmd(SceneCommand::NextMode, "Next mode", "NEXT MODE");
+	cmd(SceneCommand::Regenerate, "Reseed", "RESEED"); cmd(SceneCommand::NextMode, "Next mode", "NEXT MODE"); cmd(SceneCommand::PreviousMode, "Previous mode", "PREV MODE");
 	for (int d = 0; d < 2; ++d) { SceneOptionAxis a; a.id = "dial" + std::to_string(d); a.label = LensDirector::dialLabel(director_.composition(), d); a.count = kDetents; caps.optionAxes.push_back(a); }
 	return caps; // exactly the active mode's two dials; Reset honoured, not advertised
 }
@@ -154,6 +154,7 @@ bool OpticalLensScene::executeCommand(SceneCommand command) {
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::Regenerate: ++generation_; seed_ = seed_ * 1664525u + 1013904223u + uint32_t(generation_); director_.reseed(seed_); return true;
 		case SceneCommand::NextMode: director_.next(); return true;
+		case SceneCommand::PreviousMode: director_.previous(); return true;
 		case SceneCommand::Reset: reset(); return true;
 		default: return false;
 	}
@@ -203,3 +204,29 @@ void OpticalLensScene::reset() {
 }
 
 void OpticalLensScene::shutdown() { active_ = false; didShutdown_ = true; renderer_.exit(); }
+
+// HUD-007 mode catalog: OpticalLensScene's own modes, in NextMode order.
+std::vector<SceneModeDescriptor> OpticalLensScene::modeCatalog() const {
+	std::vector<SceneModeDescriptor> modes;
+	if (!didSetup_ || didShutdown_) return modes;
+	for (int i = 0; i < LensDirector::kCompositions; ++i) modes.push_back({modeKey(i), modeTitle(i), true});
+	return modes;
+}
+
+bool OpticalLensScene::selectMode(const std::string& modeId) {
+	if (!didSetup_ || didShutdown_) return false;
+	const auto modes = modeCatalog();
+	for (int i = 0; i < static_cast<int>(modes.size()); ++i) {
+		if (modes[static_cast<size_t>(i)].modeId != modeId) continue;
+		if (!modes[static_cast<size_t>(i)].available) return false;
+		if (i == director_.composition()) return true;
+		director_.setComposition(i, false);
+		return true;
+	}
+	return false;
+}
+
+bool OpticalLensScene::selectMedia(const std::string& mediaId) {
+	if (!didSetup_ || didShutdown_) return false;
+	return video_.select(mediaId);
+}

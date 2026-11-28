@@ -285,7 +285,32 @@ static void test_idle_plan_is_live_and_startup_deterministic() {
 	SW_CHECK(c2.targetIndexFor(Direction::Next) == 0);
 }
 
+// HUD-007: direct selection goes to exactly the requested entry.
+static void test_direct_selection() {
+	struct Log : LifecycleTarget {
+		std::vector<std::string> events;
+		void setupEntry(int i) override { events.push_back("setup:" + std::to_string(i)); }
+		void activateEntry(int i) override { events.push_back("activate:" + std::to_string(i)); }
+		void deactivateEntry(int i) override { events.push_back("deactivate:" + std::to_string(i)); }
+	} t;
+	auto expect = [](bool ok, int line) { g_total++; if (!ok) reportFailure(__FILE__, line, "direct selection"); };
+	Controller c;
+	c.configure(5, Config{2, 2});
+	c.setOwner(0);
+	c.markSetupDone(0);
+	expect(c.requestSwitchTo(5, t) == RequestResult::RejectedUnknownScene, __LINE__);
+	expect(c.requestSwitchTo(-1, t) == RequestResult::RejectedUnknownScene, __LINE__);
+	expect(c.requestSwitchTo(0, t) == RequestResult::RejectedAlreadyActive, __LINE__);
+	expect(t.events.empty() && c.phase() == Phase::Idle, __LINE__);
+	expect(c.requestSwitchTo(3, t) == RequestResult::Accepted && c.pendingIndex() == 3, __LINE__);
+	expect(c.requestSwitchTo(2, t) == RequestResult::RejectedTransitionActive && c.pendingIndex() == 3, __LINE__);
+	for (int i = 0; i < 20 && c.phase() != Phase::Idle; ++i) c.beginFrame(t);
+	expect(c.ownerIndex() == 3, __LINE__);
+	expect((t.events == std::vector<std::string>{"deactivate:0", "setup:3", "activate:3"}), __LINE__); // 1 and 2 untouched
+}
+
 int main() {
+	test_direct_selection();
 	test_ring_traversal_two_scenes();
 	test_registry_size_guards();
 	test_full_switch_phase_sequence_and_ordering();
