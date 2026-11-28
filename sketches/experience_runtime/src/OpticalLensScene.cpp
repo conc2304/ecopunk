@@ -47,6 +47,12 @@ void OpticalLensScene::setup(const SceneServices& services) {
 		// Diagnostic record (consumed by the OC-004 A/B tooling): the EFFECTIVE request as the scene parsed it. Only the exact value "1" forces the original pass.
 	}
 	director_.setAspect(float(kNativeWidth) / float(kNativeHeight));
+	{ // Evaluation only: select a prototype quality profile. Unset or unknown = "original".
+		const char* q = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_QUALITY");
+		const std::string v = q ? q : "";
+		requestedProfile_ = (v == kProfileBalanced || v == kProfileAggressive) ? v : std::string(kProfileOriginal);
+	}
+	applyDensity(); // before init, so a reduced start does not show the full density first
 	{ // Verification only: EXPERIENCE_RUNTIME_OPTICAL_START_MODE=<0..6> starts on a given composition.
 		const char* sm = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_START_MODE");
 		director_.init(seed_, sm ? LensDirector::wrap(std::atoi(sm)) : 0);
@@ -67,6 +73,7 @@ void OpticalLensScene::update(float dt) {
 	if (!active_) return;
 	dt = std::clamp(dt, 0.f, 0.1f);
 	time_ += dt;
+	applyDensity();
 	director_.update(dt);
 	const float kTwoPi = 6.2831853f, rates[4] = {0.35f, 0.27f, 0.05f, 0.11f};
 	for (int i = 0; i < 4; i++) phases_[i] = std::fmod(phases_[i] + rates[i] * dt, kTwoPi);
@@ -157,6 +164,33 @@ bool OpticalLensScene::stepOption(int axisIndex, int delta) {
 	const int comp = director_.composition();
 	const int i = std::clamp(detentOf(director_.dial(comp, axisIndex)) + (delta > 0 ? 1 : -1), 0, kDetents - 1);
 	director_.setDial(comp, axisIndex, float(i) / float(kDetents - 1));
+	return true;
+}
+
+void OpticalLensScene::applyDensity() {
+	LensDirector::Density d; // original
+	if (requestedProfile_ == kProfileBalanced) { d.bubbleFraction = 0.75f; d.pillsPerRow = 3; }
+	else if (requestedProfile_ == kProfileAggressive) { d.bubbleFraction = 0.5f; d.pillsPerRow = 2; }
+	director_.setDensity(d); // the director ignores it outside the two supporting modes
+}
+
+bool OpticalLensScene::qualityTiersAvailable(std::string& whyNot) const {
+	if (!didSetup_ || didShutdown_ || !active_) whyNot = "scene is not live";
+	else if (!shaderOk_) whyNot = "lens shader unavailable";
+	else if (!modeHasQualityPaths(director_.composition())) whyNot = std::string("mode ") + modeKey(director_.composition()) + " has no reduced quality path";
+	else return true;
+	return false;
+}
+
+std::string OpticalLensScene::effectiveQualityProfile() const {
+	return modeHasQualityPaths(director_.composition()) ? requestedProfile_ : std::string(kProfileOriginal);
+}
+
+bool OpticalLensScene::applyQualityProfile(const std::string& profileId) {
+	std::string why;
+	if (!qualityTiersAvailable(why)) return false;
+	if (profileId != kProfileOriginal && profileId != kProfileBalanced && profileId != kProfileAggressive) return false;
+	requestedProfile_ = profileId;
 	return true;
 }
 

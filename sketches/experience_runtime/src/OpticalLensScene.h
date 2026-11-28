@@ -3,6 +3,7 @@
 #include "LensDirector.h"
 #include "OpticalLensRenderer.h"
 #include "SceneContract.h"
+#include "SceneQualityRegistry.h"
 #include "VideoPlaybackService.h"
 
 #include <array>
@@ -28,8 +29,16 @@
 // scene metrics scene.optical.metric.c0/c1_label|value|pos, and a data-only `optical-lens` presentation profile in
 // the shared interactive selector group - the same pipeline as Mosaic Assembly / Shred. 11 detents (0..10).
 // Effects: none (no EffectActivityStatus producer -> HudFrameData.effects = nullopt).
-class OpticalLensScene : public IEcopunkScene {
+// Quality (PROTOTYPE, adaptive::QualityTarget): "original" | "balanced" | "aggressive", orthogonal to the mode. Only
+// rising_bubbles and pill_rows implement the reduced profiles (fewer visible lenses); every other mode renders "original"
+// whatever is requested. The scene is deliberately NOT registered with the adaptive runtime: nothing calls this unless
+// EXPERIENCE_RUNTIME_OPTICAL_QUALITY=balanced|aggressive selects a profile at setup for evaluation.
+class OpticalLensScene : public IEcopunkScene, public adaptive::QualityTarget {
 public:
+	static constexpr const char* kProfileOriginal = "original";
+	static constexpr const char* kProfileBalanced = "balanced";
+	static constexpr const char* kProfileAggressive = "aggressive";
+
 	static constexpr const char* kSceneId = "optical-lens";
 	static constexpr int kNativeWidth = 1280;
 	static constexpr int kNativeHeight = 720;
@@ -57,9 +66,18 @@ public:
 	void reset() override;
 	void shutdown() override;
 
+	bool qualityTiersAvailable(std::string& whyNot) const override;
+	std::string effectiveQualityProfile() const override;
+	// Stores the request; the next update() starts fading lenses out or in. No lifecycle, layout or media change.
+	bool applyQualityProfile(const std::string& profileId) override;
+
 
 private:
+	static bool modeHasQualityPaths(int mode) { return mode == 3 || mode == 5; } // rising_bubbles, pill_rows
+	void applyDensity();
+
 	VideoPlaybackService& video_; // not owned
+	std::string requestedProfile_ = kProfileOriginal; // survives mode changes and reactivation
 	optlens::OpticalLensRenderer renderer_;
 	optlens::OpticalLensParams params_;
 	LensDirector director_;

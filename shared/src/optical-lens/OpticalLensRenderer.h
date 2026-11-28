@@ -45,6 +45,10 @@ public:
 	// Legacy comparison/diagnostic override (default false = region rendering): force the original single full-frame pass (runtime: EXPERIENCE_RUNTIME_OPTICAL_FULLFRAME=1;
 	// standalone sketch: OL_FULLFRAME set). Region rendering is the production default; this exists for A/B comparison and rollback.
 	void setForceFullFrame(bool on) { forceFull = on; }
+	// Reduced-quality option (default false): do not submit a lens whose padded rectangle lies wholly outside the canvas. Such a lens
+	// covers no pixel, but dropping it shortens the shader's per-pixel loop and the area estimate that chooses the path. Not applied
+	// in merge or debug views, where every lens can influence on-screen pixels.
+	void setCullOffscreen(bool on) { cullOffscreen = on; }
 
 	// src: video texture (GL_TEXTURE_2D, i.e. ofDisableArbTex()). Drawn cover-fit to
 	// canvasW x canvasH (logical px). phases: wrapped [0,2pi) animation phases.
@@ -67,6 +71,15 @@ public:
 			const float presence = ofClamp(L.presence, 0.f, 1.f);
 			if (presence <= 0.f && !keepAll) continue; // exactly zero coverage everywhere: cannot win a pixel (cov > bestCov(0) is false)
 			float hl = (L.shape == Shape::Capsule) ? L.halfLength : 0.f;
+			if (cullOffscreen && !P.merge && P.debugView == 0) {
+				const float pad = regionPad(P);
+				const float r = std::max(L.radius * canvasH, 1.f);
+				const float ex = hl * canvasH + r + pad, ey = r + pad;
+				const float cs = std::fabs(std::cos(L.rotation)), sn = std::fabs(std::sin(L.rotation));
+				const float bx = cs * ex + sn * ey, by = sn * ex + cs * ey;
+				const float px = L.cx * canvasW, py = L.cy * canvasH;
+				if (px + bx < 0.f || px - bx > canvasW || py + by < 0.f || py - by > canvasH) continue;
+			}
 			la[n*4+0] = L.cx * canvasW; la[n*4+1] = L.cy * canvasH;
 			la[n*4+2] = hl * canvasH;   la[n*4+3] = std::max(L.radius * canvasH, 1.f);
 			lb[n*4+0] = std::cos(L.rotation); lb[n*4+1] = std::sin(L.rotation);
@@ -82,7 +95,7 @@ public:
 		if (regions && n > 0) {
 			// Coverage is exactly 0 beyond the lens's signed-distance edge band: d >= aa, aa = max(0.5*uAA, 0.75*fwidth(d)), fwidth(d) <= 2 for a 1-Lipschitz field
 			// => aa <= max(0.5*uAA, 1.5). Pad by that plus one pixel.
-			const float pad = std::max(0.5f * P.edgeSoftness, 1.5f) + 1.0f;
+			const float pad = regionPad(P);
 			float area = 0.f;
 			for (int i = 0; i < n; i++) {
 				const float cx = la[i*4+0], cy = la[i*4+1], hl = la[i*4+2], r = la[i*4+3];
@@ -137,6 +150,8 @@ private:
 	// Lens rectangles covering more than this share of the frame are not worth a second pass.
 	static constexpr float kMaxRegionAreaFraction = 0.80f;
 
+	static float regionPad(const OpticalLensParams& P) { return std::max(0.5f * P.edgeSoftness, 1.5f) + 1.0f; }
+
 	void setLensUniforms(const ofTexture& src, const float* la, const float* lb, const float* lc, int n, const OpticalLensParams& P,
 						 float canvasW, float canvasH, float vidSx, float vidSy, const std::array<float, 4>& phases) {
 		shader.begin();
@@ -178,7 +193,7 @@ private:
 	ofMesh mesh;
 	std::vector<glm::vec2> rects;
 	Stats stats_;
-	bool ready = false, regionsOk = false, forceFull = false;
+	bool ready = false, regionsOk = false, forceFull = false, cullOffscreen = false;
 };
 
 } // namespace optlens

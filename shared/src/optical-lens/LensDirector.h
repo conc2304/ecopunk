@@ -26,6 +26,20 @@ public:
 	static constexpr int kCompositions = 7;
 	static constexpr int kSlots = optlens::kMaxLenses;
 
+	// Scene-quality density limits. Only Rising Bubbles and Pill Rows read them; the defaults are the authored density.
+	// Which quality profile maps to which values is the owning scene's decision.
+	struct Density {
+		float bubbleFraction = 1.f; // Rising Bubbles: share of the BUBBLES dial count kept (never below 3)
+		int pillsPerRow = 4;        // Pill Rows: 2..4 of the 4 pills in each row stay visible
+		bool reduced() const { return bubbleFraction < 1.f || pillsPerRow < 4; }
+	};
+	// Call between frames. Hidden lenses fade out / back in on later update()s; layout, motion and the random sequence do not change.
+	void setDensity(Density d) {
+		d.bubbleFraction = std::min(std::max(d.bubbleFraction, 0.f), 1.f);
+		d.pillsPerRow = std::min(std::max(d.pillsPerRow, 2), 4);
+		density = d;
+	}
+
 	static const char* compositionName(int i) {
 		static const char* n[kCompositions] = { "Portrait Capsule", "Specimen Lens", "Drift Field", "Rising Bubbles", "Metaballs", "Pill Rows", "Bounce" };
 		return n[wrap(i)];
@@ -135,6 +149,20 @@ private:
 	float time = 0.f, timer = 0.f, dwell = 30.f, speed = 1.f, rotOffset = 0.f, env = 1.f, aspect = 16.f / 9.f, angle = 0.f;
 	bool autoCycle = true;
 	Dials dials = defaultDials();
+	Density density;
+
+	int bubbleCount() const {
+		const int n = 3 + int(std::lround(dials[3][1] * 9.f));
+		return density.bubbleFraction < 1.f ? std::max(3, int(std::lround(n * density.bubbleFraction))) : n;
+	}
+	// 3 per row hides one column, 2 per row also hides the opposite one (so each level's hidden set contains the previous one's);
+	// the hidden column steps by row, so gaps do not line up.
+	bool pillVisible(int i) const {
+		const int hidden = 4 - density.pillsPerRow, rel = (i % 4 - (i / 4) % 4 + 4) % 4;
+		return !((hidden >= 1 && rel == 0) || (hidden >= 2 && rel == 2));
+	}
+	// A faded-out lens only approaches 0 asymptotically and the renderer would keep submitting it. Below this it is dropped outright.
+	static constexpr float kPresenceCutoff = 0.004f;
 
 	static float TAU() { return 6.2831853f; }
 	float rnd(float a, float b) { return a + (b - a) * (prng() / 4294967296.0f); }
@@ -287,12 +315,12 @@ private:
 		s.hue = rnd(0.0f, 0.65f); s.mag = rnd(2.0f, 2.7f);
 	}
 	template <class U> void initBubbles(U&) {
-		for (int i = 0; i < 12; i++) { respawnBubble(slots[i], true); slots[i].pres = 1.f; slots[i].b = rnd(0, TAU()); }
+		for (int i = 0; i < 12; i++) { respawnBubble(slots[i], true); slots[i].pres = (density.reduced() && i >= bubbleCount()) ? 0.f : 1.f; slots[i].b = rnd(0, TAU()); }
 		outCount = 12;
 	}
 	void updateBubbles(float dt) {
 		const float rise = speed * 2.f * dials[3][0];
-		const int n = 3 + int(std::lround(dials[3][1] * 9.f));
+		const int n = bubbleCount();
 		for (int i = 0; i < 12; i++) {
 			Slot& s = slots[i];
 			s.y -= s.vel * rise * dt;
@@ -301,6 +329,7 @@ private:
 			const float rad = s.r * (1.f + 0.3f * prog) * (1.f + 0.03f * std::sin(time * 0.9f + s.b));
 			if (s.y < -rad * 1.6f) respawnBubble(s, false);
 			s.pres = ease1(s.pres, i < n ? 1.f : 0.f, dt, 0.8f);
+			if (density.reduced() && i >= n && s.pres < kPresenceCutoff) s.pres = 0.f;
 			const float sx = s.a * (std::sin(s.th1) + 0.4f * std::sin(s.th2 * 1.6f));
 			emit(i, s.x + sx, s.y, rad, 0.f, 0.f, s.pres, s.mag, 0.f, s.hue, 1.5f, s.b);
 		}
@@ -354,7 +383,7 @@ private:
 			for (int col = 0; col < 4; col++) {
 				Slot& s = slots[row * 4 + col];
 				s.u = col / 4.f; s.dir = dir; s.vel = v;
-				s.mag = Uf(2.0f, 2.6f); s.hue = Uf(0.f, 1.f); s.pres = 1.f;
+				s.mag = Uf(2.0f, 2.6f); s.hue = Uf(0.f, 1.f); s.pres = pillVisible(row * 4 + col) ? 1.f : 0.f;
 			}
 		}
 		angle = dials[5][0] * 90.f * TAU() / 360.f;
@@ -375,7 +404,11 @@ private:
 			s.u -= std::floor(s.u);
 			const float sPos = (s.u - 0.5f) * kTrack, t = (row - 2.5f) * spacing;
 			const float px = aspect * 0.5f + c * sPos - sn * t, py = 0.5f + sn * sPos + c * t;
-			emit(i, px, py, std::min(rad * s.a, kPillMaxR * s.a), s.hl, angle, 1.f, s.mag, s.smear, s.hue, 1.4f, s.phase0);
+			const bool vis = pillVisible(i);
+			s.pres = ease1(s.pres, vis ? 1.f : 0.f, dt, 0.8f);
+			if (!vis && s.pres < kPresenceCutoff) s.pres = 0.f;
+			if (vis && s.pres > 1.f - kPresenceCutoff) s.pres = 1.f;
+			emit(i, px, py, std::min(rad * s.a, kPillMaxR * s.a), s.hl, angle, s.pres, s.mag, s.smear, s.hue, 1.4f, s.phase0);
 		}
 		outCount = 24;
 	}
