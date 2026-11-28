@@ -8,6 +8,7 @@
 #   scripts/deploy.sh --clean
 #   scripts/deploy.sh --clean --dry-run
 #   scripts/deploy.sh --allow-missing-blob-presets
+#   scripts/deploy.sh --skip-thumbnails
 #
 # Options:
 #   --clean    Remove stale remote files that no longer exist locally.
@@ -30,6 +31,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 DRY_RUN=0
 CLEAN=0
 ALLOW_MISSING_BLOB_PRESETS=0
+SKIP_THUMBNAILS=0
 
 # ------------------------------------------------------------
 # Arguments
@@ -46,9 +48,14 @@ for arg in "$@"; do
         --allow-missing-blob-presets)
             ALLOW_MISSING_BLOB_PRESETS=1
             ;;
+        --skip-thumbnails)
+            SKIP_THUMBNAILS=1
+            ;;
         -h|--help)
-            echo "Usage: $0 [--dry-run] [--clean] [--allow-missing-blob-presets]"
+            echo "Usage: $0 [--dry-run] [--clean] [--allow-missing-blob-presets] [--skip-thumbnails]"
             echo
+            echo "  --skip-thumbnails"
+            echo "             Do not generate missing HUD catalog thumbnails."
             echo "  --dry-run  Preview file transfers and deletions."
             echo "  --clean    Remove stale remote files."
             echo "  --allow-missing-blob-presets"
@@ -57,7 +64,7 @@ for arg in "$@"; do
             ;;
         *)
             echo "Unknown argument: $arg" >&2
-            echo "Usage: $0 [--dry-run] [--clean] [--allow-missing-blob-presets]" >&2
+            echo "Usage: $0 [--dry-run] [--clean] [--allow-missing-blob-presets] [--skip-thumbnails]" >&2
             exit 1
             ;;
     esac
@@ -118,11 +125,17 @@ fi
 echo
 
 # ------------------------------------------------------------
-# Predeploy: HUD catalog thumbnails (warnings only; nothing is generated here)
+# Predeploy: HUD catalog thumbnails
 # ------------------------------------------------------------
-# Missing or stale images show as placeholders. Generate them with
-# tools/thumbnails/thumbnails.py generate; they ship in assets/shared/thumbnails.
+# Every scene, mode or video without an image gets one here, on this machine,
+# so the rsync below ships it. Existing images are left alone. New scenes and
+# modes need a local runtime build and open a window while captured (macOS).
+# Problems warn and never stop the deploy; missing images show as placeholders.
 
+if [[ "$DRY_RUN" == "0" && "$SKIP_THUMBNAILS" == "0" ]]; then
+    python3 "$REPO_ROOT/tools/thumbnails/thumbnails.py" generate --missing-only \
+        || echo "WARNING: some thumbnails could not be generated."
+fi
 python3 "$REPO_ROOT/tools/thumbnails/thumbnails.py" verify || echo "WARNING: thumbnail preflight could not run."
 echo
 

@@ -861,11 +861,11 @@
     "modes/optical-lens/bounce": {
       "category": "mode",
       "fingerprint": "da8ad2bacb17356654cf",
-      "generatedAt": "2026-11-28T17:19:26Z",
+      "generatedAt": "2026-11-28T17:50:04Z",
       "id": "bounce",
       "message": null,
       "output": "modes/optical-lens/bounce.png",
-      "outputSha256": "5f83cdc90e8c353b79f4396cc107a7e6269a7f58bb04ba25788c85aa7b3cfe69",
+      "outputSha256": "f15613238ef1cca8d489ef596b9b68c859d425014cfa7c291853af1856bf9251",
       "sceneId": "optical-lens",
       "source": "runtime-capture:clip=Neon_Drip.mp4,settle=6s,seed=1234",
       "specVersion": 1,

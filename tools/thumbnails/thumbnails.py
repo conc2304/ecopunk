@@ -4,6 +4,7 @@ only: the runtime just loads the PNGs, and nothing here runs on the Pi during pl
 
     thumbnails.py inventory                  refresh the scene/mode lists from the built runtime (macOS)
     thumbnails.py generate                   make what is missing or stale
+    thumbnails.py generate --missing-only    only items with no image at all (what deploy.sh runs)
     thumbnails.py generate --media-only      media only (no runtime needed)
     thumbnails.py generate --only media:Snail.mp4 --only scene:optical-lens --only mode:optical-lens/bounce
     thumbnails.py generate --force [...]     regenerate even if current (never over a curated/manual image)
@@ -36,7 +37,8 @@ WIDTH, HEIGHT = 320, 180
 DEFAULT_POSITION = 0.30  # fraction of the clip
 CAPTURE_MEDIA = "Neon_Drip.mp4"  # the clip playing in every scene and mode capture
 CAPTURE_RECIPE = "clip=%s,settle=6s,seed=1234" % CAPTURE_MEDIA  # keep in step with hud_catalog_harness.cpp
-HARNESS = ROOT / "sketches/experience_runtime/test/hud_catalog_desktop/run.sh"
+SKETCH = ROOT / "sketches/experience_runtime"
+HARNESS = SKETCH / "test/hud_catalog_desktop/run.sh"
 
 
 def assets_dir():
@@ -207,12 +209,43 @@ def extract_frame(item, dest):
         raise RuntimeError("ffmpeg failed: " + (r.stderr.strip()[:200] or "no frame decoded"))
 
 
+def source_hash():
+    """Fingerprint of the code a scene or mode can come from: when it changes, the inventory is re-read."""
+    h = hashlib.sha256()
+    roots = [ROOT / "shared/src"] + sorted(ROOT.glob("sketches/*/src"))
+    for f in sorted(f for r in roots for f in r.rglob("*") if f.suffix in (".cpp", ".h", ".mm") and f.is_file()):
+        rel = f.relative_to(ROOT)
+        if "test" not in rel.parts:
+            h.update(rel.as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()[:20]
+
+
+def inventory_outdated(p):
+    # Only the real asset tree follows the real source code: a redirected tree (tests, staging) never
+    # builds or runs the application unless asked with --refresh-inventory.
+    if assets_dir() != ROOT / "assets/shared":
+        return False
+    return not p.inventory.exists() or read_json(p.inventory, {}).get("sourceHash") != source_hash()
+
+
+_built = None
+
+
 def capture_unavailable():
+    """Why the runtime cannot be used, or None. Builds it first (incrementally), so it matches the source."""
+    global _built
     if platform.system() != "Darwin":
         return "runtime capture runs on the macOS development machine only"
-    if not (ROOT / "sketches/experience_runtime/bin/experience_runtime.app").exists():
-        return "build sketches/experience_runtime first (make Release)"
-    return None
+    if _built is None:
+        # Building replaces the app bundle underneath a running application, which then crashes.
+        if subprocess.run(["pgrep", "-x", "experience_runtime"], capture_output=True).returncode == 0:
+            return "the application is running; close it and run this again"
+        print("building the runtime (make Release) ...", flush=True)
+        r = subprocess.run(["make", "-C", str(SKETCH), "Release"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        _built = r.returncode == 0
+        if not _built:
+            print((r.stdout + r.stderr)[-1500:])
+    return None if _built else "the runtime did not build"
 
 
 def run_harness(work, mode, wanted=()):
@@ -227,6 +260,7 @@ def refresh_inventory(p):
     if why:
         print("inventory not refreshed: " + why)
         return False
+    built_from = source_hash()
     with tempfile.TemporaryDirectory(prefix="thumb-inventory-") as td:
         rc, log = run_harness(Path(td), "inventory")
         produced = Path(td) / "inventory.json"
@@ -234,7 +268,7 @@ def refresh_inventory(p):
             print("inventory run failed (rc=%d):\n%s" % (rc, log))
             return False
         doc = json.loads(produced.read_text())
-        write_json(p.inventory, {"schemaVersion": 1, "scenes": doc["scenes"]})
+        write_json(p.inventory, {"schemaVersion": 1, "sourceHash": built_from, "scenes": doc["scenes"]})
     n = sum(len(s["modes"]) for s in doc["scenes"])
     print("inventory: %d scenes, %d modes" % (len(doc["scenes"]), n))
     return True
@@ -263,8 +297,10 @@ def selected(item, only, p):
 def generate(args):
     p = Paths()
     t0 = time.time()
-    if not args.media_only and (args.refresh_inventory or not p.inventory.exists()):
-        refresh_inventory(p)
+    inventory_failed = False
+    scenes_wanted = not args.media_only and (not args.only or any(o.partition(":")[0] != "media" for o in args.only))
+    if scenes_wanted and (args.refresh_inventory or inventory_outdated(p)):
+        inventory_failed = not refresh_inventory(p)
     items = [i for i in all_items(p) if selected(i, args.only, p) and not (args.media_only and i["category"] != "media")]
     if args.only and not items:
         print("error: nothing matches " + ", ".join(args.only), file=sys.stderr)
@@ -284,7 +320,9 @@ def generate(args):
         key = item["key"]
         state = state_of(p, item, records.get(key))
         curated = p.curated(key)
-        if curated.exists():
+        if args.missing_only and p.output(key).exists():
+            counts["unchanged"] += 1
+        elif curated.exists():
             if state == "invalid":
                 fail(item, "curated image is not a %dx%d PNG" % (WIDTH, HEIGHT))
             elif state == "curated" and key in records:
@@ -340,7 +378,9 @@ def generate(args):
     print(", ".join("%s %d" % (k, v) for k, v in counts.items()) + "  (%.1fs)" % (time.time() - t0))
     for f in failures:
         print("  FAILED " + f)
-    return 3 if failures else 0
+    if inventory_failed:
+        print("  FAILED inventory: new scenes or modes may be missing from this run")
+    return 3 if failures or inventory_failed else 0
 
 
 def verify(args):
@@ -350,10 +390,8 @@ def verify(args):
     inventory = p.inventory.exists()
     if not inventory:
         problems.append("no inventory.json: scene and mode thumbnails cannot be checked (run `inventory`)")
-    elif assets_dir() == ROOT / "assets/shared":
-        newest = max((f.stat().st_mtime for f in (ROOT / "sketches/experience_runtime/src").glob("*Scene*.*")), default=0)
-        if newest > p.inventory.stat().st_mtime:
-            print("note: scene sources are newer than inventory.json; run `inventory` to pick up new scenes or modes")
+    elif inventory_outdated(p):
+        print("note: source code changed since inventory.json was read; `generate` or `inventory` picks up new scenes or modes")
     items = all_items(p)
     totals = {}
     for item in items:
@@ -391,6 +429,7 @@ def main():
     g.add_argument("--only", action="append", help="media[:file|id], scene[:id] or mode[:scene[/mode]]; repeatable")
     g.add_argument("--media-only", action="store_true")
     g.add_argument("--force", action="store_true")
+    g.add_argument("--missing-only", action="store_true", help="leave every existing image alone, stale ones included")
     g.add_argument("--refresh-inventory", action="store_true")
     v = sub.add_parser("verify")
     v.add_argument("--strict", action="store_true", help="exit 1 on any problem (not used by deployment)")

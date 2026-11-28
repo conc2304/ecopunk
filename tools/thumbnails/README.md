@@ -33,7 +33,11 @@ An output image edited in place is also kept (reported as `manual`).
 modes: the identity, title or capture recipe changed. A change to a scene's *visuals* is not detected:
 regenerate it with `--force --only scene:<id>` (and `mode:<id>`).
 
-**New scenes or modes** appear only after `inventory` (or `generate --refresh-inventory`), which asks the
-running application for its registry. `verify` notes when scene sources are newer than the inventory.
+**New scenes or modes** are read from the application's own registry: `generate` does this by itself when
+the source code has changed (`inventory` forces it).
 
-Deployment preflight prints warnings and never blocks a deploy.
+**Deployment.** `scripts/deploy.sh` runs `generate --missing-only` before copying files, so a new scene,
+mode or video ships with its image. Existing images are not touched. If the source code changed since the
+inventory was read, it builds the runtime and re-reads the scene list first; that, and any capture, opens a
+window on the Mac. Close the app first: the tool will not rebuild underneath it. Failures warn and never block the deploy. `--dry-run` only reports;
+`--skip-thumbnails` skips generation. Generated files are left uncommitted.

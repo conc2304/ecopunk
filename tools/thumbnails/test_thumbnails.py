@@ -72,6 +72,17 @@ class ThumbnailTests(unittest.TestCase):
         rc, log = self.run_tool("generate", "--media-only")
         self.assertIn("generated 1", log)
 
+    def test_missing_only_leaves_existing_images(self):
+        self.run_tool("generate", "--media-only")
+        self.clip("Beta.mp4", "testsrc2", 3)  # stale
+        stale = self.out("Beta.mp4").read_bytes()
+        self.clip("Gamma.mp4", "testsrc")     # new
+        rc, log = self.run_tool("generate", "--media-only", "--missing-only")
+        self.assertEqual(rc, 0, log)
+        self.assertIn("generated 1", log)
+        self.assertTrue(self.out("Gamma.mp4").exists())
+        self.assertEqual(self.out("Beta.mp4").read_bytes(), stale)
+
     def test_only_one_item(self):
         rc, log = self.run_tool("generate", "--only", "media:Beta.mp4")
         self.assertEqual(rc, 0, log)
