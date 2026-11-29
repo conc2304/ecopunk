@@ -15,9 +15,11 @@
 // texture (currentTexture(); NextMedia/PreviousMedia delegate to it). Registered unconditionally in the Production
 // roster, above the Shared Effects Gallery / Raw Video tail; there is no enabling flag.
 //
-// Rendering: optlens::OpticalLensRenderer = ONE full-frame fragment pass sampling the video texture directly
-// (no FBO, no readback, no per-frame allocation). Only the lens regions are refracted; the base video is
-// otherwise unchanged. Desktop GL 2.1 / GLSL 1.20 only; Pi 3B+ NOT measured.
+// Rendering: optlens::OpticalLensRenderer samples the video texture directly (no FBO, no readback): a cheap base
+// pass, then the lens shader inside each lens rectangle with only the lenses that can reach it; Metaballs uses one
+// full-frame pass. Desktop GL 2.1 / GLSL 1.20 only. ROCK Pi 4B (2026-11-28): every mode but Metaballs held 15 fps at
+// original; Metaballs is disabled on ARM Linux (EXPERIENCE_RUNTIME_OPTICAL_DISABLED_MODES replaces that list).
+// Raspberry Pi 3B+ NOT measured.
 //
 // Modes (SceneCommand::NextMode, wrapping; the runtime's modeAutoCycle schedules it - the scene never self-cycles).
 // Each mode has exactly two dials (see LensDirector.h for the authoritative table):
@@ -29,10 +31,10 @@
 // scene metrics scene.optical.metric.c0/c1_label|value|pos, and a data-only `optical-lens` presentation profile in
 // the shared interactive selector group - the same pipeline as Mosaic Assembly / Shred. 11 detents (0..10).
 // Effects: none (no EffectActivityStatus producer -> HudFrameData.effects = nullopt).
-// Quality (PROTOTYPE, adaptive::QualityTarget): "original" | "balanced" | "aggressive", orthogonal to the mode. Only
-// rising_bubbles and pill_rows implement the reduced profiles (fewer visible lenses); every other mode renders "original"
-// whatever is requested. The scene is deliberately NOT registered with the adaptive runtime: nothing calls this unless
-// EXPERIENCE_RUNTIME_OPTICAL_QUALITY=balanced|aggressive selects a profile at setup for evaluation.
+// Quality (adaptive::QualityTarget): "original" | "balanced" | "aggressive", orthogonal to the mode. Only
+// rising_bubbles and pill_rows implement the reduced profiles (fewer visible lenses); every other mode renders
+// "original" whatever is requested. Driven by the adaptive runtime (capability key = catalog mode ID) unless
+// EXPERIENCE_RUNTIME_OPTICAL_TIERS=0.
 class OpticalLensScene : public IEcopunkScene, public adaptive::QualityTarget {
 public:
 	static constexpr const char* kProfileOriginal = "original";
@@ -70,14 +72,34 @@ public:
 	void shutdown() override;
 
 	bool qualityTiersAvailable(std::string& whyNot) const override;
+	std::string qualityCapabilityKey() const override; // catalog ID of the composition being rendered
 	std::string effectiveQualityProfile() const override;
-	// Stores the request; the next update() starts fading lenses out or in. No lifecycle, layout or media change.
+	// Sets the lens limit at once; the following frames fade lenses out or in. No lifecycle, layout or media change.
+	// A mode without reduced paths accepts "original" only.
 	bool applyQualityProfile(const std::string& profileId) override;
+
+	// Verification only (test/adaptive_desktop): lenses and area the renderer submitted for the last frame.
+	const optlens::OpticalLensRenderer::Stats& renderStatsForTesting() const { return renderer_.lastStats(); }
+	int activeLensCountForTesting() const { return director_.activeCount(); }
+
+	// Modes that may not run: bit i = composition i. The scene skips them when cycling, reports them unavailable in its mode
+	// catalog and refuses to select them. A mask that would disable every mode is ignored.
+	void setDisabledModes(uint32_t mask);
+	bool modeAllowed(int mode) const { return (disabledModes_ & (1u << LensDirector::wrap(mode))) == 0; }
 
 
 private:
 	static bool modeHasQualityPaths(int mode) { return mode == 3 || mode == 5; } // rising_bubbles, pill_rows
 	void applyDensity();
+	void stepMode(int direction); // next/previous allowed composition
+	// Compositions that have not held 15 fps (95 % of frames) at original quality on the ARM Linux target.
+	// Metaballs (4): 97.7 ms median, 110.8 ms p95 on a ROCK Pi 4B, 2026-11-28; the other six passed.
+#if defined(__linux__) && (defined(__aarch64__) || defined(__arm__))
+	static constexpr uint32_t kPlatformDisabledModes = 1u << 4;
+#else
+	static constexpr uint32_t kPlatformDisabledModes = 0u;
+#endif
+	uint32_t disabledModes_ = 0;
 
 	VideoPlaybackService& video_; // not owned
 	std::string requestedProfile_ = kProfileOriginal; // survives mode changes and reactivation

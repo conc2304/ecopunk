@@ -39,6 +39,7 @@ OpticalLensScene::OpticalLensScene(VideoPlaybackService& video) : video_(video) 
 void OpticalLensScene::setup(const SceneServices& services) {
 	(void)services;
 	shaderOk_ = renderer_.setup();
+	renderer_.setCullOffscreen(true);
 	// Lens-region rendering is the DEFAULT (no flag needed). EXPERIENCE_RUNTIME_OPTICAL_FULLFRAME=1 is a retained legacy comparison/diagnostic override that restores the
 	// original single full-frame lens pass on the same binary (only the exact value "1"; unset/0/anything else = default region path). Not for production use.
 	{
@@ -47,15 +48,19 @@ void OpticalLensScene::setup(const SceneServices& services) {
 		// Diagnostic record (consumed by the OC-004 A/B tooling): the EFFECTIVE request as the scene parsed it. Only the exact value "1" forces the original pass.
 	}
 	director_.setAspect(float(kNativeWidth) / float(kNativeHeight));
-	{ // Evaluation only: select a prototype quality profile. Unset or unknown = "original".
-		const char* q = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_QUALITY");
-		const std::string v = q ? q : "";
-		requestedProfile_ = (v == kProfileBalanced || v == kProfileAggressive) ? v : std::string(kProfileOriginal);
-	}
-	applyDensity(); // before init, so a reduced start does not show the full density first
+	applyDensity(); // before init, so a retained reduced level does not show the full density first
 	{ // Verification only: EXPERIENCE_RUNTIME_OPTICAL_START_MODE=<0..6> starts on a given composition.
 		const char* sm = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_START_MODE");
-		director_.init(seed_, sm ? LensDirector::wrap(std::atoi(sm)) : 0);
+		// Modes this platform may not run; EXPERIENCE_RUNTIME_OPTICAL_DISABLED_MODES="4,5" replaces the built-in list.
+		uint32_t mask = kPlatformDisabledModes;
+		if (const char* list = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_DISABLED_MODES")) {
+			mask = 0;
+			for (const std::string& item : ofSplitString(list, ",", true, true)) mask |= 1u << LensDirector::wrap(ofToInt(item));
+		}
+		setDisabledModes(mask);
+		int start = 0;
+		while (!modeAllowed(start)) ++start;
+		director_.init(seed_, sm ? LensDirector::wrap(std::atoi(sm)) : start); // the start-mode override may name a disabled mode (measurement)
 	}
 	director_.setAutoCycle(false); // mode cycling is the runtime's (NextMode), never the scene's
 	didSetup_ = true; didShutdown_ = false;
@@ -89,10 +94,14 @@ void OpticalLensScene::drawToCurrentTarget() {
 	params_.merge = director_.merge(); params_.mergeBlend = director_.mergeBlend(); params_.mergeDepth = director_.mergeDepth();
 	renderer_.draw(*tex, director_.lenses(), director_.count(), params_, float(kNativeWidth), float(kNativeHeight), phases_);
 	{ // Diagnostic record (OC-004 A/B): log the render path actually taken, once per change (not per frame).
-		const int p = int(renderer_.lastStats().path);
-		if (p != loggedPath_) {
-			loggedPath_ = p;
+		const auto& stats = renderer_.lastStats();
+		const int p = int(stats.path);
+		const int key = p * LensDirector::kCompositions + director_.composition();
+		if (key != loggedPath_) {
+			loggedPath_ = key;
 			static const char* names[] = { "none", "fullframe", "baseonly", "regions" };
+			ofLogNotice("OpticalLens") << "render path " << names[p] << " mode " << modeKey(director_.composition()) << " lenses " << stats.lenses
+				<< " per-region " << stats.maxLensesPerRegion << " area " << ofToString(stats.regionAreaFraction, 2) << " work " << ofToString(stats.workRatio, 2);
 		}
 	}
 }
@@ -153,8 +162,8 @@ bool OpticalLensScene::executeCommand(SceneCommand command) {
 		case SceneCommand::NextMedia: return video_.next();
 		case SceneCommand::PreviousMedia: return video_.previous();
 		case SceneCommand::Regenerate: ++generation_; seed_ = seed_ * 1664525u + 1013904223u + uint32_t(generation_); director_.reseed(seed_); return true;
-		case SceneCommand::NextMode: director_.next(); return true;
-		case SceneCommand::PreviousMode: director_.previous(); return true;
+		case SceneCommand::NextMode: stepMode(1); return true;
+		case SceneCommand::PreviousMode: stepMode(-1); return true;
 		case SceneCommand::Reset: reset(); return true;
 		default: return false;
 	}
@@ -168,6 +177,22 @@ bool OpticalLensScene::stepOption(int axisIndex, int delta) {
 	return true;
 }
 
+void OpticalLensScene::setDisabledModes(uint32_t mask) {
+	const uint32_t all = (1u << LensDirector::kCompositions) - 1u;
+	if ((mask & all) == all) { ofLogWarning("OpticalLens") << "every mode disabled: ignoring the list"; mask = 0; }
+	disabledModes_ = mask & all;
+	if (disabledModes_) ofLogNotice("OpticalLens") << "disabled mode mask " << disabledModes_;
+}
+
+void OpticalLensScene::stepMode(int direction) {
+	int mode = director_.targetComposition();
+	for (int i = 0; i < LensDirector::kCompositions; ++i) {
+		mode = LensDirector::wrap(mode + direction);
+		if (modeAllowed(mode)) break;
+	}
+	director_.setComposition(mode, false);
+}
+
 void OpticalLensScene::applyDensity() {
 	LensDirector::Density d; // original
 	if (requestedProfile_ == kProfileBalanced) { d.bubbleFraction = 0.75f; d.pillsPerRow = 3; }
@@ -178,10 +203,11 @@ void OpticalLensScene::applyDensity() {
 bool OpticalLensScene::qualityTiersAvailable(std::string& whyNot) const {
 	if (!didSetup_ || didShutdown_ || !active_) whyNot = "scene is not live";
 	else if (!shaderOk_) whyNot = "lens shader unavailable";
-	else if (!modeHasQualityPaths(director_.composition())) whyNot = std::string("mode ") + modeKey(director_.composition()) + " has no reduced quality path";
 	else return true;
 	return false;
 }
+
+std::string OpticalLensScene::qualityCapabilityKey() const { return modeKey(director_.composition()); }
 
 std::string OpticalLensScene::effectiveQualityProfile() const {
 	return modeHasQualityPaths(director_.composition()) ? requestedProfile_ : std::string(kProfileOriginal);
@@ -191,7 +217,9 @@ bool OpticalLensScene::applyQualityProfile(const std::string& profileId) {
 	std::string why;
 	if (!qualityTiersAvailable(why)) return false;
 	if (profileId != kProfileOriginal && profileId != kProfileBalanced && profileId != kProfileAggressive) return false;
+	if (profileId != kProfileOriginal && !modeHasQualityPaths(director_.composition())) return false;
 	requestedProfile_ = profileId;
+	applyDensity();
 	return true;
 }
 
@@ -209,7 +237,7 @@ void OpticalLensScene::shutdown() { active_ = false; didShutdown_ = true; render
 std::vector<SceneModeDescriptor> OpticalLensScene::modeCatalog() const {
 	std::vector<SceneModeDescriptor> modes;
 	if (!didSetup_ || didShutdown_) return modes;
-	for (int i = 0; i < LensDirector::kCompositions; ++i) modes.push_back({modeKey(i), modeTitle(i), true});
+	for (int i = 0; i < LensDirector::kCompositions; ++i) modes.push_back({modeKey(i), modeTitle(i), modeAllowed(i)});
 	return modes;
 }
 

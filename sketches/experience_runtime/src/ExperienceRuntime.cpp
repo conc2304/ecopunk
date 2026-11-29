@@ -879,18 +879,34 @@ void ExperienceRuntime::setupAdaptiveQuality() {
 			else ofLogNotice("AdaptiveQuality") << message;
 		},
 		dynamicAllowed);
-	// Phosphor Contours is the one scene with reduced profiles (PiSafe quality only).
+	// On by default. "0" is the rollback: Optical Lens stays unregistered (authored density only).
+	const char* opticalFlag = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_TIERS");
+	const bool opticalTiers = opticalFlag == nullptr || std::string(opticalFlag) != "0";
 	if (productionScenesInstalled_) {
+		// Phosphor Contours: reduced profiles exist in PiSafe quality only (that setting is their opt-in).
 		adaptive_->registerScene(PhosphorContoursScene::kSceneId,
-			{{PhosphorContoursScene::kProfileOriginal, 100, true}, {PhosphorContoursScene::kProfileBalanced, 56, true},
-				{PhosphorContoursScene::kProfilePerformance, 25, true}},
+			{{PhosphorContoursScene::kProfileOriginal, 100, true, true, true}, {PhosphorContoursScene::kProfileBalanced, 56, true, true, true},
+				{PhosphorContoursScene::kProfilePerformance, 25, true, true, true}},
 			{{"original", PhosphorContoursScene::kProfileOriginal}, {"balanced", PhosphorContoursScene::kProfileBalanced},
 				{"performance", PhosphorContoursScene::kProfilePerformance}},
 			&phosphorContoursScene_);
+		if (opticalTiers) {
+			// Every mode has the authored look only, except the two with a lens-count limit (costs order the profiles).
+			adaptive_->registerScene(OpticalLensScene::kSceneId, {{OpticalLensScene::kProfileOriginal, 100, false, true, false}},
+				{{"original", OpticalLensScene::kProfileOriginal}, {"balanced", OpticalLensScene::kProfileBalanced},
+					{"performance", OpticalLensScene::kProfileAggressive}},
+				&opticalLensScene_);
+			for (const char* mode : {"rising_bubbles", "pill_rows"}) {
+				adaptive_->registerCapability(OpticalLensScene::kSceneId, mode,
+					{{OpticalLensScene::kProfileOriginal, 100, false, true, false}, {OpticalLensScene::kProfileBalanced, 75, false, true, false},
+						{OpticalLensScene::kProfileAggressive, 50, false, true, false}});
+			}
+		}
 	}
 	const char* synthetic = std::getenv("EXPERIENCE_RUNTIME_VITALS_SYNTHETIC"); // same condition as RuntimeTelemetryCollector
 	adaptiveIgnoreTemperature_ = synthetic != nullptr && *synthetic != '\0';
 	ofLogNotice("AdaptiveQuality") << "dynamic quality " << (dynamicAllowed ? "available" : "disabled by environment")
+		<< (opticalTiers ? "" : "; Optical Lens levels disabled by environment")
 		<< " (uncalibrated thresholds; not thermal protection)" << (adaptiveIgnoreTemperature_ ? "; synthetic vitals: temperature ignored" : "");
 }
 
@@ -1203,6 +1219,7 @@ void ExperienceRuntime::update(float dt) {
 
 	if (live) {
 		{ sceneManager_.updateActiveScene(dt); } // step 3
+		if (adaptive_) adaptive_->afterSceneUpdate(RuntimeTelemetryCollector::monotonicSeconds()); // a mode change takes effect before the draw
 
 		{ sceneManager_.captureSceneStatus(); }  // step 4 — hudStatus() pulled
 		                                      // exactly once for this frame;

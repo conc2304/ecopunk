@@ -7,8 +7,10 @@
 //   1. BASE pass  - one cheap full-frame draw of the graded video (kBaseFrag). This is exactly what the lens shader outputs where no lens covers a pixel.
 //   2. LENS pass  - the expensive lens shader (kLensFrag) runs ONLY inside each visible lens's oriented bounding rectangle, padded past the antialiasing edge.
 //                   Outside the lens's signed-distance edge band the lens contributes exactly 0 coverage, so those pixels already hold the base colour.
-//   The old behaviour (one full-frame lens-shader pass) remains for: merge (metaball) mode, debug views, no visible lens handled as base only, and frames where the
-//   lens rectangles would cover most of the frame anyway (two passes would then cost more than one).
+//                   Each rectangle is drawn with ONLY the lenses whose rectangles intersect it (in their original order): no other lens can cover a pixel
+//                   there, so the result is unchanged while the per-pixel loop shrinks from every lens to usually one.
+//   The old behaviour (one full-frame lens-shader pass) remains for: merge (metaball) mode, debug views, and frames where the estimated lens-pass work is not
+//   clearly below one full-frame pass (heavy overlap). No visible lens is handled as base only.
 // Lenses whose presence is 0 contribute nothing and are not passed to the shader (order-preserving compaction; the "strongest coverage wins, ties to the lower index" rule is unchanged).
 #include "ofMain.h"
 #include "OpticalLens.h"
@@ -22,7 +24,9 @@ class OpticalLensRenderer {
 public:
 	// Which path the last draw() took (for scene-local diagnostics/tests; never affects output).
 	enum class Path { None, FullFrame, BaseOnly, Regions };
-	struct Stats { Path path = Path::None; int lenses = 0; float regionAreaFraction = 0.f; };
+	// regionAreaFraction: on-screen rectangle area / canvas (overlaps counted twice). workRatio: estimated lens-pass work / full-frame work.
+	// maxLensesPerRegion: longest per-pixel loop in the lens pass.
+	struct Stats { Path path = Path::None; int lenses = 0; float regionAreaFraction = 0.f; float workRatio = 0.f; int maxLensesPerRegion = 0; };
 
 	bool setup() {
 		shader.unload();
@@ -45,10 +49,13 @@ public:
 	// Legacy comparison/diagnostic override (default false = region rendering): force the original single full-frame pass (runtime: EXPERIENCE_RUNTIME_OPTICAL_FULLFRAME=1;
 	// standalone sketch: OL_FULLFRAME set). Region rendering is the production default; this exists for A/B comparison and rollback.
 	void setForceFullFrame(bool on) { forceFull = on; }
-	// Reduced-quality option (default false): do not submit a lens whose padded rectangle lies wholly outside the canvas. Such a lens
-	// covers no pixel, but dropping it shortens the shader's per-pixel loop and the area estimate that chooses the path. Not applied
-	// in merge or debug views, where every lens can influence on-screen pixels.
+	// Optimization (default false here, enabled by OpticalLensScene): do not submit a lens whose padded rectangle lies wholly outside
+	// the canvas. Such a lens covers no pixel, but dropping it shortens the shader's per-pixel loop. Not applied in merge or debug
+	// views, where every lens can influence on-screen pixels.
 	void setCullOffscreen(bool on) { cullOffscreen = on; }
+
+	// Comparison override (default true): false draws every rectangle with every submitted lens, as before the per-rectangle lists.
+	void setLocalLensLists(bool on) { localLists = on; }
 
 	// src: video texture (GL_TEXTURE_2D, i.e. ofDisableArbTex()). Drawn cover-fit to
 	// canvasW x canvasH (logical px). phases: wrapped [0,2pi) animation phases.
@@ -89,9 +96,10 @@ public:
 			n++;
 		}
 
-		// Region path only where the result is provably identical and cheaper.
+		// Region path only where the result is the same and estimated to be cheaper.
 		bool regions = regionsOk && !forceFull && !P.merge && P.debugView == 0;
-		float areaFrac = 0.f;
+		float areaFrac = 0.f, workRatio = 0.f;
+		int maxNear = 0;
 		if (regions && n > 0) {
 			// Coverage is exactly 0 beyond the lens's signed-distance edge band: d >= aa, aa = max(0.5*uAA, 0.75*fwidth(d)), fwidth(d) <= 2 for a 1-Lipschitz field
 			// => aa <= max(0.5*uAA, 1.5). Pad by that plus one pixel.
@@ -103,13 +111,29 @@ public:
 				const float ex = hl + r + pad, ey = r + pad;       // half extents along the lens axis (cos,sin) and across it (-sin,cos)
 				const glm::vec2 ax(cs * ex, sn * ex), ay(-sn * ey, cs * ey), c(cx, cy);
 				rects.push_back(c - ax - ay); rects.push_back(c + ax - ay); rects.push_back(c + ax + ay); rects.push_back(c - ax + ay);
-				area += 4.f * ex * ey;
+			}
+			// Which lenses can touch each rectangle, how much of it is on screen, and the work that implies.
+			float work = 0.f;
+			for (int i = 0; i < n; i++) {
+				int k = 0;
+				for (int j = 0; j < n; j++) {
+					if (!localLists || i == j || rectsOverlap(&rects[size_t(i) * 4], &rects[size_t(j) * 4])) nearby[i][k++] = j;
+				}
+				nearCount[i] = k;
+				onScreen[i] = clippedArea(&rects[size_t(i) * 4], canvasW, canvasH);
+				if (onScreen[i] <= 0.f) continue;
+				area += onScreen[i];
+				work += onScreen[i] * (kFixedPixelCost + float(k));
+				maxNear = std::max(maxNear, k);
 			}
 			areaFrac = area / (canvasW * canvasH);
-			if (areaFrac > kMaxRegionAreaFraction) regions = false; // lenses cover most of the frame: one pass is cheaper
+			workRatio = work / (canvasW * canvasH * (kFixedPixelCost + float(n)));
+			if (workRatio > kMaxRegionWorkRatio) regions = false; // heavy overlap: one pass is cheaper
 		}
 		stats_.lenses = n;
 		stats_.regionAreaFraction = areaFrac;
+		stats_.workRatio = workRatio;
+		stats_.maxLensesPerRegion = regions ? maxNear : n;
 
 		GLboolean blend = glIsEnabled(GL_BLEND);
 		glDisable(GL_BLEND);
@@ -123,22 +147,30 @@ public:
 			baseShader.end();
 			stats_.path = Path::BaseOnly;
 			if (n > 0) {
-				// ---- pass 2: lens shader inside each lens rectangle only (vPos is the vertex coordinate, so pixel positions equal the full-frame pass)
-				mesh.clear();
-				mesh.setMode(OF_PRIMITIVE_TRIANGLES);
-				for (size_t i = 0; i < rects.size(); i++) mesh.addVertex(glm::vec3(rects[i].x, rects[i].y, 0.f));
+				// ---- pass 2: lens shader inside each lens rectangle only (vPos is the vertex coordinate, so pixel positions equal the full-frame pass),
+				// one draw per rectangle with the lenses that can reach it. Pixels shared by two rectangles are computed twice with the same result.
+				beginLensShader(src, P, canvasW, canvasH, vidSx, vidSy, phases);
+				float na[kMaxLenses * 4], nb[kMaxLenses * 4], nc[kMaxLenses * 4];
 				for (int i = 0; i < n; i++) {
-					const ofIndexType b = ofIndexType(i * 4);
-					mesh.addIndex(b); mesh.addIndex(b + 1); mesh.addIndex(b + 2);
-					mesh.addIndex(b); mesh.addIndex(b + 2); mesh.addIndex(b + 3);
+					if (onScreen[i] <= 0.f) continue;
+					for (int k = 0; k < nearCount[i]; k++) {
+						const int j = nearby[i][k];
+						std::copy(la + j * 4, la + j * 4 + 4, na + k * 4);
+						std::copy(lb + j * 4, lb + j * 4 + 4, nb + k * 4);
+						std::copy(lc + j * 4, lc + j * 4 + 4, nc + k * 4);
+					}
+					setLensArrays(na, nb, nc, nearCount[i]);
+					mesh.clear();
+					mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
+					for (int v = 0; v < 4; v++) mesh.addVertex(glm::vec3(rects[size_t(i) * 4 + v], 0.f));
+					mesh.draw();
 				}
-				setLensUniforms(src, la, lb, lc, n, P, canvasW, canvasH, vidSx, vidSy, phases);
-				mesh.draw();
 				shader.end();
 				stats_.path = Path::Regions;
 			}
 		} else {
-			setLensUniforms(src, la, lb, lc, n, P, canvasW, canvasH, vidSx, vidSy, phases);
+			beginLensShader(src, P, canvasW, canvasH, vidSx, vidSy, phases);
+			setLensArrays(la, lb, lc, n);
 			ofDrawRectangle(0, 0, canvasW, canvasH);
 			shader.end();
 			stats_.path = Path::FullFrame;
@@ -147,22 +179,68 @@ public:
 	}
 
 private:
-	// Lens rectangles covering more than this share of the frame are not worth a second pass.
-	static constexpr float kMaxRegionAreaFraction = 0.80f;
+	// Path choice. A pixel costs about kFixedPixelCost + (lenses looped over), in units of one lens test; the lens pass is used
+	// while its estimate stays below this share of a full-frame pass. Rough values (fitted loosely to ROCK Pi 4B frame times).
+	static constexpr float kFixedPixelCost = 2.0f;
+	static constexpr float kMaxRegionWorkRatio = 0.80f;
+
+	// Separating-axis test for two rectangles given as 4 corners in order.
+	static bool rectsOverlap(const glm::vec2* a, const glm::vec2* b) {
+		const glm::vec2 axes[4] = {a[1] - a[0], a[3] - a[0], b[1] - b[0], b[3] - b[0]};
+		for (const glm::vec2& axis : axes) {
+			float aMin = 1e30f, aMax = -1e30f, bMin = 1e30f, bMax = -1e30f;
+			for (int v = 0; v < 4; v++) {
+				const float pa = glm::dot(a[v], axis), pb = glm::dot(b[v], axis);
+				aMin = std::min(aMin, pa); aMax = std::max(aMax, pa);
+				bMin = std::min(bMin, pb); bMax = std::max(bMax, pb);
+			}
+			if (aMax < bMin || bMax < aMin) return false;
+		}
+		return true;
+	}
+
+	// Area of a rectangle (4 corners in order) that lies on the canvas: Sutherland-Hodgman clip, then the shoelace formula.
+	static float clippedArea(const glm::vec2* rect, float w, float h) {
+		glm::vec2 poly[12], next[12];
+		int count = 4;
+		for (int v = 0; v < 4; v++) poly[v] = rect[v];
+		for (int edge = 0; edge < 4 && count > 0; edge++) {
+			auto inside = [&](const glm::vec2& p) { return edge == 0 ? p.x : edge == 1 ? w - p.x : edge == 2 ? p.y : h - p.y; };
+			int out = 0;
+			for (int v = 0; v < count; v++) {
+				const glm::vec2 p = poly[v], q = poly[(v + 1) % count];
+				const float dp = inside(p), dq = inside(q);
+				if (dp >= 0.f) next[out++] = p;
+				if ((dp >= 0.f) != (dq >= 0.f)) next[out++] = p + (q - p) * (dp / (dp - dq));
+			}
+			count = out;
+			for (int v = 0; v < count; v++) poly[v] = next[v];
+		}
+		float twice = 0.f;
+		for (int v = 0; v < count; v++) {
+			const glm::vec2 p = poly[v], q = poly[(v + 1) % count];
+			twice += p.x * q.y - q.x * p.y;
+		}
+		return std::fabs(twice) * 0.5f;
+	}
 
 	static float regionPad(const OpticalLensParams& P) { return std::max(0.5f * P.edgeSoftness, 1.5f) + 1.0f; }
 
-	void setLensUniforms(const ofTexture& src, const float* la, const float* lb, const float* lc, int n, const OpticalLensParams& P,
-						 float canvasW, float canvasH, float vidSx, float vidSy, const std::array<float, 4>& phases) {
-		shader.begin();
-		shader.setUniformTexture("tex0", src, 0);
-		shader.setUniform2f("uRes", canvasW, canvasH);
-		shader.setUniform2f("uVidScale", vidSx, vidSy);
+	void setLensArrays(const float* la, const float* lb, const float* lc, int n) {
 		shader.setUniform1i("uCount", n);
 		const int up = std::max(n, 1); // upload only the packed slots; the shader never reads past uCount
 		shader.setUniform4fv("uLA", la, up);
 		shader.setUniform4fv("uLB", lb, up);
 		shader.setUniform4fv("uLC", lc, up);
+	}
+
+	// Binds the lens shader and sets everything that does not depend on which lenses are being drawn.
+	void beginLensShader(const ofTexture& src, const OpticalLensParams& P, float canvasW, float canvasH, float vidSx, float vidSy,
+						 const std::array<float, 4>& phases) {
+		shader.begin();
+		shader.setUniformTexture("tex0", src, 0);
+		shader.setUniform2f("uRes", canvasW, canvasH);
+		shader.setUniform2f("uVidScale", vidSx, vidSy);
 		shader.setUniform1f("uRefr", P.refraction);
 		shader.setUniform1f("uMag", P.magnification);
 		shader.setUniform1f("uDisp", P.dispersion);
@@ -192,8 +270,11 @@ private:
 	ofShader shader, baseShader;
 	ofMesh mesh;
 	std::vector<glm::vec2> rects;
+	int nearby[kMaxLenses][kMaxLenses] = {};
+	int nearCount[kMaxLenses] = {};
+	float onScreen[kMaxLenses] = {};
 	Stats stats_;
-	bool ready = false, regionsOk = false, forceFull = false, cullOffscreen = false;
+	bool ready = false, regionsOk = false, forceFull = false, cullOffscreen = false, localLists = true;
 };
 
 } // namespace optlens

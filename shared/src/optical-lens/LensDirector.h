@@ -90,6 +90,7 @@ public:
 	void setRotationOffset(float r) { rotOffset = r; }
 	void setAspect(float a) { aspect = std::max(0.3f, a); }
 	int composition() const { return comp; }
+	int targetComposition() const { return pending >= 0 ? pending : comp; } // where a running transition is heading
 	float timeInComposition() const { return timer; }
 	float dwellTime() const { return dwell; }
 
@@ -363,7 +364,8 @@ private:
 	// ------------------------------------------------------------------ 5 Pill Rows (6 rows x 4 pills, no overlaps)
 	// Every row is a fixed-length loop (kTrack, H units >= the longest on-screen row + margin at ANY angle). Pills in one
 	// row share one speed, so their spacing never changes; lengths are chosen so neighbours never touch (gap >= kGap).
-	static constexpr float kTrack = 3.1f, kGap = 0.07f, kPillMaxR = 0.115f;
+	// Sized to leave most of the frame as plain video: lens cost on the Pi grows with the area covered.
+	static constexpr float kTrack = 3.1f, kGap = 0.07f, kPillMaxR = 0.085f;
 	template <class U> void initPills(U& Uf) {
 		for (int row = 0; row < 6; row++) {
 			const float v = Uf(0.05f, 0.12f), dir = (row % 2) ? 1.f : -1.f, pitch = kTrack / 4.f;
@@ -371,7 +373,7 @@ private:
 			for (int col = 0; col < 4; col++) { // half extent along the row = hl + radius (upper bound kPillMaxR)
 				const bool lng = Uf(0, 1) < 0.55f;
 				Slot& s = slots[row * 4 + col];
-				s.hl = lng ? Uf(0.10f, 0.22f) : 0.f;
+				s.hl = lng ? Uf(0.075f, 0.165f) : 0.f;
 				s.smear = lng ? Uf(0.6f, 0.9f) : 0.f;
 				s.a = lng ? 1.f : Uf(1.0f, 1.1f);
 				half[col] = s.hl + kPillMaxR * s.a;
@@ -397,7 +399,7 @@ private:
 		const float c = std::cos(angle), sn = std::sin(angle);
 		const float extent = aspect * std::fabs(sn) + std::fabs(c);
 		const float spacing = extent / 6.f;
-		const float rad = std::min(std::max(0.40f * spacing, 0.055f), kPillMaxR); // diameter < row spacing: rows never touch
+		const float rad = std::min(std::max(0.30f * spacing, 0.045f), kPillMaxR); // diameter < row spacing: rows never touch
 		for (int i = 0; i < 24; i++) {
 			Slot& s = slots[i];
 			const int row = i / 4;

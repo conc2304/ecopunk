@@ -789,10 +789,15 @@ void testRuntimeDynamicAfterFixed() {
 	w.run(200, kFast, kCool);
 	CHECK(w.target.effective == "original");
 
-	Run x; // an unregistered level: dynamic leaves it, a fixed choice replaces it
+	Run x; // a level outside the eligible set is replaced by the top one, once
 	x.target.effective = "custom";
-	x.run(60, kSlow, kCool);
-	CHECK(x.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled && x.target.applies == 0);
+	x.frame(kFast, kCool);
+	CHECK(x.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Active && x.target.effective == "original" && x.target.applies == 1);
+	Run y; // if that fails: unavailable, left as it is, not retried
+	y.target.effective = "custom";
+	y.target.fail = true;
+	y.run(60, kSlow, kCool);
+	CHECK(y.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled && y.target.applies == 1 && y.target.effective == "custom");
 	x.setting = "balanced";
 	x.frame(kFast, kCool);
 	CHECK(x.target.effective == "balanced");
@@ -820,8 +825,11 @@ void testRuntimeDefaultOnlyScene() {
 	for (const char* s : {"original", "balanced", "performance"}) {
 		t.setting = s;
 		t.run(60, kFast, kCool);
-		CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled);
+		const auto& snap = t.r.snapshot();
+		CHECK(snap.mode == AdaptiveQualityRuntime::Mode::Fixed && snap.effectiveProfileId == kDefaultProfileId);
+		CHECK(snap.fallback == (std::string(s) != "original") && !snap.experimental);
 	}
+	CHECK(t.r.counters().fallbacks == 2 && t.logged("(fallback)"));
 	t.setting = "dynamic";
 	t.run(60, kFast, kCool);
 	CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Active);
@@ -851,6 +859,184 @@ void testRuntimeMissingThermal() {
 	CHECK(t.target.effective == "balanced"); // unknown is not cool
 	t.run(75, kFast, kCool);
 	CHECK(t.target.effective == "original");
+}
+
+// -- Mode-aware capabilities ----------------------------------------------------
+
+void testRegistryCapabilities() {
+	SceneQualityRegistry r;
+	CHECK(!r.registerCapability("s", "a", {{"x", 1}})); // scene first
+	CHECK(r.registerScene("s", {{"original", 100}}));
+	CHECK(!r.registerCapability("s", "", {{"x", 1}}) && !r.registerCapability("s", "a", {}));
+	CHECK(r.registerCapability("s", "a", {{"low", 50}, {"original", 100}, {"hidden", 10, false, false}}));
+	CHECK(!r.registerCapability("s", "a", {{"x", 1}}));
+	CHECK(r.profilesFor("s", "a").ordered.size() == 3 && r.profilesFor("s", "a").ordered.front().id == "original");
+	CHECK(r.profilesFor("s", "a").eligibleOnly().ordered.size() == 2);
+	CHECK(r.profilesFor("s", "other").ordered.size() == 1 && r.profilesFor("s").ordered.size() == 1);
+	CHECK(r.hasAdaptiveProfiles("s", "a") && !r.hasAdaptiveProfiles("s", "other"));
+}
+
+void testResolveTier() {
+	const std::map<std::string, std::string> map{{"original", "hi"}, {"balanced", "mid"}, {"performance", "low"}};
+	auto check = [&](std::vector<QualityProfile> p, const char* want, const char* got, bool fallback) {
+		const Resolution r = resolveTier(SceneProfiles{"s", std::move(p)}, map, want);
+		CHECK(r.available && r.profileId == got && r.fallback == fallback);
+	};
+	check({{"hi", 3}, {"mid", 2}, {"low", 1}}, "balanced", "mid", false);
+	check({{"hi", 3}, {"low", 1}}, "balanced", "low", true);     // next one below
+	check({{"hi", 3}, {"mid", 2}}, "performance", "mid", true);  // nothing at or below: cheapest
+	check({{"hi", 3}}, "performance", "hi", true);               // single tier
+	check({{"mid", 2}, {"low", 1}}, "original", "mid", true);    // best below the request
+	check({{"low", 1}}, "original", "low", true);
+	CHECK(!resolveTier(SceneProfiles{"s", {}}, map, "original").available);
+	CHECK(!resolveTier(SceneProfiles{"s", {{"hi", 3}}}, map, "turbo").available);
+}
+
+// Like Optical Lens: reduced profiles exist in some modes only.
+struct ModeTarget : QualityTarget {
+	std::string mode = "rich", requested = "original";
+	bool fail = false;
+	int applies = 0, refused = 0;
+	bool supports() const { return mode == "rich" || mode == "rich2"; }
+	bool qualityTiersAvailable(std::string&) const override { return true; }
+	std::string qualityCapabilityKey() const override { return mode; }
+	std::string effectiveQualityProfile() const override { return supports() ? requested : std::string("original"); }
+	bool applyQualityProfile(const std::string& id) override {
+		applies++;
+		if (!supports() && id != "original") { refused++; return false; }
+		if (fail) return false;
+		requested = id;
+		return true;
+	}
+};
+
+struct ModeRun {
+	ModeTarget target;
+	std::vector<std::string> log;
+	AdaptiveQualityRuntime r;
+	double now = 100.0, nextTemp = 100.0;
+	std::string setting = "dynamic";
+	explicit ModeRun(bool eligible = true) : r(Run::fast(), [this](bool, const std::string& m) { log.push_back(m); }) {
+		CHECK(r.registerScene("lens", {{"original", 100}}, {{"original", "original"}, {"balanced", "balanced"}, {"performance", "aggressive"}}, &target));
+		for (const char* m : {"rich", "rich2"}) {
+			CHECK(r.registerCapability("lens", m, {{"original", 100}, {"balanced", 75, false, eligible, true}, {"aggressive", 50, false, eligible, true}}));
+		}
+	}
+	// `switchTo`: the scene changes mode inside its update, between beginFrame and the draw.
+	void frame(double frameMs, std::optional<double> temp, const char* switchTo = nullptr) {
+		now += 1.0 / 30.0;
+		r.beginFrame("lens", true, 1, setting, now);
+		if (switchTo) target.mode = switchTo;
+		r.afterSceneUpdate(now);
+		Metrics m;
+		if (frameMs > 0) m.frameTimeMs = Reading{frameMs, now};
+		if (temp && now >= nextTemp) { m.tempC = Reading{*temp, now}; nextTemp = now + 2.0; }
+		r.endFrame(m, now);
+	}
+	void run(double seconds, double frameMs, std::optional<double> temp) {
+		for (double end = now + seconds; now < end - 1e-9;) frame(frameMs, temp);
+	}
+};
+
+void testModeFixed() {
+	ModeRun t;
+	t.setting = "performance";
+	t.frame(kFast, kCool);
+	CHECK(t.target.effectiveQualityProfile() == "aggressive" && !t.r.snapshot().fallback && t.r.snapshot().experimental);
+	t.frame(kFast, kCool, "plain"); // reconciled before the draw of the same frame
+	CHECK(t.r.snapshot().capability == "plain" && t.r.snapshot().effectiveProfileId == "original");
+	CHECK(t.r.snapshot().fallback && t.r.snapshot().requestedProfileId == "original" && !t.r.snapshot().experimental);
+	const int applies = t.target.applies;
+	t.run(30, kSlow, kHot);
+	CHECK(t.target.applies == applies && t.target.refused == 0 && t.r.counters().failed == 0 && t.r.counters().fallbacks == 1);
+	CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Fixed);
+	t.frame(kFast, kCool, "rich");
+	CHECK(t.r.snapshot().effectiveProfileId == "aggressive" && !t.r.snapshot().fallback);
+	t.setting = "balanced";
+	t.frame(kFast, kCool);
+	CHECK(t.target.requested == "balanced");
+	t.setting = "original";
+	t.frame(kFast, kCool, "plain");
+	t.frame(kFast, kCool, "rich2");
+	CHECK(t.target.effectiveQualityProfile() == "original" && !t.r.snapshot().fallback);
+}
+
+void testModeDynamic() {
+	ModeRun t;
+	t.run(20, kSlow, kCool);
+	CHECK(t.target.requested == "balanced");
+	t.frame(kFast, kCool, "plain"); // single tier: still adapting, nothing applied, level retained
+	const int applies = t.target.applies;
+	t.run(60, kSlow, kHot);
+	CHECK(t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Active && t.r.snapshot().effectiveProfileId == "original");
+	CHECK(t.target.applies == applies && t.r.counters().failed == 0 && t.r.counters().suppressedCooldown >= 1);
+	t.frame(kSlow, kHot, "rich");
+	CHECK(t.r.snapshot().effectiveProfileId == "balanced");
+	t.run(8, kSlow, kHot); // heat that built up elsewhere still counts after the 5 s warm-up
+	CHECK(t.target.requested == "aggressive");
+}
+
+void testModeCancelsPending() {
+	ModeRun t;
+	for (int i = 0; i < 3000 && !t.r.snapshot().pending; ++i) t.frame(kSlow, kCool);
+	CHECK(t.r.snapshot().pending);
+	t.frame(kSlow, kCool, "plain"); // executes at beginFrame in the old mode...
+	CHECK(t.target.requested == "balanced");
+	ModeRun u; // ...unless the mode changed first
+	for (int i = 0; i < 3000 && !u.r.snapshot().pending; ++i) u.frame(kSlow, kCool);
+	u.target.mode = "rich2";
+	u.frame(kSlow, kCool);
+	CHECK(u.target.applies == 0 && u.r.counters().invalidated == 1 && !u.r.snapshot().pending);
+	u.run(4, kSlow, kCool);
+	CHECK(u.target.applies == 0); // fresh frame evidence and warm-up
+	u.run(20, kSlow, kCool);
+	CHECK(u.target.requested == "balanced");
+}
+
+void testModeFailureVersusUnsupported() {
+	ModeRun t;
+	t.target.fail = true;
+	t.run(300, kSlow, kCool);
+	CHECK(t.target.applies == 2 && t.r.snapshot().suspended && t.r.counters().failed == 2);
+	t.frame(kSlow, kCool, "plain");
+	t.frame(kSlow, kCool, "rich");
+	t.run(120, kSlow, kCool);
+	CHECK(t.target.applies == 2 && t.r.snapshot().suspended); // mode changes do not refund the budget
+}
+
+void testModeCandidatesNotEligible() {
+	ModeRun t(false);
+	t.setting = "performance";
+	t.run(5, kSlow, kCool);
+	CHECK(t.target.applies == 0 && t.r.snapshot().fallback && t.r.snapshot().effectiveProfileId == "original" && t.r.snapshot().eligibleProfiles == 1);
+	t.setting = "dynamic";
+	t.run(120, kSlow, kHot);
+	CHECK(t.target.applies == 0 && t.r.snapshot().mode == AdaptiveQualityRuntime::Mode::Active);
+
+	AdaptiveQualityRuntime none; // nothing eligible at all: unavailable, untouched
+	ModeTarget target;
+	CHECK(none.registerScene("lens", {{"original", 100, false, false, false}}, {{"original", "original"}}, &target));
+	for (const char* s : {"dynamic", "original", "performance"}) {
+		none.beginFrame("lens", true, 1, s, 1.0);
+		CHECK(none.snapshot().mode == AdaptiveQualityRuntime::Mode::Disabled && none.snapshot().reason == "no eligible profile");
+	}
+	CHECK(target.applies == 0);
+}
+
+void testControllerCapabilityChange() {
+	Config cfg;
+	cfg.maxTransitionsPerWindow = 1;
+	AdaptiveQualityController c(cfg);
+	const SceneProfiles two{"s", {{"hi", 2}, {"lo", 1}}}, one{"s", {{"hi", 2}}};
+	CHECK(c.changeCapability(two, "hi", "hi", 1.0).has_value()); // inactive: begins
+	double now = 1.0;
+	std::optional<Intent> intent;
+	while (!intent && now < 60) { now += 0.5; c.sample(Metrics{std::nullopt, Reading{80.0, now}}, now); intent = c.evaluate(now); }
+	CHECK(intent && intent->reason == Reason::Thermal);
+	const auto epoch = c.changeCapability(one, "hi", "hi", now);
+	CHECK(epoch && *epoch != intent->epoch && !c.status().pending && c.status().hotLatched);
+	CHECK(!c.acknowledge(Ack{intent->epoch, intent->requestId, true, "lo"}, now));
+	CHECK(!c.changeCapability(two, "hi", "unknown", now).has_value());
 }
 
 } // namespace
@@ -892,6 +1078,14 @@ int main() {
 	testRuntimeDefaultOnlyScene();
 	testRuntimeMeasuredRates();
 	testRuntimeMissingThermal();
+	testRegistryCapabilities();
+	testResolveTier();
+	testModeFixed();
+	testModeDynamic();
+	testModeCancelsPending();
+	testModeFailureVersusUnsupported();
+	testModeCandidatesNotEligible();
+	testControllerCapabilityChange();
 	std::cout << "adaptive_quality_tests: " << (g_total - g_failures) << "/" << g_total << " checks passed.\n";
 	return g_failures == 0 ? 0 : 1;
 }

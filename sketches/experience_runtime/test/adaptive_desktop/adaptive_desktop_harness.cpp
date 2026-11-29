@@ -183,6 +183,139 @@ void pipelineChecks(const ofTexture& video, const std::string& outDir) {
 }
 
 // ---------------------------------------------------------------------------
+// Optical Lens tiers on ONE real video frame: same seed, mode and animation time for every
+// density, so the pictures are directly comparable.
+void opticalRenderChecks(const ofTexture& video, const std::string& outDir) {
+	const int W = 1280, H = 720;
+	ofFbo frame;
+	frame.allocate(W, H, GL_RGBA);
+	frame.begin();
+	ofClear(0, 0, 0, 255);
+	video.draw(0, 0, W, H);
+	frame.end();
+
+	optlens::OpticalLensRenderer renderer;
+	check(renderer.setup(), "optical: renderer shaders load");
+	struct Tier { const char* id; float bubbles; int pills; };
+	const Tier tiers[] = {{"original", 1.f, 4}, {"balanced", 0.75f, 3}, {"aggressive", 0.5f, 2}};
+	for (int mode : {3, 5}) {
+		const std::string name = mode == 3 ? "rising_bubbles" : "pill_rows";
+		std::vector<optlens::LensArray> layouts;
+		ofPixels originalPixels, untouched;
+		int originalLenses = 0;
+		double originalArea = 0;
+		for (int t = -1; t < 3; ++t) { // -1: density never set (the pre-profile path)
+			LensDirector d;
+			d.setAspect(float(W) / float(H));
+			if (t >= 0) { LensDirector::Density density; density.bubbleFraction = tiers[t].bubbles; density.pillsPerRow = tiers[t].pills; d.setDensity(density); }
+			d.init(OpticalLensScene::kDefaultSeed, mode);
+			d.setAutoCycle(false);
+			for (int i = 0; i < 240; ++i) d.update(1.f / 30.f);
+			ofFbo target;
+			target.allocate(W, H, GL_RGBA);
+			target.begin();
+			ofClear(0, 0, 0, 255);
+			optlens::OpticalLensParams params;
+			renderer.draw(frame.getTexture(), d.lenses(), d.count(), params, W, H, {{0.4f, 1.1f, 0.7f, 2.0f}});
+			target.end();
+			const ofPixels px = readBack(target);
+			if (t < 0) { untouched = px; continue; }
+			double area = 0; // canvas-height units, visible lenses only
+			for (int i = 0; i < d.count(); ++i) {
+				const auto& l = d.lenses()[size_t(i)];
+				area += l.presence * (3.14159265 * l.radius * l.radius + 4.0 * l.radius * l.halfLength);
+			}
+			const auto s = renderer.lastStats();
+			info("optical " + name + " " + tiers[t].id + ": submitted lenses " + ofToString(s.lenses) + ", lens area " + ofToString(area, 4)
+				+ " (canvas-height units), region area fraction " + ofToString(s.regionAreaFraction, 3) + ", path " + ofToString(int(s.path)));
+			layouts.push_back(d.lenses());
+			if (t == 0) {
+				originalPixels = px; originalLenses = s.lenses; originalArea = area;
+				check(maxDiff(untouched, px) == 0, name + ": original density renders pixel-identically to no density");
+			} else {
+				check(s.lenses < originalLenses && area < originalArea, name + " " + tiers[t].id + ": fewer submitted lenses and less area");
+				bool same = true;
+				for (int i = 0; i < d.count(); ++i) {
+					const auto& a = layouts[0][size_t(i)];
+					const auto& b = d.lenses()[size_t(i)];
+					if (b.presence > 0.f) same = same && a.cx == b.cx && a.cy == b.cy && a.radius == b.radius && a.rotation == b.rotation;
+				}
+				check(same, name + " " + tiers[t].id + ": surviving lenses keep their layout and motion");
+			}
+			ofSaveImage(px, outDir + "/optical-" + name + "-" + tiers[t].id + ".png");
+		}
+	}
+	// Region rendering (per-rectangle lens lists, off-screen culling) against the single full-frame pass over every lens.
+	optlens::OpticalLensRenderer reference;
+	check(reference.setup(), "optical parity: reference shaders load");
+	reference.setForceFullFrame(true);
+	renderer.setCullOffscreen(true);
+	ofFbo a, b;
+	a.allocate(W, H, GL_RGBA);
+	b.allocate(W, H, GL_RGBA);
+	// A fixed, high-contrast source (independent of the video clock): blocks with hard edges, the worst case for sampling differences.
+	ofImage pattern;
+	{
+		ofPixels p;
+		p.allocate(W, H, OF_PIXELS_RGBA);
+		for (int y = 0; y < H; ++y)
+			for (int x = 0; x < W; ++x) {
+				const uint32_t h = uint32_t(x / 9) * 2654435761u ^ uint32_t(y / 9) * 668265263u;
+				p.setColor(x, y, ofColor((h >> 24) & 255, (h >> 16) & 255, (h >> 8) & 255));
+			}
+		pattern.setFromPixels(p);
+	}
+	for (int mode : {0, 1, 2, 3, 5, 6}) {
+		int worst = 0, worstLists = 0, worstShared = 0, frames = 0, regionFrames = 0, perRegion = 0, offscreen = 0;
+		double worstMean = 0, area = 0;
+		for (float dial : {0.f, 0.3f, 0.5f, 1.f}) {
+			for (uint32_t seed : {OpticalLensScene::kDefaultSeed, 7u}) {
+				LensDirector d;
+				d.setAspect(float(W) / float(H));
+				d.setDial(mode, 0, dial);
+				d.setDial(mode, 1, mode == 5 ? 0.5f : dial);
+				d.init(seed, mode);
+				d.setAutoCycle(false);
+				for (int step = 0; step < 4; ++step) {
+					for (int i = 0; i < 97; ++i) d.update(1.f / 30.f);
+					optlens::OpticalLensParams params;
+					auto draw = [&](optlens::OpticalLensRenderer& r, ofFbo& to) {
+						to.begin();
+						ofClear(0, 0, 0, 255);
+						r.draw(pattern.getTexture(), d.lenses(), d.count(), params, W, H, {{0.4f, 1.1f, 0.7f, 2.0f}});
+						to.end();
+						return readBack(to);
+					};
+					const ofPixels full = draw(reference, a), fast = draw(renderer, b);
+					const auto s = renderer.lastStats();
+					renderer.setLocalLensLists(false);
+					const ofPixels shared = draw(renderer, b);
+					renderer.setLocalLensLists(true);
+					worstLists = std::max(worstLists, maxDiff(shared, fast));
+					worstShared = std::max(worstShared, maxDiff(full, shared));
+					worst = std::max(worst, maxDiff(full, fast));
+					worstMean = std::max(worstMean, meanDiff(full, fast));
+					++frames;
+					if (s.path != optlens::OpticalLensRenderer::Path::FullFrame) ++regionFrames;
+					perRegion = std::max(perRegion, s.maxLensesPerRegion);
+					offscreen = std::max(offscreen, reference.lastStats().lenses - s.lenses);
+					area = std::max(area, double(s.regionAreaFraction));
+				}
+			}
+		}
+		const std::string name = LensDirector::compositionName(mode);
+		info("optical parity " + name + ": frames " + ofToString(frames) + ", region frames " + ofToString(regionFrames) + ", max lenses per region "
+			+ ofToString(perRegion) + ", max culled " + ofToString(offscreen) + ", max area " + ofToString(area, 3) + ", max diff " + ofToString(worst)
+			+ ", max mean diff " + ofToString(worstMean, 5) + " | full vs all-lens regions " + ofToString(worstShared) + " | all-lens vs local-list regions " + ofToString(worstLists));
+		check(worstLists <= 2, name + ": per-rectangle lens lists change nothing");
+		check(worstMean <= 0.2, name + ": region rendering stays close to the full-frame pass");
+	}
+	reference.exit();
+	renderer.exit();
+	check(glGetError() == GL_NO_ERROR, "optical render checks left no GL error");
+}
+
+// ---------------------------------------------------------------------------
 // The runtime script: a queue of steps, one advanced per frame.
 struct Step {
 	std::string name;
@@ -196,10 +329,11 @@ public:
 	HarnessApp(std::string mode, std::string outDir) : mode_(std::move(mode)), outDir_(std::move(outDir)) {}
 
 	void setup() override {
-		runtime_.installPhosphorContoursProductionScene();
+		if (optical()) runtime_.installOpticalLensProductionScene();
+		else runtime_.installPhosphorContoursProductionScene();
 		settingsPath_ = outDir_ + "/settings-" + mode_ + ".json";
 		runtime_.setInstallationSettingsPath(settingsPath_);
-		if (mode_ == "cycles") {
+		if (mode_ == "cycles" || mode_ == "optical") {
 			// Shortened, TEST-ONLY timings so that many changes fit in one run.
 			adaptive::Config c = adaptive::AdaptiveQualityRuntime::defaultRuntimeConfig();
 			c.activationWarmupSeconds = 1.0;
@@ -229,6 +363,8 @@ public:
 		if (mode_ == "off") buildOff();
 		else if (mode_ == "cycles") buildCycles();
 		else if (mode_ == "defaults") buildDefaults();
+		else if (mode_ == "optical") buildOptical();
+		else if (mode_ == "optical-off") buildOpticalOff();
 		else buildReal();
 	}
 
@@ -368,6 +504,173 @@ private:
 		}
 		const SceneFrame& f = runtime_.currentHudFrameData().sceneFrame;
 		return out + " " + ofToString(f.nativeSize.x) + "x" + ofToString(f.nativeSize.y);
+	}
+
+	// ---- Optical Lens, experimental profiles registered (shortened timings) ----
+	bool optical() const { return mode_.compare(0, 7, "optical") == 0; }
+	OpticalLensScene& lens() { return runtime_.opticalLensForTesting(); }
+	int visible() { return lens().activeLensCountForTesting(); }
+	int submitted() { return lens().renderStatsForTesting().lenses; }
+	void waitOptical() {
+		step("wait for video and Optical Lens", nullptr, [this](double e) {
+			return e > 3.0 && idle() && activeScene() == "optical-lens" && runtime_.videoForTesting().currentTexture() != nullptr;
+		});
+	}
+	void toMode(const std::string& id) {
+		step("mode " + id, [this, id] { check(lens().selectMode(id), "select " + id); },
+			[this, id](double e) { return e > 1.0 && lens().qualityCapabilityKey() == id; });
+	}
+	std::string diag() {
+		const auto s = snap();
+		return "[" + s.capability + "] setting " + s.setting + ", effective " + s.effectiveProfileId + (s.fallback ? " (fallback)" : "")
+			+ (s.experimental ? " (experimental)" : "") + ", eligible " + ofToString(s.eligibleProfiles) + ", visible " + ofToString(visible())
+			+ ", submitted " + ofToString(submitted()) + ", region area " + ofToString(lens().renderStatsForTesting().regionAreaFraction, 3);
+	}
+	// After the fades settle, the visible and submitted counts must match.
+	void fixedCase(const std::string& setting, const std::string& profile, bool fallback, int lenses, const std::string& shot = "") {
+		hold("fixed " + setting, 6.0, [this, setting] { setProfile(setting); });
+		act("check " + setting, [this, setting, profile, fallback, lenses, shot] {
+			info(diag());
+			const auto s = snap();
+			check(s.mode == R::Mode::Fixed && s.effectiveProfileId == profile && s.fallback == fallback,
+				s.capability + " " + setting + " -> " + profile + (fallback ? " (fallback)" : ""));
+			// Wholly off-screen lenses are not submitted, so submitted may be below visible; the authored density also keeps submitting
+			// bubbles that are still fading (presence above zero), which the reduced profiles cut off.
+			if (lenses >= 0) check(visible() == lenses && submitted() > 0 && (profile == "original" || submitted() <= lenses),
+				s.capability + " " + setting + ": " + ofToString(lenses) + " lenses visible, " + ofToString(submitted()) + " submitted");
+			if (!shot.empty()) shot_ = shot;
+		});
+		if (!shot.empty()) hold("capture", 0.3, nullptr);
+	}
+	void untilProfile(const std::string& name, const std::string& profile, std::function<void()> enter) {
+		step(name, std::move(enter), [this, profile](double) { return snap().effectiveProfileId == profile && !snap().pending; }, 40.0);
+	}
+
+	void buildOptical() {
+		waitOptical();
+		act("render checks", [this] { opticalRenderChecks(*runtime_.videoForTesting().currentTexture(), outDir_); });
+		act("baseline", [this] {
+			info(diag());
+			check(snap().mode == R::Mode::Active && snap().capability == "portrait_capsule" && snap().eligibleProfiles == 1 && snap().effectiveProfileId == "original",
+				"dynamic active on a single-tier mode");
+			start_ = ofGetElapsedTimef();
+			atRequest_ = probe();
+		});
+		fixedCase("performance", "original", true, -1);
+		toMode("rising_bubbles");
+		fixedCase("performance", "aggressive", false, 4, "runtime-bubbles-performance.png");
+		fixedCase("balanced", "balanced", false, 6, "runtime-bubbles-balanced.png");
+		fixedCase("original", "original", false, 8, "runtime-bubbles-original.png");
+		act("minimum count: BUBBLES dial to its lowest", [this] { for (int i = 0; i < 12; ++i) lens().stepOption(1, -1); });
+		fixedCase("original", "original", false, 3);
+		fixedCase("balanced", "balanced", false, 3);
+		fixedCase("performance", "aggressive", false, 3);
+		act("restore dial", [this] { for (int i = 0; i < 6; ++i) lens().stepOption(1, 1); });
+		fixedCase("original", "original", false, 8);
+		act("choose performance", [this] { setProfile("performance"); });
+		toMode("pill_rows");
+		fixedCase("performance", "aggressive", false, 12, "runtime-pills-performance.png");
+		fixedCase("balanced", "balanced", false, 18, "runtime-pills-balanced.png");
+		fixedCase("original", "original", false, 24, "runtime-pills-original.png");
+		act("choose performance", [this] { setProfile("performance"); failedBefore_ = counters().failed; });
+		for (const char* m : {"bounce", "portrait_capsule", "specimen_lens", "drift_field", "metaballs"}) {
+			toMode(m);
+			fixedCase("performance", "original", true, -1);
+		}
+		act("single-tier modes", [this] { check(counters().failed == failedBefore_, "unsupported tiers are not failures"); });
+
+		// Dynamic after a fixed pin, entered on a single-tier mode.
+		act("dynamic on metaballs", [this] { telemetry(33.3, 55.0); setProfile("dynamic"); });
+		toMode("pill_rows");
+		hold("settle", 5.0, nullptr);
+		act("check", [this] {
+			info(diag());
+			check(snap().mode == R::Mode::Active && snap().effectiveProfileId == "original" && visible() == 24, "dynamic starts at original on the first multi-tier mode");
+			settingsBefore_ = settingsText();
+		});
+		for (int k = 1; k <= 3; ++k) {
+			const std::string tag = "cycle " + ofToString(k);
+			untilProfile(tag + ": load -> balanced", "balanced", [this] { telemetry(60.0, 55.0); });
+			untilProfile(tag + ": load -> aggressive", "aggressive", nullptr);
+			hold(tag + ": fade", 6.0, [this] { telemetry(40.0, 69.0); });
+			act(tag + ": check", [this, tag] { info(diag()); check(visible() == 12 && submitted() > 0 && submitted() <= 12, tag + ": 12 pills at aggressive"); });
+			untilProfile(tag + ": healthy -> balanced", "balanced", [this] { telemetry(33.3, 55.0); });
+			untilProfile(tag + ": healthy -> original", "original", nullptr);
+		}
+		untilProfile("lower again", "balanced", [this] { telemetry(60.0, 55.0); });
+		act("hold level", [this] { telemetry(40.0, 69.0); });
+		toMode("bounce");
+		hold("single-tier mode under load and heat", 15.0, [this] { requests_ = counters().requests; suppressedBefore_ = counters().suppressedCooldown; failedBefore_ = counters().failed; telemetry(60.0, 80.0); });
+		act("check", [this] {
+			info(diag());
+			check(snap().mode == R::Mode::Active && snap().effectiveProfileId == "original" && counters().requests == requests_ && counters().failed == failedBefore_,
+				"single-tier mode: adaptation stays active, nothing requested or failed");
+			check(counters().suppressedCooldown - suppressedBefore_ == 1, "one suppressed cooldown logged");
+			telemetry(40.0, 69.0);
+		});
+		toMode("rising_bubbles");
+		act("check", [this] { info(diag()); check(snap().effectiveProfileId == "balanced", "the reduced level carries into the next multi-tier mode"); });
+		waitScene("temporal-seismograph", ']');
+		waitScene("optical-lens", '[');
+		hold("re-entry", 6.0, nullptr);
+		act("check", [this] {
+			info(diag());
+			check(snap().capability == "rising_bubbles" && snap().effectiveProfileId == "balanced" && visible() == 6, "re-entry keeps mode and level");
+			check(settingsText() == settingsBefore_ && savedProfile() == "dynamic", "automatic changes were not persisted");
+			telemetry(33.3, 55.0);
+			setProfile("performance");
+		});
+		// Repeated mode switching: stable GPU objects.
+		for (int k = 1; k <= 5; ++k) {
+			for (const char* m : {"pill_rows", "metaballs", "bounce", "rising_bubbles"}) toMode(m);
+			act("resources", [this, k] { resources("optical round " + ofToString(k), originalCounts_, k); });
+		}
+		act("video", [this] {
+			const Probe p = probe();
+			info("video [" + text(atRequest_) + "] -> [" + text(p) + "] over " + ofToString(ofGetElapsedTimef() - start_, 1) + " s");
+			check(p.service == atRequest_.service, "same VideoPlaybackService throughout");
+			check(counters().failed == 0, "no failed application in the run (" + ofToString(counters().failed) + ")");
+			videoStart_ = p;
+		});
+		hold("playhead", 2.0, nullptr);
+		act("video progressing", [this] { atRequest_ = videoStart_; videoCheck("end of run"); });
+	}
+
+	// ---- Optical Lens without the experimental flag ---------------------------
+	void buildOpticalOff() {
+		waitOptical();
+		// A disabled mode is unavailable, cannot be selected and is skipped in both cycling directions.
+		toMode("rising_bubbles");
+		act("disable metaballs", [this] {
+			lens().setDisabledModes(1u << 4);
+			const auto modes = lens().modeCatalog();
+			int unavailable = 0;
+			for (const auto& m : modes) unavailable += m.available ? 0 : 1;
+			check(modes.size() == 7 && unavailable == 1 && !modes[4].available, "disabled mode is listed as unavailable, the others stay available");
+			check(!lens().selectMode("metaballs"), "disabled mode cannot be selected");
+			lens().executeCommand(SceneCommand::NextMode);
+		});
+		hold("next mode", 3.0, nullptr);
+		act("check", [this] { check(lens().qualityCapabilityKey() == "pill_rows", "next mode skips the disabled mode: " + lens().qualityCapabilityKey()); lens().executeCommand(SceneCommand::PreviousMode); });
+		hold("previous mode", 3.0, nullptr);
+		act("check", [this] {
+			check(lens().qualityCapabilityKey() == "rising_bubbles", "previous mode skips the disabled mode: " + lens().qualityCapabilityKey());
+			lens().setDisabledModes(0x7f);
+			check(lens().modeAllowed(4), "a list that disables every mode is ignored");
+		});
+		toMode("pill_rows");
+		hold("flag unset: performance under load and heat", 8.0, [this] { telemetry(80.0, 85.0); setProfile("performance"); });
+		act("check", [this] {
+			info(diag());
+			check(snap().fallback && snap().effectiveProfileId == "default", "reported as a fallback to the default profile");
+			check(visible() == 24 && submitted() > 0 && submitted() <= 24 && counters().applied == 0 && counters().requests == 0, "flag unset: authored density, nothing applied");
+		});
+		hold("flag unset: dynamic under load and heat", 25.0, [this] { setProfile("dynamic"); });
+		act("check", [this] { check(visible() == 24 && counters().requests == 0 && counters().applied == 0, "flag unset: dynamic changes nothing in this scene"); });
+		toMode("rising_bubbles");
+		hold("settle", 5.0, nullptr);
+		act("check", [this] { check(visible() == 8 && counters().applied == 0, "flag unset: authored bubble count"); shot_ = "runtime-flag-off-bubbles.png"; });
+		hold("capture", 0.3, nullptr);
 	}
 
 	// ---- dynamic disabled by environment ---------------------------------------
@@ -579,7 +882,7 @@ private:
 	bool spikes_ = false;
 	unsigned textureId_ = 0;
 	int requests_ = 0, failedBefore_ = 0, invalidBefore_ = 0, appliedBefore_ = 0, suppressedBefore_ = 0, clipAdvances_ = 0;
-	Probe atRequest_;
+	Probe atRequest_, videoStart_;
 	GlCounts originalCounts_, balancedCounts_;
 };
 

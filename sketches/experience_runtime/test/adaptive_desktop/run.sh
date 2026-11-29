@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds and runs the adaptive-quality DESKTOP harness (macOS). Opens a window.
-#   usage: run.sh <output dir> [off cycles defaults real]
+#   usage: run.sh <output dir> [off cycles defaults real optical optical-off]
 # Needs a completed app build: make Release APPNAME=experience_runtime_adaptive
 # The harness reuses that build's objects and exact compiler/linker commands,
 # replacing main.o and ofApp.o, and links into its own bundle under bin/ so that
@@ -9,7 +9,7 @@
 set -eu
 SKETCH=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=$(mkdir -p "$1" && cd "$1" && pwd); shift
-MODES=${*:-"off cycles defaults real"}
+MODES=${*:-"off cycles defaults real optical optical-off"}
 APP=experience_runtime_adaptive
 HARNESS=experience_runtime_adaptive_harness
 cd "$SKETCH"
@@ -40,9 +40,11 @@ status=0
 for mode in $MODES; do
 	printf '{ "renderQuality": "dynamic", "sceneAutoCycle": { "enabled": false, "durationSeconds": 120 }, "modeAutoCycle": { "enabled": false, "durationSeconds": 60 }, "mediaAutoCycle": { "enabled": true, "durationSeconds": 30 } }\n' > "$OUT/settings-$mode.json"
 	flag=1; [ "$mode" = off ] && flag=0
+	tiers=0; [ "$mode" = optical ] && tiers=1
 	echo "== $mode"
-	if env -u EXPERIENCE_RUNTIME_VITALS_SYNTHETIC \
+	if env -u EXPERIENCE_RUNTIME_VITALS_SYNTHETIC -u EXPERIENCE_RUNTIME_OPTICAL_DISABLED_MODES -u EXPERIENCE_RUNTIME_OPTICAL_START_MODE \
 		EXPERIENCE_RUNTIME_ADAPTIVE_QUALITY="$flag" \
+		EXPERIENCE_RUNTIME_OPTICAL_TIERS="$tiers" \
 		EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_QUALITY=pisafe \
 		EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_RASTER=row-cache \
 		"$BIN" "$mode" "$OUT" > "$OUT/$mode.log" 2>&1; then r=0; else r=$?; status=1; fi

@@ -163,6 +163,27 @@ public:
 		retryNotBefore_ = 0.0;
 	}
 
+	// The same scene instance now supports a different profile list (a mode change).
+	// Cancels the pending request under a new epoch and restarts frame evidence and
+	// warm-up. Thermal history, the time of the last real change, the rate limit and
+	// the failure budget are KEPT: switching modes is not a way out of pressure.
+	std::optional<uint64_t> changeCapability(const SceneProfiles& profiles, const std::string& ceilingId,
+											 const std::string& effectiveId, double now) {
+		if (!active_) return beginActivation(profiles, ceilingId, effectiveId, now);
+		if (!profiles.find(ceilingId) || !profiles.find(effectiveId) || !advance(now)) return std::nullopt;
+		profiles_ = profiles;
+		++epoch_;
+		pending_.reset();
+		latestRequest_.reset();
+		exhaustedSent_ = false;
+		ceiling_ = ceilingId;
+		effective_ = desired_ = effectiveId;
+		activatedAt_ = ceilingRaisedAt_ = now;
+		lastFrameAt_ = -1.0;
+		clearFrames(now + cfg_.activationWarmupSeconds);
+		return epoch_;
+	}
+
 	// Changes the ceiling of the current activation. Lowering takes effect at the
 	// next evaluate(); raising only permits a step up after a fresh step-up dwell.
 	// A pending request for a profile above the new ceiling is cancelled (a later

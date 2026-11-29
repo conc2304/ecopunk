@@ -234,12 +234,14 @@ public:
 
 	// -- Render quality (Settings: dynamic | original | balanced | performance) -------------------------------------
 	// Created by setup(). EXPERIENCE_RUNTIME_ADAPTIVE_QUALITY=0 stops automatic changes; fixed choices still apply.
+	// EXPERIENCE_RUNTIME_OPTICAL_TIERS=0 leaves Optical Lens at its authored density.
 	const adaptive::AdaptiveQualityRuntime* adaptiveQuality() const { return adaptive_.get(); }
 	// Verification only (test/adaptive_desktop). Call the first two before setup(). The metrics override REPLACES
 	// real telemetry with injected values; no production path sets it.
 	void setAdaptiveConfigForTesting(const adaptive::Config& c) { adaptiveConfigOverride_ = c; }
 	void setAdaptiveMetricsOverrideForTesting(std::function<adaptive::Metrics(double now)> f) { adaptiveMetricsOverride_ = std::move(f); }
 	PhosphorContoursScene& phosphorContoursForTesting() { return phosphorContoursScene_; }
+	OpticalLensScene& opticalLensForTesting() { return opticalLensScene_; }
 	const VideoPlaybackService& videoForTesting() const { return runtimeServices_.video(); }
 
 
