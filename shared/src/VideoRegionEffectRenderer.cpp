@@ -1,5 +1,6 @@
 #include "VideoRegionEffectRenderer.h"
 #include "DefaultVideoEffectCatalog.h"
+#include "SharedEffectKnowledge.h"
 #include "VideoEffectRegistry.h"
 #include "VideoEffectTypes.h"
 #include "ofGraphics.h"
@@ -64,7 +65,8 @@ namespace {
 // documented in docs/shader-effect-system-probe.md §5), so this simply
 // overrides the catalog's "alpha" default with the caller-supplied amount;
 // every other parameter binds its catalog default unchanged.
-void VideoRegionEffectRenderer::setEffectUniforms(ofShader & sh, const std::string & name, float effectAmount) const {
+void VideoRegionEffectRenderer::setEffectUniforms(ofShader & sh, const std::string & name, float effectAmount,
+	const videoeffects::VideoEffectParameters * settings) const {
 	using namespace videoeffects;
 
 	const VideoEffectDefinition * def = catalogRegistry().getDefinition(name);
@@ -100,6 +102,9 @@ void VideoRegionEffectRenderer::setEffectUniforms(ofShader & sh, const std::stri
 				break;
 		}
 	}
+
+	// "alpha" stays the caller's amount.
+	if (settings != nullptr) applySettingsUniforms(sh, *settings, { "alpha" });
 
 	// "time" is context-derived, not part of any effect's parameter schema
 	// (see SinglePassShaderEffect.cpp's identical reasoning) — bound
@@ -222,7 +227,7 @@ void VideoRegionEffectRenderer::render(const RenderRequest & req, ShaderLibrary 
 		sh.setUniformTexture("tex", scratchSourceFbo.getTexture(), 0);
 		sh.setUniformTexture("tex0", scratchSourceFbo.getTexture(), 0);
 		sh.setUniform2f("resolution", static_cast<float>(w), static_cast<float>(h));
-		setEffectUniforms(sh, req.effectName, ofClamp(req.effectAmount, 0.0f, 1.0f));
+		setEffectUniforms(sh, req.effectName, ofClamp(req.effectAmount, 0.0f, 1.0f), req.settings);
 		ofSetColor(255);
 		scratchSourceFbo.getTexture().drawSubsection(
 			req.destinationBounds.x, req.destinationBounds.y, req.destinationBounds.width, req.destinationBounds.height,
@@ -240,7 +245,7 @@ void VideoRegionEffectRenderer::render(const RenderRequest & req, ShaderLibrary 
 	sh.setUniformTexture("tex", scratchSourceFbo.getTexture(), 0);
 	sh.setUniformTexture("tex0", scratchSourceFbo.getTexture(), 0);
 	sh.setUniform2f("resolution", static_cast<float>(w), static_cast<float>(h));
-	setEffectUniforms(sh, req.effectName, ofClamp(req.effectAmount, 0.0f, 1.0f));
+	setEffectUniforms(sh, req.effectName, ofClamp(req.effectAmount, 0.0f, 1.0f), req.settings);
 	ofSetColor(255);
 	scratchSourceFbo.getTexture().drawSubsection(0, 0, w, h, 0, 0, w, h);
 	sh.end();

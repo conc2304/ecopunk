@@ -10,6 +10,7 @@
 #include "ShaderLibrary.h"
 #include "EffectActivityStatus.h"
 #include "EffectKnowledgeBase.h"
+#include "VideoEffectParameters.h"
 
 // Weighted-random cycling among ShaderLibrary's 16 registered effects plus
 // a "Raw / No Effect" option (17 weighted choices total), on its own timer
@@ -55,14 +56,12 @@ class TFEffectPicker {
 		videoeffects::EffectActivityStatus activityStatus() const;
 
 	// Test-support surface, NOT part of this class's real production
-	// role -- lets a self-test seed real (effect, snapshot, presetId,
-	// compatibility) knowledge into this instance's own
-	// EffectKnowledgeBase without going through file-based pack
-	// import, and lets a test force pickNext()'s effect-selection
-	// coin flip while still exercising the REAL applyEligibleCanonicalPreset()/
-	// isReusableAuthoredPreset()/resolveCompatibility() call chain.
-	// See TFEligibilitySelfTest.h.
+	// role -- lets a self-test seed knowledge into this instance's own
+	// EffectKnowledgeBase, fix the whitelist probability, and force which
+	// effect is picked while exercising the real selection path. See
+	// TFEligibilitySelfTest.h.
 	videoeffects::EffectKnowledgeBase& knowledgeBaseForTest() { return knowledgeBase; }
+	void setWhitelistProbabilityForTest(float probability) { whitelistProbability = probability; }
 	void forceEffectForTest(const std::string& effectName) {
 		Weights w;
 		w.rawWeight = effectName.empty() ? 1000.0f : 0.0f;
@@ -71,19 +70,10 @@ class TFEffectPicker {
 		setWeights(w);
 		pickNext();
 	}
-	// Exposes which path the most recent pickNext() actually took --
-	// test-only visibility into applyEligibleCanonicalPreset()'s
-	// return value, which pickNext() itself only otherwise expresses
-	// through which private param-setting function it called.
+	// Whether the most recent pick used a whitelist entry, and which.
 	bool lastPickUsedCanonicalPreset() const { return lastPickUsedCanonicalPreset_; }
 	std::optional<std::string> lastAppliedPresetId() const { return lastAppliedPresetId_; }
-	// Exposes the exact same snapshot representation applyEligibleCanonicalPreset()/
-	// randomizeEffectParams() left paramX..W in, for the currently-selected
-	// effect -- the same private currentParamSnapshot() the real blacklist-
-	// avoidance check and (by construction) the real render path's values
-	// derive from. Lets a test prove a selected preset's authored values
-	// genuinely reached this class's internal state, not just that some
-	// function returned true.
+	// The currently-selected effect's randomized settings, by canonical id.
 	std::map<std::string, float> currentParamSnapshotForTest() const { return currentParamSnapshot(currentEffect); }
 
 	private:
@@ -91,33 +81,14 @@ class TFEffectPicker {
 		void randomizeEffectParams(const std::string& name);
 		void applyEffectUniforms(ofShader& sh, const std::string& name, float w, float h) const;
 
-		// Best-effort content-based avoidance of blacklisted parameter
-		// combinations for the small set of effects this class randomizes
-		// itself (see randomizeEffectParams()). Returns the snapshot map used
-		// for that check (empty map for effects this class doesn't randomize,
-		// e.g. "invert"/"solarize" -- nothing to compare, so nothing to avoid,
-		// matching this class's existing "only 7 effects have real
-		// per-instance randomization" design).
+		// The randomized settings of `name` (the 7 effects this class
+		// randomizes itself), keyed by canonical parameter id.
 		std::map<std::string, float> currentParamSnapshot(const std::string& name) const;
 
-		// Shared Effect Knowledge v1 Freeze Policy (DEC-016) production-
-		// selector adoption -- see EffectKnowledgePrecedence.h. Consults
-		// the real canonical eligibility chain (preset override -> effect
-		// default -> Unclassified; blocked always excluded; legacy
-		// anonymous presets never automatic-selection-eligible) against
-		// this scene's id ("temporal-fields") for `effectName`'s
-		// WHITELIST entries only -- this governs which PARAMETER VALUES
-		// an already-chosen effect uses, not which effect gets chosen
-		// (that remains this class's own `weights.effectWeights` local
-		// policy, unaffected -- see this method's .cpp comment for why
-		// gating effect-selection itself on eligibility was rejected).
-		// On success, applies the chosen entry's snapshot into
-		// paramX..W (via the same per-effect key mapping
-		// currentParamSnapshot() uses in the other direction) and
-		// returns true. Returns false (leaving paramX..W untouched) if
-		// no eligible preset exists, so the caller can fall back to
-		// randomizeEffectParams() exactly as before this increment.
-		bool applyEligibleCanonicalPreset(const std::string& effectName);
+		// Applies the shared whitelist/blacklist rules (DEC-021,
+		// EffectSettingsSelector.h) to the effect just picked. WHICH effect is
+		// picked stays this class's own weights.effectWeights policy.
+		void chooseSettings(const std::string& effectName);
 		void applyParamsFromSnapshot(const std::string& name, const std::map<std::string, float>& snapshot);
 
 		ShaderLibrary* shaderLib = nullptr;
@@ -125,12 +96,13 @@ class TFEffectPicker {
 		float timer = 0.0f;
 		std::string currentEffect; // "" = raw
 
-		// Imported once in setup(); absent/malformed pack leaves this empty and
-		// every knowledge-based check below becomes a no-op, so pickNext()'s
-		// pre-this-increment behavior is completely unchanged when no pack
-		// has ever been exported, or when nothing eligible has been
-		// authored for the chosen effect -- see setup()'s own comment.
+		// Read-only view of the synced knowledge pack, opened in setup(). Empty
+		// if the pack is absent or rejected: random settings only.
 		videoeffects::EffectKnowledgeBase knowledgeBase;
+
+		float whitelistProbability = 0.7f;
+		// Settings chosen for the current effect, bound over the defaults.
+		videoeffects::VideoEffectParameters chosenSettings;
 
 		// Diagnostic only (not consumed by drawCurrent()/activityStatus()) --
 		// updated at the top of pickNext() each time, so it always

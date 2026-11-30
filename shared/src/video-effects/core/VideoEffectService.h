@@ -22,6 +22,9 @@ namespace videoeffects {
 		std::string manifestPath = "effect-manifest.json"; // resolved via ofToDataPath
 		std::string managedAssetSubdir = "shared-video-effects";
 		std::string knowledgeDataDir = "knowledge";
+		// If this file exists, knowledgeBase() is a read-only view of it and
+		// knowledgeDataDir is unused. Empty = use knowledgeDataDir (authoring).
+		std::string knowledgePackPath = "shared-video-effects/knowledge/effect-knowledge-pack.json";
 	};
 
 	struct VideoEffectInstanceConfig {

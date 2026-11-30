@@ -9,7 +9,8 @@
 #include <string>
 #include <utility>
 
-// Shared random-state generation pipeline, per
+// Complete-parameter-set front end to selectEffectSettings()
+// (EffectSettingsSelector.h, which implements the DEC-021 rules). Originally per
 // docs/shader-effect-system-probe.md §9's recommended stages (validated
 // against QuadrantManager::chooseDitherParams — the one piece of real
 // reject/retry prior art in the repo) and
@@ -30,8 +31,8 @@ namespace videoeffects {
 	struct RandomizeRequest {
 		std::string effectId;
 		std::optional<uint32_t> seed; // set = deterministic for this call only; never reseeds the global ofRandom() stream
-		float whitelistBiasProbability = 0.3f;
-		int maxRetries = 5; // mirrors QuadrantManager::chooseDitherParams's bounded-retry cap
+		float whitelistBiasProbability = 0.7f; // DEC-021
+		int maxRetries = 20;
 
 		// Sketch-specific narrowing of a parameter's artistic range, e.g. from
 		// effect-manifest.json's parameterOverrides. Values outside the

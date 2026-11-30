@@ -68,3 +68,9 @@ PROJECT_EXCLUSIONS = $(SHARED_TEST_MAIN_EXCLUSIONS)
 
 # Shared HUD vitals headers include SystemVitals.h, which lives in the runtime sources.
 PROJECT_CFLAGS = -I../experience_runtime/src
+
+# Synced copy of the shared whitelist/blacklist pack (DEC-021).
+Release Debug: sync-video-effect-assets
+.PHONY: sync-video-effect-assets
+sync-video-effect-assets:
+	@python3 ../../scripts/sync-video-effect-assets.py $(CURDIR)

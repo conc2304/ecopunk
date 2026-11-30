@@ -1,6 +1,7 @@
 #include "BEFragment.h"
 #include "BESettings.h"
 #include "DefaultVideoEffectCatalog.h"
+#include "SharedEffectKnowledge.h"
 #include "VideoEffectRegistry.h"
 #include "VideoEffectTypes.h"
 #include "glm/glm.hpp"
@@ -30,10 +31,10 @@ namespace {
 	// Excludes "desaturate" — BEFragment already has its own always-on
 	// desaturate ramp via the fragmentEffects shader (Fragment::drawTexturedRect),
 	// so this pool is the *additional* layered-effect vocabulary.
-	const std::array<std::string, 18> kEffectPool = {
+	const std::array<std::string, 17> kEffectPool = {
 		"invert", "threshold", "recolor", "solarize", "dither", "scanlines",
 		"channelshift", "hue_rotate", "ascii_solarpunk", "bioluminescence", "chromatic_aberration",
-		"edge_glow", "ink_outlines", "pixel_drift", "pixel_sorting", "water_refraction",
+		"edge_glow", "ink_outlines", "pixel_drift", "water_refraction", // pixel_sorting demoted 2026-11-30
 		"ridgeline", "heatmap_recolor"
 	};
 
@@ -184,6 +185,51 @@ void BEFragment::pickAndStartEffect() {
 	effectSlot.dwellAcc = 0.0f;
 	effectSlot.state = EffectSlot::State::FADE_IN;
 
+	effectSlot.settings = {};
+	if (name == "ridgeline") {
+		RidgelineRenderer::Params rp;
+		rp.numLines       = 80;
+		rp.samplesPerLine = 128;
+		rp.amplitude      = ofRandom(60.f, 255.f);
+		rp.spacingPct     = 0.020f;
+		rp.centerYPct     = 0.470f;
+		rp.marginXPct     = -0.020f;
+		rp.overlayMode    = false; // BEFragment draws over existing content; no extra video pass
+		rp.flipX          = false;
+		rp.flipY          = true;
+		ridgelineRenderer.setParams(rp);
+		ridgelineSetupW = -1;
+		ridgelineSetupH = -1;
+	} else {
+		chooseSettings(name);
+	}
+}
+
+void BEFragment::chooseSettings(const std::string & name) {
+	// This scene's own random look first; recolor's tint (not storable in a
+	// whitelist entry) keeps this draw.
+	randomizeEffectParams(name);
+	videoeffects::SettingsRequest request;
+	// Effects this scene does not randomize keep their fixed look until an
+	// entry exists; randomized ones draw from this scene's own ranges.
+	request.randomWithoutWhitelist = !randomizedSettings(name).all().empty();
+	if (request.randomWithoutWhitelist) {
+		request.randomGenerator = [this, name](std::mt19937 &) {
+			randomizeEffectParams(name);
+			return randomizedSettings(name);
+		};
+	}
+	const videoeffects::SettingsSelection selection = videoeffects::chooseCatalogSettings(name, request);
+	effectSlot.settings = selection.params;
+	if (selection.source == videoeffects::SettingsSource::Fallback) {
+		if (const videoeffects::VideoEffectDefinition * def = beCatalogRegistry().getDefinition(name)) {
+			for (const auto & p : def->params) effectSlot.settings.set(p.id, p.defaultValue);
+		}
+	}
+}
+
+void BEFragment::randomizeEffectParams(const std::string & name) {
+	effectSlot.params = { 0, 0, 0, 0 };
 	if (name == "dither") {
 		effectSlot.params = { ofRandom(0.15f, 0.85f), ofRandom(2.0f, 10.0f), 0, 0 };
 	} else if (name == "threshold") {
@@ -208,21 +254,36 @@ void BEFragment::pickAndStartEffect() {
 		int paletteIdx = static_cast<int>(ofRandom(4.0f));
 		bool reversePalette = ofRandom(1.0f) < 0.2f;
 		effectSlot.params = { gamma, minLum, maxLum, paletteIdx + (reversePalette ? 0.5f : 0.0f) };
-	} else if (name == "ridgeline") {
-		RidgelineRenderer::Params rp;
-		rp.numLines       = 80;
-		rp.samplesPerLine = 128;
-		rp.amplitude      = ofRandom(60.f, 255.f);
-		rp.spacingPct     = 0.020f;
-		rp.centerYPct     = 0.470f;
-		rp.marginXPct     = -0.020f;
-		rp.overlayMode    = false; // BEFragment draws over existing content; no extra video pass
-		rp.flipX          = false;
-		rp.flipY          = true;
-		ridgelineRenderer.setParams(rp);
-		ridgelineSetupW = -1;
-		ridgelineSetupH = -1;
 	}
+}
+
+videoeffects::VideoEffectParameters BEFragment::randomizedSettings(const std::string & name) const {
+	const glm::vec4 & p = effectSlot.params;
+	videoeffects::VideoEffectParameters s;
+	if (name == "dither") {
+		s.set("alpha", p.x);
+		s.set("maxPixelation", p.y);
+	} else if (name == "threshold") {
+		s.set("threshold", p.x);
+	} else if (name == "channelshift") {
+		s.set("shift", p.x);
+	} else if (name == "hue_rotate") {
+		s.set("hueOffset", p.x);
+		s.set("hueSpeed", p.y);
+		s.set("saturationMult", p.z);
+		s.set("valueMult", p.w);
+	} else if (name == "pixel_sorting") {
+		s.set("threshold", p.x);
+		s.set("direction", p.y);
+	} else if (name == "heatmap_recolor") {
+		const int palette = static_cast<int>(p.w);
+		s.set("gamma", p.x);
+		s.set("minLuminance", p.y);
+		s.set("maxLuminance", p.z);
+		s.set("palette", palette);
+		s.set("reverse", (p.w - palette) > 0.25f);
+	}
+	return s;
 }
 
 void BEFragment::setEffectUniforms(ofShader & sh, const std::string & name) const {
@@ -307,6 +368,12 @@ void BEFragment::setEffectUniforms(ofShader & sh, const std::string & name) cons
 			sh.setUniform1f("time", ofGetElapsedTimef());
 		}
 	}
+
+	// A chosen whitelist entry (or random draw) over the values above. Opacity
+	// stays this fragment's own: "alpha" everywhere but dither, whose "alpha"
+	// is its arc position and "opacity" the fade.
+	videoeffects::applySettingsUniforms(sh, effectSlot.settings,
+		name == "dither" ? std::set<std::string> { "opacity" } : std::set<std::string> { "alpha" });
 }
 
 void BEFragment::drawRidgelineEffect() const {

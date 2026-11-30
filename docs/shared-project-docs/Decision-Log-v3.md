@@ -219,3 +219,21 @@ There shall be exactly one canonical HUD Blueprint. All HUD skins implement the 
   - [../reviews/oc-004-visual-activity-production-integration.md](../reviews/oc-004-visual-activity-production-integration.md).
 - **Follow-up actions:**
   - Architecture to supply the ROCK Pi / Pi 3B acceptance parameters listed in the integration report.
+
+---
+
+## DEC-021 — Whitelist and blacklist rules apply to every shared-effect user (amends DEC-016)
+
+- **Status:** Approved (owner approval relayed in the implementing session, 2026-11-29)
+- **Date:** 2026-11-29
+- **Owner:** Architecture + Shared Effects
+- **Affected domains:** Shared Effects, ExperienceRuntime, Temporal, Blob, Blueprint, Fragment, Quadrant, Raspberry Pi Runtime
+- **Decision:**
+  - a whitelist entry applies to every scene that uses the effect; `compatibleSceneIds` (preset or effect level) no longer gates whitelist use and stays in the schema, ignored for this purpose;
+  - one shared selector chooses settings: a whole whitelist entry with probability 0.7 (continuous settings varied by at most 5 % of range), otherwise random settings;
+  - random or varied settings within 5 % of a blacklist entry are rejected; blacklist wins over whitelist;
+  - without a whitelist entry, scenes with fixed defaults keep their current look; scenes that already randomize keep randomizing and avoid the blacklist;
+  - manual setting choices win over automatic selection;
+  - Pi-safety exclusions, `safeForAutomaticSelection` and stable preset IDs for whitelist entries are unchanged.
+- **Source documents:** [../reviews/effect-whitelist-change-proposal.md](../reviews/effect-whitelist-change-proposal.md).
+- **Follow-up actions:** design notes before migrating sketches not on the shared service; ROCK Pi qualification.

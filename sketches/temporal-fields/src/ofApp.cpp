@@ -29,14 +29,9 @@ void ofApp::setup() {
 	// effectPicker. See TFActivityStatusSelfTest.h.
 	videoeffects::runActivityStatusSelfTest(shaderLib);
 
-	// Shared Effects "Production Selector / Eligibility Adoption" -- proves
-	// TFEffectPicker::applyEligibleCanonicalPreset() genuinely routes
-	// through the real, unmodified EffectKnowledgePrecedence.h API
-	// (resolveCompatibility(), isEligibleForAutomaticProductionSelection(),
-	// EffectPresetId.h's isReusableAuthoredPreset()) against deterministic,
-	// hand-seeded knowledge -- not against whatever the real canonical pack
-	// happens to contain on disk. Runs unconditionally at startup, using
-	// its own scratch TFEffectPicker instances. See TFEligibilitySelfTest.h.
+	// Proves TFEffectPicker applies the shared whitelist/blacklist rules
+	// (DEC-021) against hand-seeded knowledge. Runs at startup with its own
+	// scratch instances. See TFEligibilitySelfTest.h.
 	videoeffects::runEligibilitySelfTest(shaderLib);
 
 	// Shared Video — Temporal Fields Specialized Adapter Seam session's

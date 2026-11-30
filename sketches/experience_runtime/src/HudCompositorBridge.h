@@ -161,13 +161,21 @@ public:
 	// bridge/renderer never change a scene value. A value step is reported to ExperienceRuntime,
 	// which forwards it through its region-option port. Unavailable (no option port, region not
 	// rendering, HUD hidden, scene changed) => hidden from focus traversal and never active.
-	static bool isInteractiveFocusId(const std::string& id) { return id == hudpresent::HudWireframeRenderer::kInteractiveFocusId; }
+	static bool isInteractiveFocusId(const std::string& id) { return interactiveIndexOf(id) >= 0; }
+	// Declaration index of an interactive focus id, -1 if `id` is not one.
+	static int interactiveIndexOf(const std::string& id) {
+		if (id == hudpresent::HudWireframeRenderer::kInteractiveFocusId) return 0;
+		if (id == hudpresent::HudWireframeRenderer::kInteractiveFocusId2) return 1;
+		return -1;
+	}
 	// Number of option axes the active scene advertises AND the runtime can dispatch (0 = none/no port).
 	void setInteractiveOptionAxes(int n) { interactiveAxisCount_ = n; }
-	bool interactiveRegionAvailable() const {
-		const auto* d = renderer_.interactiveRegion();
-		return d != nullptr && visible_ && renderer_.interactiveRegionPresent() && interactiveAxisCount_ >= renderer_.interactiveRowCount();
+	bool interactiveRegionAvailable(int index = 0) const {
+		if (renderer_.interactiveRegion(index) == nullptr || !visible_ || !renderer_.interactiveRegionPresent(index)) return false;
+		return interactiveAxisCount_ >= renderer_.interactiveAxisOffset(index) + renderer_.interactiveRowCount(index);
 	}
+	// The scene option axis the selected row steps.
+	int interactiveOptionAxis() const { return renderer_.interactiveAxisOffset(activeInteractive_) + region_.row(); }
 	bool interactiveActive() const { return region_.active(); }
 	int interactiveRow() const { return region_.row(); }
 	const HudRegionInteraction& interactiveState() const { return region_; }
@@ -176,7 +184,7 @@ public:
 	bool interactiveSelectRow(int delta) { return region_.selectRow(delta); }
 	bool interactiveDownOrExit() { return region_.moveDownOrExit(); } // true if it left editing
 	bool interactiveAdvanceRowOrExit() { return region_.advanceRowOrExit(); }
-	hudpresent::HudInteractionPhase interactionPhase() const { return renderer_.interactionPhase(); }
+	hudpresent::HudInteractionPhase interactionPhase(int index = 0) const { return renderer_.interactionPhase(index); }
 	// Shows the activation flash for the result ExperienceRuntime got back.
 	void reportActivation(bool accepted) { renderer_.triggerActivationFeedback(accepted); }
 	// Day/night text palette (skin schedule); default = night.
@@ -211,13 +219,17 @@ private:
 		// HUD-007: the right column's selectors, top to bottom (after the controls row, so first
 		// engagement is unchanged).
 		hudpresent::kSceneSelectorRegionId, hudpresent::kModeSelectorRegionId, hudpresent::kMediaSelectorRegionId,
-		hudpresent::HudWireframeRenderer::kInteractiveFocusId, // generic interactive region: ONE stop
+		// Generic interactive regions: ONE stop each. The second declaration (above the first on screen
+		// where used) comes first; a scene without it never shows the stop.
+		hudpresent::HudWireframeRenderer::kInteractiveFocusId2,
+		hudpresent::HudWireframeRenderer::kInteractiveFocusId,
 		hudpresent::HudWireframeRenderer::kOrbitFocusA, hudpresent::HudWireframeRenderer::kOrbitFocusB}};
 
 	hudpresent::HudWireframeRenderer renderer_;
 	std::string layoutProfileId_;     // "" = canonical arrangement
 	bool layoutAllowsShell_ = true;   // canonical, or a profile that declares artwork.shell = "canonical"
-	HudRegionInteraction region_;
+	HudRegionInteraction region_;    // editing state of the focused interactive region
+	int activeInteractive_ = 0;      // which declaration region_ currently drives
 	int interactiveAxisCount_ = 0;
 	bool visible_ = true;
 	mutable uint64_t drawCallCount_ = 0;

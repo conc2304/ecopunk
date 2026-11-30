@@ -1,5 +1,6 @@
 #pragma once
 
+#include "VideoEffectParameters.h"
 #include "Fragment.h"
 #include "RidgelineRenderer.h"
 #include "ShaderLibrary.h"
@@ -62,6 +63,9 @@ private:
 
 	void updateEffectCycle(float dt);
 	void pickAndStartEffect();
+	void chooseSettings(const std::string & name);
+	void randomizeEffectParams(const std::string & name);
+	videoeffects::VideoEffectParameters randomizedSettings(const std::string & name) const;
 	void setEffectUniforms(ofShader & sh, const std::string & effect) const;
 	void updateScaleDrift(float dt);
 	void drawRidgelineEffect() const;
@@ -85,6 +89,7 @@ private:
 		float dwellDur = 10.0f;
 		float dwellAcc = 0.0f;
 		glm::vec4 params { 0, 0, 0, 0 }; // per-effect random parameters, meaning depends on `name`
+		videoeffects::VideoEffectParameters settings; // chosen with the effect (DEC-021)
 		State state = State::IDLE;
 		bool isIdle() const { return state == State::IDLE; }
 	};

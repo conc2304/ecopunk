@@ -45,14 +45,11 @@ using videoeffects::EffectActivityStatus;
 using videoeffects::EffectHealth;
 using videoeffects::EffectLevelKnowledge;
 using videoeffects::EvolutionPhase;
-using videoeffects::KnowledgeClassification;
 using videoeffects::KnowledgeEntry;
 using videoeffects::VideoEffectLoadReport;
 using videoeffects::deriveEffectHealth;
-using videoeffects::isEligibleForAutomaticProductionSelection;
 using videoeffects::isReusableAuthoredPreset;
 using videoeffects::isWellFormedEffectPresetId;
-using videoeffects::resolveCompatibility;
 using videoeffects::resolvePiSafe;
 using videoeffects::synthesizeMigrationPresetId;
 
@@ -330,86 +327,11 @@ static void test_is_reusable_authored_preset() {
 // Unclassified/Unknown. See EffectKnowledgePrecedence.h's own doc comment
 // for the exact rule table these pin down.
 
-static void test_precedence_no_override_no_default_is_unclassified() {
-	KnowledgeEntry preset;
-	preset.effect = "dither";
-	// compatibleSceneIds left nullopt -- no preset-level override authored.
-	KnowledgeClassification result = resolveCompatibility(preset, nullptr, "temporal-fields");
-	EK_CHECK(result == KnowledgeClassification::Unclassified);
-	EK_CHECK(!isEligibleForAutomaticProductionSelection(result));
-}
 
-static void test_precedence_falls_through_to_effect_default_when_preset_silent() {
-	KnowledgeEntry preset;
-	preset.effect = "dither";
-	// no preset-level override
 
-	EffectLevelKnowledge effectDefault;
-	effectDefault.effectId = "dither";
-	effectDefault.compatibleSceneIds = { "temporal-fields", "blueprint_emergence" };
 
-	EK_CHECK(resolveCompatibility(preset, &effectDefault, "temporal-fields") == KnowledgeClassification::Allowed);
-	EK_CHECK(resolveCompatibility(preset, &effectDefault, "fragment-trail") == KnowledgeClassification::Disallowed);
-}
 
-static void test_precedence_preset_override_wins_over_effect_default_even_when_narrower() {
-	KnowledgeEntry preset;
-	preset.effect = "dither";
-	preset.compatibleSceneIds = { "quadrant-crosshair" }; // preset's own, narrower override
 
-	EffectLevelKnowledge effectDefault;
-	effectDefault.effectId = "dither";
-	effectDefault.compatibleSceneIds = { "temporal-fields", "blueprint_emergence" }; // would allow temporal-fields
-
-	// The preset override wins OUTRIGHT -- the effect default is never
-	// consulted once the preset has an opinion, even though it would have
-	// said "Allowed" for temporal-fields.
-	EK_CHECK(resolveCompatibility(preset, &effectDefault, "temporal-fields") == KnowledgeClassification::Disallowed);
-	EK_CHECK(resolveCompatibility(preset, &effectDefault, "quadrant-crosshair") == KnowledgeClassification::Allowed);
-}
-
-static void test_precedence_explicit_empty_preset_override_disallows_everything() {
-	// The central distinction this session's compatibleSceneIds retype
-	// exists to make representable: present-but-EMPTY is a real override
-	// ("compatible with no production scenes"), not the same as absent.
-	KnowledgeEntry preset;
-	preset.effect = "dither";
-	preset.compatibleSceneIds = std::vector<std::string>{}; // present, explicitly empty
-
-	EffectLevelKnowledge effectDefault;
-	effectDefault.effectId = "dither";
-	effectDefault.compatibleSceneIds = { "temporal-fields" }; // would otherwise allow it
-
-	KnowledgeClassification result = resolveCompatibility(preset, &effectDefault, "temporal-fields");
-	EK_CHECK(result == KnowledgeClassification::Disallowed);
-	EK_CHECK(!isEligibleForAutomaticProductionSelection(result));
-}
-
-static void test_precedence_effect_default_with_empty_scenes_is_unclassified_not_disallowed() {
-	// An EffectLevelKnowledge record can exist (e.g. to carry piSafe) while
-	// its own compatibleSceneIds stays empty -- that must fall through to
-	// Unclassified, not be treated as an effect-level "compatible with
-	// nothing" override (only a PRESET's compatibleSceneIds carries
-	// override semantics; EffectLevelKnowledge's empty vector has no
-	// separate "absent" representation to distinguish from, so it is
-	// defined as "no effect-level classification supplied").
-	KnowledgeEntry preset;
-	preset.effect = "dither";
-
-	EffectLevelKnowledge effectDefault;
-	effectDefault.effectId = "dither";
-	// compatibleSceneIds left default-constructed (empty vector).
-
-	KnowledgeClassification result = resolveCompatibility(preset, &effectDefault, "temporal-fields");
-	EK_CHECK(result == KnowledgeClassification::Unclassified);
-	EK_CHECK(!isEligibleForAutomaticProductionSelection(result));
-}
-
-static void test_eligibility_only_allowed_is_eligible() {
-	EK_CHECK(isEligibleForAutomaticProductionSelection(KnowledgeClassification::Allowed));
-	EK_CHECK(!isEligibleForAutomaticProductionSelection(KnowledgeClassification::Disallowed));
-	EK_CHECK(!isEligibleForAutomaticProductionSelection(KnowledgeClassification::Unclassified));
-}
 
 // --- Pi tri-state precedence (DEC-016 §3.2) --------------------------------
 
@@ -540,12 +462,6 @@ int main() {
 	test_synthesize_migration_preset_id_rejects_bad_slug();
 	test_is_reusable_authored_preset();
 
-	test_precedence_no_override_no_default_is_unclassified();
-	test_precedence_falls_through_to_effect_default_when_preset_silent();
-	test_precedence_preset_override_wins_over_effect_default_even_when_narrower();
-	test_precedence_explicit_empty_preset_override_disallows_everything();
-	test_precedence_effect_default_with_empty_scenes_is_unclassified_not_disallowed();
-	test_eligibility_only_allowed_is_eligible();
 
 	test_pi_safe_precedence_preset_override_wins();
 	test_pi_safe_precedence_falls_through_to_effect_default();

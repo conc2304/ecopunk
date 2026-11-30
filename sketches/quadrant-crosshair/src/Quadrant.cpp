@@ -1,5 +1,6 @@
 #include "Quadrant.h"
 #include "DefaultVideoEffectCatalog.h"
+#include "SharedEffectKnowledge.h"
 #include "VideoEffectRegistry.h"
 #include "VideoEffectTypes.h"
 #include <algorithm>
@@ -35,6 +36,15 @@ namespace {
 	}
 }
 
+namespace {
+	// dither and hue_rotate are randomized by QuadrantManager, which chooses
+	// their settings; every other effect keeps its look until whitelisted.
+	videoeffects::VideoEffectParameters chosenAtPush(const std::string& name) {
+		if (name == "dither" || name == "hue_rotate") return {};
+		return videoeffects::chooseFixedLookSettings(name);
+	}
+}
+
 void Quadrant::setup(int id_, ofRectangle region_, ShaderLibrary* lib_) {
     id        = id_;
     region    = region_;
@@ -66,6 +76,11 @@ void Quadrant::setScaleConfig(float min, float max, float seed) {
 void Quadrant::setScaleTarget(float min, float max) {
     targetScaleMin = min;
     targetScaleMax = max;
+}
+
+void Quadrant::setSlotSettings(const std::string& effect, const videoeffects::VideoEffectParameters& settings) {
+    for (auto& slot : slots)
+        if (slot.state == ShaderSlot::State::FADE_IN && slot.name == effect) slot.settings = settings;
 }
 
 void Quadrant::updateSlot(ShaderSlot& slot, float dt) {
@@ -245,7 +260,7 @@ void Quadrant::draw(const ofTexture& videoTex, glm::vec2 videoSize) {
                 ridgelineRenderer.draw(overlayTex, slot.drawnAlpha);
             }
         } else {
-            drawWithEffect(videoTex, videoSize, slot.name, slot.drawnAlpha, lastCx, lastCy, slot.ditherArc, slot.ditherPx, slot.hueOffset, slot.hueSpeed);
+            drawWithEffect(videoTex, videoSize, slot.name, slot.drawnAlpha, lastCx, lastCy, slot.ditherArc, slot.ditherPx, slot.hueOffset, slot.hueSpeed, slot.settings);
         }
     }
     ofDisableAlphaBlending();
@@ -258,6 +273,7 @@ bool Quadrant::pushShader(const std::string& name, float fadeSecs, float dwellSe
     for (auto& slot : slots) {
         if (slot.state == State::IDLE) {
             slot.name       = name;
+            slot.settings   = chosenAtPush(name);
             slot.fadeDur    = fadeSecs;
             slot.dwellDur   = dwellSecs;
             slot.alpha      = 0.f;
@@ -272,6 +288,7 @@ bool Quadrant::pushShader(const std::string& name, float fadeSecs, float dwellSe
     for (auto& slot : slots) {
         if (slot.state == State::FADE_OUT) {
             slot.name       = name;
+            slot.settings   = chosenAtPush(name);
             slot.fadeDur    = fadeSecs;
             slot.dwellDur   = dwellSecs;
             slot.alpha      = 0.f;
@@ -300,7 +317,8 @@ void Quadrant::drawWithEffect(const ofTexture& tex, glm::vec2 videoSize,
                                const std::string& effect, float alpha,
                                float cx, float cy,
                                float ditherArc, float ditherPx,
-                               float hueOffset, float hueSpeed) {
+                               float hueOffset, float hueSpeed,
+                               const videoeffects::VideoEffectParameters& settings) {
     bool useShader = (effect != "passthrough" && shaderLib->has(effect));
 
     if (useShader) {
@@ -386,6 +404,9 @@ void Quadrant::drawWithEffect(const ofTexture& tex, glm::vec2 videoSize,
             sh.setUniform1i("palette", 0);
             sh.setUniform1i("reverse", 0);
         }
+        // Chosen settings over the values above, except those this scene
+        // drives itself (lifecycle alpha, LFO threshold/shift/tint).
+        videoeffects::applySettingsUniforms(sh, settings, { "alpha", "threshold", "shift", "tint" });
     }
 
     ofPushMatrix();

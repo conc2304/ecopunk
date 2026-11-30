@@ -1,4 +1,5 @@
 #pragma once
+#include "VideoEffectParameters.h"
 #include "ofMain.h"
 #include "Quadrant.h"
 #include "ShaderLibrary.h"
@@ -62,7 +63,7 @@ private:
         "hue_rotate", "ascii_solarpunk",
         // nature pack (temporal_trails excluded — needs per-quadrant FBO)
         "bioluminescence", "chromatic_aberration", "edge_glow",
-        "ink_outlines", "pixel_drift", "pixel_sorting", "water_refraction",
+        "ink_outlines", "pixel_drift", "water_refraction", // pixel_sorting demoted 2026-11-30
         // cpu-side effects
         "ridgeline"
     };
@@ -119,6 +120,7 @@ private:
     std::string             pickNextShader(int quadId);
     float                   computeSilenceDuration(int quadId);
     std::pair<float,float>  chooseDitherParams();
+    videoeffects::VideoEffectParameters chosenHueSettings; // from the last chooseHueRotateParams()
     std::pair<float,float>  chooseHueRotateParams();
     std::pair<float,float>  pickScaleRange();
 };

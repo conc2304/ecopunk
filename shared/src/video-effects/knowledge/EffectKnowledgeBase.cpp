@@ -24,6 +24,12 @@ namespace videoeffects {
 
 	std::vector<KnowledgeEntry> EffectKnowledgeBase::loadList(const std::string & effectId, const std::string & list) const {
 		std::vector<KnowledgeEntry> result;
+		if (readOnly) {
+			for (const auto & entry : list == "whitelist" ? readOnly->whitelist : readOnly->blacklist) {
+				if (entry.effect == effectId) result.push_back(entry);
+			}
+			return result;
+		}
 		std::string resolvedPath = ofToDataPath(pathFor(effectId, list), true);
 		ofFile file(resolvedPath);
 		if (!file.exists()) {
@@ -77,26 +83,14 @@ namespace videoeffects {
 		return false;
 	}
 
-	bool EffectKnowledgeBase::appendEntry(const KnowledgeEntry & entry, const std::string & list) {
-		std::vector<KnowledgeEntry> existing = loadList(entry.effect, list);
-		if (isDuplicate(entry, existing)) {
-			ofLogNotice("EffectKnowledgeBase") << "skipped duplicate " << list << " entry for " << entry.effect;
+	bool EffectKnowledgeBase::writeList(const std::string & effectId, const std::string & list, const std::vector<KnowledgeEntry> & entries) {
+		if (readOnly) {
+			ofLogError("EffectKnowledgeBase") << "this knowledge base is a read-only pack view; nothing written";
 			return false;
 		}
-
-		std::string resolvedPath = ofToDataPath(pathFor(entry.effect, list), true);
+		std::string resolvedPath = ofToDataPath(pathFor(effectId, list), true);
 		ofJson root = ofJson::array();
-		ofFile file(resolvedPath);
-		if (file.exists()) {
-			try {
-				root = ofLoadJson(resolvedPath);
-				if (!root.is_array()) root = ofJson::array();
-			} catch (const std::exception &) {
-				root = ofJson::array();
-			}
-		}
-
-		root.push_back(knowledgeEntryToJson(entry));
+		for (const auto & entry : entries) root.push_back(knowledgeEntryToJson(entry));
 
 		ofDirectory::createDirectory(ofFilePath::getEnclosingDirectory(resolvedPath), true, true);
 
@@ -116,6 +110,47 @@ namespace videoeffects {
 		return true;
 	}
 
+	bool EffectKnowledgeBase::appendEntry(const KnowledgeEntry & entry, const std::string & list) {
+		std::vector<KnowledgeEntry> existing = loadList(entry.effect, list);
+		if (isDuplicate(entry, existing)) {
+			ofLogNotice("EffectKnowledgeBase") << "skipped duplicate " << list << " entry for " << entry.effect;
+			return false;
+		}
+		existing.push_back(entry);
+		return writeList(entry.effect, list, existing);
+	}
+
+	bool EffectKnowledgeBase::removeEntry(const std::string & effectId, const std::string & list, size_t index) {
+		std::vector<KnowledgeEntry> existing = loadList(effectId, list);
+		if (index >= existing.size()) return false;
+		existing.erase(existing.begin() + index);
+		return writeList(effectId, list, existing);
+	}
+
+	bool EffectKnowledgeBase::replaceContents(
+		const std::vector<std::string> & effectIds, const std::vector<KnowledgeEntry> & whitelist,
+		const std::vector<KnowledgeEntry> & blacklist, const std::vector<EffectLevelKnowledge> & effectDefaults) {
+		if (readOnly) return false;
+		bool ok = true;
+		for (const auto & id : effectIds) {
+			std::vector<KnowledgeEntry> w, b;
+			for (const auto & e : whitelist) if (e.effect == id) w.push_back(e);
+			for (const auto & e : blacklist) if (e.effect == id) b.push_back(e);
+			ok = writeList(id, "whitelist", w) && ok;
+			ok = writeList(id, "blacklist", b) && ok;
+			std::error_code ec;
+			std::filesystem::remove(ofToDataPath(dataDir + "/" + id + ".effect-defaults.json", true), ec);
+		}
+		for (const auto & d : effectDefaults) ok = saveEffectLevelKnowledge(d) && ok;
+		return ok;
+	}
+
+	void EffectKnowledgeBase::useReadOnlyContents(
+		const std::vector<KnowledgeEntry> & whitelist, const std::vector<KnowledgeEntry> & blacklist,
+		const std::vector<EffectLevelKnowledge> & effectDefaults) {
+		readOnly = Contents { whitelist, blacklist, effectDefaults };
+	}
+
 	bool EffectKnowledgeBase::appendWhitelist(const KnowledgeEntry & entry) {
 		return appendEntry(entry, "whitelist");
 	}
@@ -125,6 +160,12 @@ namespace videoeffects {
 	}
 
 	std::optional<EffectLevelKnowledge> EffectKnowledgeBase::loadEffectLevelKnowledge(const std::string & effectId) const {
+		if (readOnly) {
+			for (const auto & d : readOnly->effectDefaults) {
+				if (d.effectId == effectId) return d;
+			}
+			return std::nullopt;
+		}
 		std::string resolvedPath = ofToDataPath(dataDir + "/" + effectId + ".effect-defaults.json", true);
 		ofFile file(resolvedPath);
 		if (!file.exists()) {
@@ -159,6 +200,7 @@ namespace videoeffects {
 	}
 
 	bool EffectKnowledgeBase::saveEffectLevelKnowledge(const EffectLevelKnowledge & effectDefault) {
+		if (readOnly) return false;
 		std::string resolvedPath = ofToDataPath(dataDir + "/" + effectDefault.effectId + ".effect-defaults.json", true);
 
 		ofJson root;

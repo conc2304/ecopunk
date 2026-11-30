@@ -173,3 +173,9 @@ PROJECT_EXCLUSIONS = $(SHARED_TEST_MAIN_EXCLUSIONS) ../../shared/src/hud-composi
 # Uncomment/comment below to switch between C++11 and C++17 ( or newer ). On macOS C++17 needs 10.15 or above.
 # export MAC_OS_MIN_VERSION = 10.15
 # export MAC_OS_CPP_VER = -std=c++17
+
+# Synced copy of the shared whitelist/blacklist pack (DEC-021).
+Release Debug: sync-video-effect-assets
+.PHONY: sync-video-effect-assets
+sync-video-effect-assets:
+	@python3 ../../scripts/sync-video-effect-assets.py $(CURDIR)

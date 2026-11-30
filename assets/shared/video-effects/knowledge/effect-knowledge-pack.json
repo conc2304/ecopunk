@@ -1,7 +1,247 @@
 {
-    "blacklist": [],
+    "blacklist": [
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.44684353470802307,
+                "maxPixelation": 7.734804630279541,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:53:37Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.44684353470802307,
+                "maxPixelation": 21.336841583251953,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:53:40Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.44684353470802307,
+                "maxPixelation": 22.60214614868164,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:53:41Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.44684353470802307,
+                "maxPixelation": 23.86745262145996,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:53:42Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.44684353470802307,
+                "maxPixelation": 26.556228637695313,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:53:43Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.44684353470802307,
+                "maxPixelation": 27.821533203125,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:53:44Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.4723537266254425,
+                "maxPixelation": 26.081737518310547,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:54:58Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.42133334279060364,
+                "maxPixelation": 26.081737518310547,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:01Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.4009251892566681,
+                "maxPixelation": 26.081737518310547,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:02Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.3907211124897003,
+                "maxPixelation": 23.392963409423828,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:12Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 0.0,
+                "glowStrength": 2.277169942855835
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:52Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 0.0,
+                "glowStrength": 0.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:54Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 0.0,
+                "glowStrength": 0.7873744368553162
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:56Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 0.0,
+                "glowStrength": 1.481251835823059
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:57Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 0.0,
+                "glowStrength": 2.5628840923309326
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:58Z"
+        },
+        {
+            "effect": "motion_extraction",
+            "label": "",
+            "list": "blacklist",
+            "notes": "",
+            "schemaVersion": 1,
+            "snapshot": {
+                "boost": 3.37715482711792,
+                "decayWeight": 0.9312416315078735,
+                "gamma": 3.2025463581085205,
+                "neutralGrey": 0.8105519413948059,
+                "outputMode": 0.0,
+                "referenceMode": 1.0,
+                "sensitivity": 10.453861236572266
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T22:02:29Z"
+        }
+    ],
     "effectDefaults": [],
-    "exportedAtUtc": "2026-08-09T17:27:13Z",
+    "exportedAtUtc": "2026-11-29T22:41:52Z",
     "schemaVersion": 2,
     "sourceTool": "shader-effect-debugger",
     "whitelist": [
@@ -31,6 +271,201 @@
             "timestampUtc": "2026-08-07T20:58:20Z"
         },
         {
+            "effect": "ascii_solarpunk",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ascii_solarpunk.20261129_213929_2",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "asciiBackgroundMode": 1.0,
+                "asciiColorMode": 0.0,
+                "asciiInvertMono": 0.0,
+                "bias": -0.15009522438049316,
+                "cellSize": 7.08305025100708,
+                "contrast": 2.1411590576171875,
+                "opacity": 1.0,
+                "softness": 0.036129534244537354,
+                "thresholdMax": 1.0,
+                "thresholdMin": 0.4366394579410553,
+                "thresholdMode": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Tenerife_Shore.mp4",
+            "timestampUtc": "2026-11-29T21:39:29Z"
+        },
+        {
+            "effect": "ascii_solarpunk",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ascii_solarpunk.20261129_214001_3",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "asciiBackgroundMode": 1.0,
+                "asciiColorMode": 0.0,
+                "asciiInvertMono": 0.0,
+                "bias": -0.15009522438049316,
+                "cellSize": 11.51162052154541,
+                "contrast": 2.1411590576171875,
+                "opacity": 1.0,
+                "softness": 0.036129534244537354,
+                "thresholdMax": 1.0,
+                "thresholdMin": 0.4366394579410553,
+                "thresholdMode": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Autumn_Leaves.mp4",
+            "timestampUtc": "2026-11-29T21:40:01Z"
+        },
+        {
+            "effect": "ascii_solarpunk",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ascii_solarpunk.20261129_214053_4",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "asciiBackgroundMode": 0.0,
+                "asciiColorMode": 1.0,
+                "asciiInvertMono": 1.0,
+                "bias": -0.15009522438049316,
+                "cellSize": 8.940193176269531,
+                "contrast": 2.1411590576171875,
+                "opacity": 1.0,
+                "softness": 0.036129534244537354,
+                "thresholdMax": 1.0,
+                "thresholdMin": 0.30398643016815186,
+                "thresholdMode": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Autumn_Leaves.mp4",
+            "timestampUtc": "2026-11-29T21:40:53Z"
+        },
+        {
+            "effect": "ascii_solarpunk",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ascii_solarpunk.20261129_214157_5",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "asciiBackgroundMode": 0.0,
+                "asciiColorMode": 1.0,
+                "asciiInvertMono": 1.0,
+                "bias": -0.15009522438049316,
+                "cellSize": 8.940193176269531,
+                "contrast": 2.1411590576171875,
+                "opacity": 1.0,
+                "softness": 0.036129534244537354,
+                "thresholdMax": 0.6356189846992493,
+                "thresholdMin": 0.5182721018791199,
+                "thresholdMode": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Mountain_Flight.mp4",
+            "timestampUtc": "2026-11-29T21:41:57Z"
+        },
+        {
+            "effect": "ascii_solarpunk",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ascii_solarpunk.20261129_214326_6",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "asciiBackgroundMode": 1.0,
+                "asciiColorMode": 1.0,
+                "asciiInvertMono": 0.0,
+                "bias": -0.14499318599700928,
+                "cellSize": 7.654478549957275,
+                "contrast": 1.703404188156128,
+                "opacity": 1.0,
+                "softness": 0.009999999776482582,
+                "thresholdMax": 1.0,
+                "thresholdMin": 0.3345986604690552,
+                "thresholdMode": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Snail.mp4",
+            "timestampUtc": "2026-11-29T21:43:26Z"
+        },
+        {
+            "effect": "ascii_solarpunk",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ascii_solarpunk.20261129_214458_7",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "asciiBackgroundMode": 1.0,
+                "asciiColorMode": 0.0,
+                "asciiInvertMono": 0.0,
+                "bias": 0.24786382913589478,
+                "cellSize": 10.083049774169922,
+                "contrast": 0.7284044623374939,
+                "opacity": 1.0,
+                "softness": 0.009999999776482582,
+                "thresholdMax": 0.6509250998497009,
+                "thresholdMin": 0.3652109205722809,
+                "thresholdMode": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "birds-perch-on-a-branch.mp4",
+            "timestampUtc": "2026-11-29T21:44:58Z"
+        },
+        {
+            "effect": "channelshift",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.channelshift.20261129_214704_8",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "shift": 0.05000000074505806
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "birds-perch-on-a-branch.mp4",
+            "timestampUtc": "2026-11-29T21:47:04Z"
+        },
+        {
+            "effect": "channelshift",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.channelshift.20261129_214710_9",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "shift": 0.019536055624485016
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "birds-perch-on-a-branch.mp4",
+            "timestampUtc": "2026-11-29T21:47:10Z"
+        },
+        {
+            "effect": "channelshift",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.channelshift.20261129_214724_10",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "shift": 0.011117690242826939
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:47:24Z"
+        },
+        {
             "compatibleSceneIds": [
                 "temporal-fields"
             ],
@@ -48,6 +483,487 @@
             "sourceSketch": "shader-effect-debugger",
             "sourceVideo": "",
             "timestampUtc": "2026-08-09T17:27:13Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.dither.20261129_215328_11",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.44684353470802307,
+                "maxPixelation": 2.515418529510498,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:53:28Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.dither.20261129_215421_12",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.41112926602363586,
+                "maxPixelation": 7.26031494140625,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:54:21Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.dither.20261129_215433_13",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.46214964985847473,
+                "maxPixelation": 4.729703903198242,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:54:33Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.dither.20261129_215440_14",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.46214964985847473,
+                "maxPixelation": 2.831745147705078,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:54:40Z"
+        },
+        {
+            "effect": "dither",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.dither.20261129_215450_15",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.6509250998497009,
+                "maxPixelation": 26.081737518310547,
+                "opacity": 0.99786376953125
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:54:50Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.edge_glow.20261129_215526_16",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 1.4944219589233398,
+                "glowStrength": 1.2000000476837158
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:26Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.edge_glow.20261129_215534_17",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 1.9791157245635986,
+                "glowStrength": 1.2000000476837158
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:34Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.edge_glow.20261129_215536_18",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 4.36372709274292,
+                "glowStrength": 1.2000000476837158
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:36Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.edge_glow.20261129_215547_19",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 0.7546263337135315,
+                "glowStrength": 2.277169942855835
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:55:47Z"
+        },
+        {
+            "effect": "edge_glow",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.edge_glow.20261129_215610_20",
+            "schemaVersion": 1,
+            "snapshot": {
+                "edgeStrength": 4.708706855773926,
+                "glowStrength": 0.5220683813095093
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Black_Centipede.mp4",
+            "timestampUtc": "2026-11-29T21:56:10Z"
+        },
+        {
+            "effect": "erosion_accumulation",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.erosion_accumulation.20261129_215643_21",
+            "schemaVersion": 1,
+            "snapshot": {
+                "decayRate": 0.6889533400535583,
+                "videoAlpha": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:56:43Z"
+        },
+        {
+            "effect": "heatmap_recolor",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.heatmap_recolor.20261129_215703_22",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "gamma": 1.0,
+                "intensity": 1.2814420461654663,
+                "maxLuminance": 1.0,
+                "minLuminance": 0.0,
+                "palette": 0.0,
+                "reverse": 0.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:57:03Z"
+        },
+        {
+            "effect": "heatmap_recolor",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.heatmap_recolor.20261129_215707_23",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "gamma": 1.0,
+                "intensity": 1.5773602724075317,
+                "maxLuminance": 1.0,
+                "minLuminance": 0.0,
+                "palette": 0.0,
+                "reverse": 0.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:57:07Z"
+        },
+        {
+            "effect": "heatmap_recolor",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.heatmap_recolor.20261129_215711_24",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "gamma": 0.5247383713722229,
+                "intensity": 1.5773602724075317,
+                "maxLuminance": 1.0,
+                "minLuminance": 0.0,
+                "palette": 0.0,
+                "reverse": 0.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:57:11Z"
+        },
+        {
+            "effect": "heatmap_recolor",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.heatmap_recolor.20261129_215732_25",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "gamma": 0.5247383713722229,
+                "intensity": 1.5773602724075317,
+                "maxLuminance": 0.6713332533836365,
+                "minLuminance": 0.1356191337108612,
+                "palette": 0.0,
+                "reverse": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:57:32Z"
+        },
+        {
+            "effect": "heatmap_recolor",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.heatmap_recolor.20261129_215744_26",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "gamma": 1.1280544996261597,
+                "intensity": 0.8630748391151428,
+                "maxLuminance": 0.6713332533836365,
+                "minLuminance": 0.1356191337108612,
+                "palette": 1.0,
+                "reverse": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:57:44Z"
+        },
+        {
+            "effect": "heatmap_recolor",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.heatmap_recolor.20261129_215819_27",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "gamma": 1.0,
+                "intensity": 1.0,
+                "maxLuminance": 0.6254149079322815,
+                "minLuminance": 0.0,
+                "palette": 2.0,
+                "reverse": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:58:19Z"
+        },
+        {
+            "effect": "heatmap_recolor",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.heatmap_recolor.20261129_215828_28",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "gamma": 1.0,
+                "intensity": 1.0,
+                "maxLuminance": 0.6254149079322815,
+                "minLuminance": 0.0,
+                "palette": 3.0,
+                "reverse": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:58:28Z"
+        },
+        {
+            "effect": "heatmap_recolor",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.heatmap_recolor.20261129_215839_29",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "gamma": 3.0,
+                "intensity": 1.0,
+                "maxLuminance": 0.6254149079322815,
+                "minLuminance": 0.0,
+                "palette": 3.0,
+                "reverse": 0.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T21:58:39Z"
+        },
+        {
+            "effect": "motion_composite",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.motion_composite.20261129_220204_30",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "blendMode": 0.0,
+                "motionGamma": 3.1775968074798584,
+                "motionSourceMode": 0.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T22:02:04Z"
+        },
+        {
+            "effect": "motion_extraction",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.motion_extraction.20261129_220324_31",
+            "schemaVersion": 1,
+            "snapshot": {
+                "boost": 3.6781749725341797,
+                "decayWeight": 0.9243997931480408,
+                "gamma": 3.2025463581085205,
+                "neutralGrey": 0.13198070228099823,
+                "outputMode": 1.0,
+                "referenceMode": 1.0,
+                "sensitivity": 11.798248291015625
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T22:03:24Z"
+        },
+        {
+            "effect": "pixel_drift",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.pixel_drift.20261129_220350_32",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amount": 11.619203567504883,
+                "scale": 0.023354489356279373,
+                "speed": 1.8748611211776733
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T22:03:50Z"
+        },
+        {
+            "effect": "pixel_drift",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.pixel_drift.20261129_220359_33",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amount": 17.94573211669922,
+                "scale": 0.01026776060461998,
+                "speed": 1.8748611211776733
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T22:03:59Z"
+        },
+        {
+            "effect": "pixel_drift",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.pixel_drift.20261129_220413_34",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amount": 17.94573211669922,
+                "scale": 0.016084086149930954,
+                "speed": 0.7115961909294128
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T22:04:13Z"
+        },
+        {
+            "effect": "pixel_drift",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.pixel_drift.20261129_220436_35",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amount": 17.94573211669922,
+                "scale": 0.06697692722082138,
+                "speed": 0.36465755105018616
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Lily_Bloom.mp4",
+            "timestampUtc": "2026-11-29T22:04:36Z"
+        },
+        {
+            "effect": "pixel_drift",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.pixel_drift.20261129_220459_36",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amount": 4.476347923278809,
+                "scale": 0.10000000149011612,
+                "speed": 4.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Forest_Path.mp4",
+            "timestampUtc": "2026-11-29T22:04:59Z"
+        },
+        {
+            "effect": "pixel_sorting",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.pixel_sorting.20261129_220607_37",
+            "schemaVersion": 1,
+            "snapshot": {
+                "direction": 1.0,
+                "intensity": 1.0,
+                "rangePx": 14.396967887878418,
+                "threshold": 0.20851129293441772
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Hurricane_Milton.mp4",
+            "timestampUtc": "2026-11-29T22:06:07Z"
+        },
+        {
+            "effect": "pixel_sorting",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.pixel_sorting.20261129_220734_38",
+            "schemaVersion": 1,
+            "snapshot": {
+                "direction": 1.0,
+                "intensity": 1.0,
+                "rangePx": 13.677580833435059,
+                "threshold": 0.2646337151527405
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Forest_Canopy.mp4",
+            "timestampUtc": "2026-11-29T22:07:34Z"
         }
     ]
 }

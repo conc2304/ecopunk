@@ -175,15 +175,17 @@ for the full design rationale and open questions:
   ever crosses this boundary — only a display label. Reuses
   `EffectEvolutionController`'s own `EvolutionPhase` as its transition-phase
   model rather than inventing a second one.
-- **`EffectKnowledgePack.h`** — bundles `shader-effect-debugger`'s
-  whitelist/blacklist entries for a set of effects into one exportable file,
-  and imports that file into any other `EffectKnowledgeBase` idempotently.
-  Closes the gap where the debugger's curated knowledge never reached a
-  production scene without hand-copying JSON. `shader-effect-debugger` gained
-  a `[k]` export-pack action (writes to `bin/data/shared-video-effects/knowledge/`);
-  wiring an equivalent import into a real scene's `setup()`, and folding this
-  into `scripts/sync-video-effect-assets.py` so it round-trips through
-  `shared/assets/video-effects/`, are both flagged as follow-ups, not done yet.
+- **`EffectKnowledgePack.h`** — the one file holding every whitelist and
+  blacklist entry (`assets/shared/video-effects/knowledge/`), written by
+  `shader-effect-debugger` and synced into consuming sketches.
+- **`EffectSettingsSelector.h`** (DEC-021) — the only whitelist/blacklist
+  selection logic. A whitelist entry applies to every scene using the effect;
+  do not write a scene-local selector. With a `VideoEffectService`, call
+  `chooseEffectSettings(definition, service.knowledgeBase(), request)`;
+  when binding uniforms yourself, use `chooseFixedLookSettings(id)` or
+  `chooseCatalogSettings(id, request)` and `applySettingsUniforms(...)`
+  (`SharedEffectKnowledge.h`). Choose when an effect starts, not every frame,
+  and add the `sync-video-effect-assets` hook to the sketch's `config.make`.
 
 All three are OF-free where practical (verified — `knowledge/EffectActivityStatus.*`
 and `knowledge/EffectSceneCompatibility.*` link with nothing but a bare

@@ -386,6 +386,27 @@ void test_fx_mode_switching() {
 	HUD_CHECK(c.formattedValue(0) == "0.0");                                   // reset restores defaults
 }
 
+void test_fx_motion_selector() {
+	using namespace scenefx;
+	ModeController c(sampleRoster());
+	HUD_CHECK(c.motion() == Motion::Off);
+	c.stepMotion(+1); HUD_CHECK(c.motion() == Motion::Drift);
+	c.stepMotion(+1); c.stepMotion(+1); HUD_CHECK(c.motion() == Motion::Both);
+	c.stepMotion(+1); HUD_CHECK(c.motion() == Motion::Off);                    // wraps forward
+	c.stepMotion(-1); HUD_CHECK(c.motion() == Motion::Both);                   // wraps backward
+	c.stepMode(+1); HUD_CHECK(c.motion() == Motion::Both);                     // switching effect keeps it
+	c.followMotion(0, 0.43);
+	HUD_CHECK(std::fabs(c.rawValue(0) - 0.43) < 1e-9 && !c.isManual(0) && c.motion() == Motion::Both);
+	c.followMotion(0, 7.0); HUD_CHECK(c.rawValue(0) == 1.0);                   // curated bounds
+	c.followMotion(0, 0.43);
+	c.stepControl(0, +1);                                                      // manual change: motion off
+	HUD_CHECK(c.motion() == Motion::Off && c.isManual(0) && c.formattedValue(0) == "0.5");
+	c.stepMode(+1);
+	c.followMotion(0, 8.6); HUD_CHECK(c.rawValue(0) == 9.0);                   // integral stays integral
+	c.followMotion(1, 1.8); HUD_CHECK(c.formattedValue(1) == "MONO");          // nearest choice
+	c.stepMotion(+1); c.resetAll(); HUD_CHECK(c.motion() == Motion::Off);
+}
+
 // ---- Parameter navigation (same state machine for CRT and the gallery) ----
 
 void checkNavigation(int rows) {
@@ -715,6 +736,7 @@ int main() {
 	test_fx_numeric_and_enum_steps();
 	test_fx_enum_clamp_policy();
 	test_fx_mode_switching();
+	test_fx_motion_selector();
 	test_navigation_two_rows_gallery_and_crt();
 	test_navigation_one_row_gallery_and_crt();
 	test_navigation_zero_rows_never_traps();

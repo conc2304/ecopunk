@@ -1,4 +1,7 @@
 #include "ShredReconstructionScene.h"
+#include "RenderScaleTargets.h"
+#include "VideoEffectDefinition.h"
+#include "SharedEffectKnowledge.h"
 
 #include "ofMain.h"
 
@@ -87,6 +90,15 @@ void ShredReconstructionScene::setup(const SceneServices& services) {
 	uint64_t seed = 20261113;
 	if (const char* s = env("EXPERIENCE_RUNTIME_SHRED_SEED")) seed = std::strtoull(s, nullptr, 10);
 	engine_.configure(kNativeWidth, kNativeHeight, pi_, seed);
+	seed_ = seed;
+	// Measurement diagnostic, unset in normal operation: a comma list of candidate ids limits the effect pool, so that at
+	// most that many (1 or 2) effects can be active; each change of what is drawn is then logged. Unknown ids are dropped.
+	if (const char* pool = env("EXPERIENCE_RUNTIME_SHRED_EFFECT_POOL")) {
+		const auto wanted = ofSplitString(pool, ",", true, true);
+		candidates_.erase(std::remove_if(candidates_.begin(), candidates_.end(), [&](const std::string& id) { return !ofContains(wanted, id); }), candidates_.end());
+		logEffects_ = true;
+		ofLogNotice("ShredReconstruction") << "diagnostic effect pool: " << ofJoinString(candidates_, ",");
+	}
 	engine_.setEffectCandidates(candidates_);
 	// Mode cycling is scheduled by the runtime (installation modeAutoCycle -> SceneCommand::NextMode), not by
 	// the scene. The env var remains a development-only opt-in to the engine's own legacy timer.
@@ -105,6 +117,8 @@ void ShredReconstructionScene::activate() {
 	engine_.hardReset(engine_.mode()); // fresh, deterministic layout on every (re)activation; dials persist
 	engine_.setEffectCandidates(candidates_);
 	lastMediaId_.clear();
+	for (auto& id : settingsId_) id.clear();
+	choices_ = 0;
 }
 
 void ShredReconstructionScene::deactivate() { active_ = false; }
@@ -133,6 +147,23 @@ void ShredReconstructionScene::renderSource(const ofTexture* tex) {
 		tex->draw((rw_ - dw) * 0.5f, (rh_ - dh) * 0.5f, dw, dh); // cover-fit: any aspect (portrait included)
 	}
 	srcFbo_.end();
+}
+
+// An effect with no usable whitelist entry keeps its catalog defaults (empty settings). Seeded, so a run with a
+// fixed seed repeats its choices.
+const videoeffects::VideoEffectParameters& ShredReconstructionScene::settingsForSlot(int slot, const std::string& effectId) {
+	if (settingsId_[slot] != effectId) {
+		settingsId_[slot] = effectId;
+		settings_[slot] = {};
+		if (const auto* def = effects_.getDefinition(effectId)) {
+			videoeffects::SettingsRequest request;
+			request.randomWithoutWhitelist = false;
+			request.piTarget = pi_;
+			request.seed = static_cast<uint32_t>(seed_ + 7919u * ++choices_);
+			settings_[slot] = videoeffects::chooseEffectSettings(*def, effects_.knowledgeBase(), request).params;
+		}
+	}
+	return settings_[slot];
 }
 
 void ShredReconstructionScene::drawFragments() {
@@ -185,28 +216,36 @@ void ShredReconstructionScene::drawToCurrentTarget() {
 	renderSource(video_.currentTexture());
 
 	// default look: canonical desaturate (not counted as a non-default effect)
-	auto runEffect = [&](const std::string& id, ofFbo& dst, const ofTexture& src) -> bool {
+	auto runEffect = [&](const std::string& id, ofFbo& dst, const ofTexture& src, const videoeffects::VideoEffectParameters& chosen) -> bool {
 		auto it = instances_.find(id);
 		if (it == instances_.end() || !it->second) return false;
 		dst.begin(); ofDisableAlphaBlending(); ofClear(0, 0, 0, 255);
 		videoeffects::VideoEffectContext ctx;
 		ctx.sourceTexture = &src; ctx.destinationRect = ofRectangle(0, 0, rw_, rh_);
 		ctx.time = time_; ctx.deltaTime = dt_; ctx.alpha = 1.f;
-		videoeffects::VideoEffectParameters params;
+		videoeffects::VideoEffectParameters params = chosen;
 		if (id == "desaturate") params.set("alpha", 1.0f);
+		if (const auto* def = effects_.getDefinition(id)) applyPixelScale(*def, pixelScale_, params);
 		it->second->update(ctx, params); it->second->render(ctx, params);
 		dst.end();
 		return true;
 	};
-	if (!desatOk_ || !runEffect("desaturate", desatFbo_, srcFbo_.getTexture())) {
+	if (!desatOk_ || !runEffect("desaturate", desatFbo_, srcFbo_.getTexture(), {})) {
 		desatFbo_.begin(); ofSetColor(255); srcFbo_.draw(0, 0, rw_, rh_); desatFbo_.end(); // degraded: untreated video (reported by hudStatus)
 	}
 	// effects: render each ACTIVE slot's canonical effect once (full frame); fragments reveal it
 	for (int s = 0; s < 2; ++s) {
 		const auto info = engine_.slotInfo(s);
-		if (info.effectId.empty() || info.assigned == 0) { effFboId_[s].clear(); continue; }
-		if (!runEffect(info.effectId, effFbo_[s], srcFbo_.getTexture())) { effFboId_[s].clear(); continue; }
+		if (info.effectId.empty() || info.assigned == 0) { effFboId_[s].clear(); settingsId_[s].clear(); continue; }
+		if (!runEffect(info.effectId, effFbo_[s], srcFbo_.getTexture(), settingsForSlot(s, info.effectId))) { effFboId_[s].clear(); continue; }
 		effFboId_[s] = info.effectId;
+	}
+	if (logEffects_) {
+		const std::string drawn = effFboId_[0] + "|" + effFboId_[1];
+		if (drawn != loggedEffects_) {
+			loggedEffects_ = drawn;
+			ofLogNotice("ShredReconstruction") << "effects drawn " << int(!effFboId_[0].empty()) + int(!effFboId_[1].empty()) << " [" << drawn << "] at " << time_ << " s";
+		}
 	}
 	drawFragments();
 }
@@ -319,6 +358,62 @@ bool ShredReconstructionScene::stepOption(int axisIndex, int delta) {
 	const int i = std::clamp(detentOf(engine_.dial(m, axisIndex)) + (delta > 0 ? 1 : -1), 0, kDetents - 1);
 	engine_.setDial(m, axisIndex, float(i) / float(kDetents - 1));
 	return true;
+}
+
+void ShredReconstructionScene::applyPixelScale(const videoeffects::VideoEffectDefinition& def, float scale, videoeffects::VideoEffectParameters& params) {
+	if (scale == 1.f) return;
+	// inverse: the parameter is a frequency per pixel, not a length in pixels.
+	// dither's maxPixelation is deliberately absent: its Bayer matrix is indexed by pixel position, so another block size
+	// changes which thresholds are used and with them the tone (measured further from the original than leaving it).
+	struct PixelParam { const char* effect; const char* param; bool inverse; };
+	static constexpr PixelParam kPixelParams[] = {
+		{"chromatic_aberration", "amount", false}, {"pixel_drift", "amount", false}, {"pixel_drift", "scale", true},
+		{"water_refraction", "amplitude", false}, {"water_refraction", "frequency", true}, {"pixel_sorting", "rangePx", false},
+		{"ascii_solarpunk", "cellSize", false}};
+	for (const auto& p : kPixelParams) {
+		if (def.id != p.effect) continue;
+		for (const auto& schema : def.params) {
+			if (schema.id != p.param) continue;
+			const float authored = params.getFloat(schema.id, videoeffects::asFloat(schema.defaultValue));
+			const float current = schema.type == videoeffects::VideoEffectParameterType::Int && params.has(schema.id)
+				? static_cast<float>(params.getInt(schema.id)) : authored;
+			const float scaled = p.inverse ? current / scale : current * scale;
+			if (schema.type == videoeffects::VideoEffectParameterType::Int) params.set(p.param, static_cast<int>(std::lround(scaled)));
+			else params.set(p.param, scaled);
+		}
+	}
+}
+
+bool ShredReconstructionScene::qualityTiersAvailable(std::string& whyNot) const {
+	if (!didSetup_ || didShutdown_) { whyNot = "the scene is not set up"; return false; }
+	if (pi_) { whyNot = "legacy EXPERIENCE_RUNTIME_SHRED_QUALITY=pi fixes the render size and effect profile"; return false; }
+	return true;
+}
+
+std::string ShredReconstructionScene::qualityCapabilityKey() const { return shred::spec(engine_.mode()).key; }
+
+std::string ShredReconstructionScene::effectiveQualityProfile() const {
+	if (pi_) return "legacy-pi";
+	return renderscale::profileFor({rw_, rh_}, {kNativeWidth, kNativeHeight});
+}
+
+// Every target is redrawn from the current video frame before fragments sample it, so there is no history to carry
+// over. The engine and the effect slots are not touched.
+bool ShredReconstructionScene::applyQualityProfile(const std::string& profileId) {
+	std::string why;
+	if (!qualityTiersAvailable(why)) return false;
+	const renderscale::Size size = renderscale::sizeFor(profileId, {kNativeWidth, kNativeHeight});
+	if (size.width <= 0) return false;
+	if (size.width == rw_ && size.height == rh_) return true;
+	if (!renderscale::replaceTargets({&srcFbo_, &desatFbo_, &effFbo_[0], &effFbo_[1]}, size.width, size.height, failTarget_)) return false;
+	rw_ = size.width; rh_ = size.height;
+	pixelScale_ = float(rw_) / float(kNativeWidth);
+	return true;
+}
+
+glm::ivec2 ShredReconstructionScene::targetSizeForTesting(int i) const {
+	const ofFbo* all[4] = {&srcFbo_, &desatFbo_, &effFbo_[0], &effFbo_[1]};
+	return {int(all[i]->getWidth()), int(all[i]->getHeight())};
 }
 
 // HUD-007 mode catalog: ShredReconstructionScene's own modes, in NextMode order.

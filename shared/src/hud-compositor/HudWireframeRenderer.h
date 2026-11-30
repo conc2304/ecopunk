@@ -248,21 +248,35 @@ public:
 	// look is derived from the active skin's palette (HudInteractionStyle), never per scene.
 	// One focus stop for the whole region (not one per row).
 	static constexpr const char* kInteractiveFocusId = "interactive.region";
-	// The current scene's declaration, nullptr when its region is passive (the default).
-	const HudInteractiveRegionDecl* interactiveRegion() const { return interactive_ ? &*interactive_ : nullptr; }
-	// True while every declared row is actually rendering (data present) — otherwise the region is
-	// unavailable and must not hold focus or capture input.
-	bool interactiveRegionPresent() const { return interactivePresent_; }
+	// A scene may declare several regions. `index` is the declaration order; 0 (the default) is the
+	// first. Each region is its own focus stop: kInteractiveFocusId, then kInteractiveFocusId2.
+	static constexpr const char* kInteractiveFocusId2 = "interactive.region.2";
+	static constexpr int kMaxInteractiveRegions = 2;
+	int interactiveRegionTotal() const { return static_cast<int>(interactive_.size()); }
+	// The current scene's declaration, nullptr when it has none at `index` (passive is the default).
+	const HudInteractiveRegionDecl* interactiveRegion(int index = 0) const {
+		return validInteractive(index) ? &interactive_[static_cast<size_t>(index)] : nullptr;
+	}
+	// True while at least one declared row is actually rendering (data present) — otherwise the region
+	// is unavailable and must not hold focus or capture input.
+	bool interactiveRegionPresent(int index = 0) const { return interactiveRowCount(index) >= 1; }
 	// Rows currently rendering in the declared region (a scene may show fewer than the declaration's
 	// maximum, e.g. a mode with one control). 0 = unavailable.
-	int interactiveRowCount() const { return interactiveRows_; }
-	void setInteraction(HudInteractionPhase phase, int selectedRow) {
-		interactionPhase_ = phase;
-		interactionRow_ = selectedRow;
+	int interactiveRowCount(int index = 0) const { return validInteractive(index) ? interactiveRows_[static_cast<size_t>(index)] : 0; }
+	// Scene option axis of the region's first row: the declared rows of every earlier region.
+	int interactiveAxisOffset(int index) const {
+		int offset = 0;
+		for (int i = 0; i < index && validInteractive(i); ++i) offset += interactive_[static_cast<size_t>(i)].rowCount;
+		return offset;
+	}
+	void setInteraction(HudInteractionPhase phase, int selectedRow, int index = 0) {
+		if (index < 0 || index >= kMaxInteractiveRegions) return;
+		interactionPhase_[static_cast<size_t>(index)] = phase;
+		interactionRow_[static_cast<size_t>(index)] = selectedRow;
 		refreshInteractionInputs();
 	}
-	HudInteractionPhase interactionPhase() const { return interactionPhase_; }
-	int interactionRow() const { return interactionRow_; }
+	HudInteractionPhase interactionPhase(int index = 0) const { return interactionPhase_[static_cast<size_t>(index)]; }
+	int interactionRow(int index = 0) const { return interactionRow_[static_cast<size_t>(index)]; }
 	const HudInteractionStyle& interactionStyle() const { return interactionStyle_; }
 	// Focus hierarchy: true while an interactive (non-navigation) region owns focus.
 	bool nestedFocusActive() const;
@@ -416,11 +430,11 @@ private:
 	const ofTexture* buttonActiveTexture_ = nullptr;
 	const IHudLabelTypography* labelTypography_ = nullptr; // non-owning, dev-only
 	HudWidgetColors colors_;
-	std::optional<HudInteractiveRegionDecl> interactive_; // current scene's declaration (set in setScene)
-	bool interactivePresent_ = false;
-	int interactiveRows_ = 0;
-	HudInteractionPhase interactionPhase_ = HudInteractionPhase::Passive;
-	int interactionRow_ = 0;
+	std::vector<HudInteractiveRegionDecl> interactive_; // current scene's declarations (set in setScene)
+	std::array<int, kMaxInteractiveRegions> interactiveRows_{};
+	std::array<HudInteractionPhase, kMaxInteractiveRegions> interactionPhase_{{HudInteractionPhase::Passive, HudInteractionPhase::Passive}};
+	std::array<int, kMaxInteractiveRegions> interactionRow_{};
+	bool validInteractive(int index) const { return index >= 0 && index < static_cast<int>(interactive_.size()); }
 	HudInteractionStyle interactionStyle_;
 	void resolveInteractionStyleFromColors();
 	void refreshInteractionInputs();

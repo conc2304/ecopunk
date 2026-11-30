@@ -18,6 +18,7 @@
 #include "../src/AdaptiveQualityController.h"
 #include "../src/AdaptiveQualityRuntime.h"
 #include "../src/AdaptiveTelemetryAdapter.h"
+#include "../src/RenderScaleProfiles.h"
 #include "../src/SceneQualityRegistry.h"
 
 using namespace adaptive;
@@ -1041,6 +1042,38 @@ void testControllerCapabilityChange() {
 
 } // namespace
 
+// Mosaic / Shred render-scale profiles: sizes, ordering, and the runtime with a scene-wide list keyed by mode.
+void testRenderScaleProfiles() {
+	const renderscale::Size native{1280, 720};
+	CHECK(renderscale::sizeFor("original", native) == native);
+	CHECK((renderscale::sizeFor("balanced", native) == renderscale::Size{960, 540}));
+	CHECK((renderscale::sizeFor("performance", native) == renderscale::Size{640, 360}));
+	CHECK(renderscale::sizeFor("aggressive", native).width == 0);
+	CHECK(renderscale::profileFor({960, 540}, native) == "balanced");
+	CHECK(renderscale::profileFor({800, 450}, native).empty());
+
+	struct ModeTarget : FakeTarget {
+		std::string key = "a";
+		std::string qualityCapabilityKey() const override { return key; }
+	} target;
+	std::vector<std::string> log;
+	AdaptiveQualityRuntime r(Run::fast(), [&](bool, const std::string& m) { log.push_back(m); });
+	CHECK(r.registerScene("mosaic-assembly", renderscale::profiles(), renderscale::profileBySetting(), &target));
+	double now = 100.0;
+	for (const char* mode : {"a", "b"}) { // every mode gets the same three profiles without per-mode registration
+		target.key = mode;
+		for (const char* setting : {"performance", "balanced", "original"}) {
+			r.beginFrame("mosaic-assembly", true, 1, setting, now += 1.0);
+			const auto& n = r.snapshot();
+			CHECK(n.mode == AdaptiveQualityRuntime::Mode::Fixed && n.effectiveProfileId == setting && !n.fallback);
+			CHECK(n.eligibleProfiles == 3 && n.experimental && n.capability == mode);
+		}
+	}
+	// A scene that was not registered (its opt-in is off) only ever reports the default profile.
+	r.beginFrame("shred-reconstruction", true, 2, "performance", now += 1.0);
+	CHECK(r.snapshot().effectiveProfileId == kDefaultProfileId && r.snapshot().fallback);
+}
+
 int main() {
 	testRegistry();
 	testInvalidActivation();
@@ -1086,6 +1119,7 @@ int main() {
 	testModeFailureVersusUnsupported();
 	testModeCandidatesNotEligible();
 	testControllerCapabilityChange();
+	testRenderScaleProfiles();
 	std::cout << "adaptive_quality_tests: " << (g_total - g_failures) << "/" << g_total << " checks passed.\n";
 	return g_failures == 0 ? 0 : 1;
 }

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include "SharedEffectKnowledge.h"
 
 using scenefx::Choice;
 using scenefx::ControlDescriptor;
@@ -125,9 +126,103 @@ void SharedEffectsGalleryScene::ensureInstance() {
 	else { failed_.insert(id); ofLogError("SharedEffectsGallery") << "effect '" << id << "' could not be created; passing video through"; }
 }
 
+// Untouched controls take the chosen values, so the HUD shows what is rendered; without a usable whitelist
+// entry they return to their defaults.
+void SharedEffectsGalleryScene::chooseModeSettings() {
+	chosen_ = {};
+	paramsDirty_ = true;
+	if (!controller_ || !controller_->ok()) return;
+	const auto* d = effects_.getDefinition(controller_->mode().effectId);
+	if (!d) return;
+	videoeffects::SettingsRequest request;
+	request.randomWithoutWhitelist = false;
+	chosen_ = videoeffects::chooseEffectSettings(*d, effects_.knowledgeBase(), request).params;
+	const auto snapshot = videoeffects::toSnapshot(chosen_);
+	for (int i = 0; i < controller_->controlCount(); ++i) {
+		const auto found = snapshot.find(controller_->control(i).paramId);
+		const double value = found != snapshot.end() ? found->second : 0.0;
+		controller_->seedControl(i, found != snapshot.end() ? &value : nullptr);
+	}
+	startMotion();
+}
+
+void SharedEffectsGalleryScene::startMotion() {
+	if (!controller_ || !controller_->ok() || controller_->motion() == scenefx::Motion::Off) return;
+	const auto* d = effects_.getDefinition(controller_->mode().effectId);
+	if (!d) return;
+	if (paramsDirty_) rebuildParams();
+	// Every parameter needs a value, so that motion starts from what is shown.
+	for (const auto& p : d->params) {
+		if (!params_.has(p.id)) params_.set(p.id, p.defaultValue);
+	}
+	motionBase_ = params_;
+	blacklist_ = effects_.knowledgeBase().loadBlacklist(d->id);
+	evolution_.reset(*d, params_);
+	videoeffects::PatternDriftConfig config;
+	config.enabled = true;
+	config.strength = 0.f;
+	drift_.setup(*d, config);
+	driftSeconds_ = 0.f;
+}
+
+void SharedEffectsGalleryScene::stopMotion() {
+	chosen_ = params_; // the controls already hold the shown values
+	paramsDirty_ = true;
+}
+
+// Evolution moves between settings chosen by the shared whitelist/blacklist rules; drift wobbles around
+// the current ones. Control rows stay inside their curated bounds and show what is rendered. A step that
+// would enter a blacklisted combination is not applied (DEC-021).
+void SharedEffectsGalleryScene::updateMotion(float dt) {
+	if (!controller_ || !controller_->ok()) return;
+	const scenefx::Motion motion = controller_->motion();
+	if (motion == scenefx::Motion::Off) return;
+	const auto* d = effects_.getDefinition(controller_->mode().effectId);
+	if (!d) return;
+
+	videoeffects::VideoEffectParameters next = motionBase_;
+	bool transitioning = false;
+	if (scenefx::evolves(motion)) {
+		evolution_.update(dt, &effects_.randomizer(), &effects_.knowledgeBase());
+		next = evolution_.getCurrent();
+		transitioning = evolution_.getPhase() == videoeffects::EvolutionPhase::Transitioning;
+	}
+	if (scenefx::drifts(motion)) {
+		driftSeconds_ += dt;
+		auto config = drift_.getConfig();
+		config.strength = videoeffects::PatternDriftConfig{}.strength * std::min(1.f, driftSeconds_ / kDriftRampSeconds);
+		drift_.setConfig(config);
+		drift_.update(dt, transitioning);
+		next = drift_.apply(next);
+	}
+
+	auto follow = [this, d](videoeffects::VideoEffectParameters& values) {
+		const auto snapshot = videoeffects::toSnapshot(values);
+		for (int i = 0; i < controller_->controlCount(); ++i) {
+			const auto& c = controller_->control(i);
+			const auto* p = d->findParam(c.paramId);
+			if (!p) continue;
+			const auto found = snapshot.find(c.paramId);
+			if (p->type != VideoEffectParameterType::Vec3 && found != snapshot.end()) controller_->followMotion(i, found->second);
+			// A vector setting (a colour) has no motion: the control's value stays.
+			const auto v = controller_->paramValue(i);
+			if (p->type == VideoEffectParameterType::Int) values.set(c.paramId, int(std::lround(v[0])));
+			else if (p->type == VideoEffectParameterType::Vec3) values.set(c.paramId, glm::vec3(v[0], v[1], v[2]));
+			else values.set(c.paramId, v[0]);
+		}
+	};
+	follow(next);
+	if (videoeffects::matchesBlacklist(*d, videoeffects::toSnapshot(next), blacklist_)
+		&& !videoeffects::matchesBlacklist(*d, videoeffects::toSnapshot(params_), blacklist_)) {
+		follow(params_); // hold the last accepted settings (and put the controls back)
+		return;
+	}
+	params_ = next;
+}
+
 // Applies the active mode's control values to the canonical parameter set (typed by the canonical schema).
 void SharedEffectsGalleryScene::rebuildParams() {
-	params_ = videoeffects::VideoEffectParameters{};
+	params_ = chosen_;
 	if (!controller_ || !controller_->ok()) return;
 	const auto* d = effects_.getDefinition(controller_->mode().effectId);
 	for (int i = 0; d && i < controller_->controlCount(); ++i) {
@@ -150,7 +245,7 @@ void SharedEffectsGalleryScene::activate() {
 	++activations_;
 	reveal_.reset(); // always start in a mask-free dwell: no raw flash at activation
 	ensureInstance();
-	paramsDirty_ = true;
+	chooseModeSettings();
 }
 
 void SharedEffectsGalleryScene::deactivate() { active_ = false; }
@@ -160,6 +255,8 @@ void SharedEffectsGalleryScene::update(float dt) {
 	dt_ = dt;
 	time_ += dt;
 	reveal_.update(dt, revealTimeScale_);
+	if (paramsDirty_) rebuildParams();
+	updateMotion(dt);
 }
 
 void SharedEffectsGalleryScene::drawToCurrentTarget() {
@@ -267,6 +364,11 @@ SceneHudStatus SharedEffectsGalleryScene::hudStatus() const {
 			const std::string pos = controller_->positionText(i);
 			if (!pos.empty()) data.metrics.push_back(identifierMetric(k + "pos", pos));
 		}
+		const scenefx::Motion motion = controller_->motion();
+		data.metrics.push_back(identifierMetric("scene.fx.metric.motion_label", "MOTION"));
+		data.metrics.push_back(identifierMetric("scene.fx.metric.motion_value", scenefx::motionLabel(motion)));
+		data.metrics.push_back(identifierMetric("scene.fx.metric.motion_pos",
+			std::to_string(static_cast<int>(motion) + 1) + "/" + std::to_string(scenefx::kMotionCount)));
 		status.semantic = data;
 	}
 	status.paused = false;
@@ -286,6 +388,8 @@ SceneCapabilities SharedEffectsGalleryScene::capabilities() const {
 		SceneOptionAxis a; a.id = "control" + std::to_string(i); a.label = a.id; a.count = 0; // count varies per mode
 		caps.optionAxes.push_back(a);
 	}
+	SceneOptionAxis motion; motion.id = "motion"; motion.label = "motion"; motion.count = scenefx::kMotionCount;
+	caps.optionAxes.push_back(motion);
 	return caps;
 }
 
@@ -298,7 +402,7 @@ bool SharedEffectsGalleryScene::executeCommand(SceneCommand command) {
 		case SceneCommand::PreviousMode:
 			controller_->stepMode(command == SceneCommand::NextMode ? +1 : -1); // atomic: effect, labels, controls and activity change together
 			reveal_.reset();           // a new effect is shown cleanly first (hidden dwell); playback is untouched
-			paramsDirty_ = true;
+			chooseModeSettings();
 			ensureInstance();
 			return true;
 		case SceneCommand::Reset: reset(); return true;
@@ -309,7 +413,16 @@ bool SharedEffectsGalleryScene::executeCommand(SceneCommand command) {
 
 bool SharedEffectsGalleryScene::stepOption(int axisIndex, int delta) {
 	if (!didSetup_ || didShutdown_ || !controller_ || !controller_->ok()) return false;
+	if (delta != 1 && delta != -1) return false;
+	if (axisIndex == kMotionAxis) {
+		const bool wasMoving = controller_->motion() != scenefx::Motion::Off;
+		if (wasMoving) stopMotion(); // the next motion starts from the shown settings
+		controller_->stepMotion(delta);
+		startMotion();
+		return true;
+	}
 	if (axisIndex < 0 || axisIndex >= controller_->controlCount()) return false;
+	if (controller_->motion() != scenefx::Motion::Off) stopMotion(); // a manual change turns motion off
 	controller_->stepControl(axisIndex, delta);
 	paramsDirty_ = true;
 	return true;
@@ -318,7 +431,7 @@ bool SharedEffectsGalleryScene::stepOption(int axisIndex, int delta) {
 void SharedEffectsGalleryScene::reset() {
 	if (controller_ && controller_->ok()) controller_->resetAll();
 	reveal_.reset();
-	paramsDirty_ = true;
+	chooseModeSettings();
 	time_ = 0.f;
 	ensureInstance();
 }
@@ -336,7 +449,9 @@ std::optional<videoeffects::EffectActivityStatus> SharedEffectsGalleryScene::cur
 	if (failed_.count(id)) { status.health = videoeffects::EffectHealth::Degraded; status.messageId = "effect.shader_unavailable"; }
 	videoeffects::EffectActivitySlot slot;
 	slot.slotId = "primary"; slot.effectId = id; slot.displayName = controller_->mode().displayName;
-	slot.phase = videoeffects::EvolutionPhase::Holding; slot.transitionProgress01 = 1.0f; slot.prominence = 1.0f;
+	const bool evolving = scenefx::evolves(controller_->motion());
+	slot.phase = evolving ? evolution_.getPhase() : videoeffects::EvolutionPhase::Holding;
+	slot.transitionProgress01 = evolving ? evolution_.getProgress01() : 1.0f; slot.prominence = 1.0f;
 	status.slots.push_back(slot);
 	return status;
 }
@@ -358,7 +473,7 @@ bool SharedEffectsGalleryScene::selectMode(const std::string& modeId) {
 		if (i == controller_->modeIndex()) return true;
 		controller_->setModeByEffectId(modeId);
 		reveal_.reset();
-		paramsDirty_ = true;
+		chooseModeSettings();
 		ensureInstance();
 		return true;
 	}

@@ -1,4 +1,5 @@
 #include "BlobSceneCore.h"
+#include "SharedEffectKnowledge.h"
 #include "VideoRegionMathOf.h"
 
 #include "ofGraphics.h"
@@ -161,6 +162,11 @@ void BlobSceneCore::drawBackground(const ofTexture & srcTex, const ofRectangle &
 	req.alpha = 1.0f;
 	req.effectName = backgroundConfig_.effectName;
 	req.effectAmount = backgroundConfig_.effectAmount;
+	if (backgroundSettingsEffect_ != req.effectName) {
+		backgroundSettingsEffect_ = req.effectName;
+		backgroundSettings_ = videoeffects::chooseFixedLookSettings(req.effectName);
+	}
+	req.settings = &backgroundSettings_;
 
 	backgroundEffectRenderer_.render(req, shaderLib_);
 	applyBackgroundDim(destRect);

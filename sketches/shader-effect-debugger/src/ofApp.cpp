@@ -1,12 +1,20 @@
 #include "ofApp.h"
 #include "../../../shared/src/video-playback/SharedMediaRoot.h"
 #include "EffectKnowledgePack.h"
+#include "SharedEffectKnowledge.h"
 #include "EffectPresetId.h"
 #include "KnowledgePackSelfTest.h"
 #include "MotionExtractionEffect.h"
 #include <algorithm>
 
 using namespace videoeffects;
+
+namespace {
+	// The canonical authored pack (DEC-016), relative to bin/data.
+	const std::string kSharedPackPath = "../../../../assets/shared/video-effects/knowledge/effect-knowledge-pack.json";
+	// Present once this working copy has been merged into the shared pack.
+	const std::string kSyncMarkerPath = "knowledge/.synced-with-pack";
+}
 
 namespace {
 	constexpr float kToastDuration = 2.0f;
@@ -17,8 +25,12 @@ void ofApp::setup() {
 	ofBackground(10, 10, 12);
 	ofSetVerticalSync(true);
 	ofEnableAlphaBlending();
+	// Shared effect shaders sample sampler2D with normalized coords, so the
+	// video texture must be GL_TEXTURE_2D (set before any video loads).
+	ofDisableArbTex();
 
 	VideoEffectServiceConfig config;
+	config.knowledgePackPath = ""; // this app authors the pack, so it needs a writable store
 	service.setup(config);
 	ofLogNotice("ofApp") << "registered effects: " << service.registry().allIds().size();
 
@@ -37,6 +49,8 @@ void ofApp::setup() {
 	// without GUI interaction — see KnowledgePackSelfTest.h.
 	runKnowledgePackRoundTripSelfTest(service.registry().allIds());
 
+	syncWithSharedPack();
+
 	scanMediaFiles();
 	if (!videoFiles.empty()) {
 		loadVideo(0);
@@ -49,8 +63,6 @@ void ofApp::setup() {
 	globalGroup.add(pEvolutionEnabled);
 	globalGroup.add(pDriftEnabled);
 	globalGroup.add(pSeed);
-	globalGroup.add(pMarkTemporalFieldsCompatible);
-	gui.add(globalGroup);
 
 	if (!effectIds.empty()) {
 		switchToEffect(0);
@@ -58,17 +70,6 @@ void ofApp::setup() {
 		ofLogError("ofApp") << "no effects registered — nothing to preview";
 	}
 
-	// Production Selector / Eligibility Increment 2's real authored-pack
-	// acceptance proof: author (idempotently -- appendWhitelist's own
-	// content-based isDuplicate check makes re-running this a no-op) one
-	// real, canonical-effect-id, presetId-bearing, temporal-fields-
-	// compatible whitelist preset via the exact same interactive-capable
-	// code path 'w' uses, then export it to the real canonical root via
-	// the exact same code path 'k' uses. Not a parallel/duplicate
-	// implementation -- see authorCanonicalTemporalFieldsSeedPreset()'s
-	// own comment for why this runs automatically here rather than only
-	// via keypress.
-	authorCanonicalTemporalFieldsSeedPreset();
 }
 
 // ----------------------------------------------------------------- video ----
@@ -139,6 +140,7 @@ void ofApp::switchToEffect(int index) {
 			if (effectIds[index] == "motion_composite") {
 				auxMotionExtraction = service.createInstance("motion_extraction");
 			}
+			browseIndex = -1;
 			rebuildEffectGui();
 			resetCurrentToDefaults();
 			const VideoEffectDefinition * def = service.getDefinition(effectIds[index]);
@@ -170,7 +172,11 @@ void ofApp::rebuildEffectGui() {
 	guiFloatParams.clear();
 	guiIntParams.clear();
 	guiBoolParams.clear();
-	effectParamGroup.clear();
+	effectParamGroup = ofParameterGroup();
+	// Rebuild the whole panel: gui.add() creates a new widget section each time
+	// and clearing the parameter group does not remove the old one.
+	gui.clear();
+	gui.add(globalGroup);
 
 	if (currentEffectIndex < 0) return;
 	const VideoEffectDefinition * def = service.getDefinition(effectIds[currentEffectIndex]);
@@ -239,139 +245,160 @@ void ofApp::randomizeCurrent() {
 	const VideoEffectDefinition * def = service.getDefinition(effectIds[currentEffectIndex]);
 	if (def == nullptr) return;
 
-	RandomizeRequest req;
-	req.effectId = def->id;
-	if (pSeed.get() != 0) req.seed = static_cast<uint32_t>(pSeed.get());
+	// The same shared rules every scene uses (DEC-021).
+	SettingsRequest request;
+	if (pSeed.get() != 0) request.seed = static_cast<uint32_t>(pSeed.get());
+	const SettingsSelection selection = chooseEffectSettings(*def, service.knowledgeBase(), request);
 
-	currentRenderParams = service.randomizer().generate(req, *def, &service.knowledgeBase());
+	currentRenderParams = defaultParamsForCurrent();
+	for (const auto & kv : selection.params.all()) currentRenderParams.set(kv.first, kv.second);
 	pushParamsIntoGui(currentRenderParams);
-	showToast("Randomized");
+	browseIndex = -1;
+	if (selection.source == SettingsSource::Whitelist) showToast("Randomized: whitelist preset");
+	else if (selection.source == SettingsSource::Fallback) showToast("Every random draw was blacklisted; showing defaults");
+	else showToast("Randomized: random settings");
 }
 
-void ofApp::saveCurrentToWhitelist() {
-	if (currentEffectIndex < 0) return;
+KnowledgeEntry ofApp::entryFromGui(const std::string & list) {
 	pullGuiIntoCurrentParams();
 	KnowledgeEntry entry;
 	entry.effect = effectIds[currentEffectIndex];
-	entry.list = "whitelist";
+	entry.list = list;
 	entry.sourceSketch = "shader-effect-debugger";
 	entry.sourceVideo = currentVideoIndex >= 0 ? ofFilePath::getFileName(videoFiles[currentVideoIndex]) : "";
+	entry.timestampUtc = ofGetTimestampString("%Y-%m-%dT%H:%M:%SZ");
 	for (const auto & e : guiFloatParams) entry.snapshot[e->id] = e->param.get();
 	for (const auto & e : guiIntParams) entry.snapshot[e->id] = static_cast<float>(e->param.get());
 	for (const auto & e : guiBoolParams) entry.snapshot[e->id] = e->param.get() ? 1.0f : 0.0f;
+	return entry;
+}
 
-	// Stable canonical preset identity (DEC-016 / Shared Effects
-	// Architecture-Closure Session): every entry saved to the whitelist
-	// through THIS action is, by definition, a "reusable authored/favored
-	// preset" -- exactly the category DEC-016 requires a presetId for
-	// before schema freeze. The slug is a timestamp plus a per-run
-	// disambiguating counter, deliberately NOT derived from `entry.snapshot`
-	// -- DEC-016 explicitly prohibits generating a preset id "only from
-	// current floating-point snapshot serialization." A blank/failed
-	// synthesis (should not happen for a well-formed effect id) leaves
-	// presetId unset rather than saving a malformed one -- the entry still
-	// saves as a legacy-anonymous preset in that case, not a hard failure.
+void ofApp::saveCurrentToWhitelist() {
+	if (currentEffectIndex < 0 || !packWritable) {
+		showToast("Not saved: the shared pack cannot be read");
+		return;
+	}
+	KnowledgeEntry entry = entryFromGui("whitelist");
+
+	// Stable preset identity (DEC-016): timestamp plus a per-run counter,
+	// deliberately not derived from the snapshot values.
 	static int presetSaveCounter = 0;
 	std::string slug = ofGetTimestampString("%Y%m%d_%H%M%S") + "_" + ofToString(++presetSaveCounter);
 	std::string candidateId = videoeffects::synthesizeMigrationPresetId(entry.effect, slug);
 	if (!candidateId.empty()) entry.presetId = candidateId;
 
-	// Production Selector / Eligibility Increment 2: the compatibility
-	// half of "reusable, production-selectable preset" -- presetId alone
-	// (added by the block above) is necessary but not sufficient; without
-	// an authored compatibleSceneIds override (or an effect-level
-	// default, authored elsewhere), EffectKnowledgePrecedence.h's
-	// resolveCompatibility() correctly reports Unclassified, which
-	// isEligibleForAutomaticProductionSelection() correctly excludes.
-	// This toggle is the first real authoring path for that override; see
-	// ofApp.h's own comment on why it's scoped to one scene id for now.
-	if (pMarkTemporalFieldsCompatible.get()) {
-		entry.compatibleSceneIds = std::vector<std::string>{ "temporal-fields" };
+	if (!service.knowledgeBase().appendWhitelist(entry)) {
+		showToast("Save failed (duplicate or write error, see log)");
+		return;
 	}
-
-	bool ok = service.knowledgeBase().appendWhitelist(entry);
-	showToast(ok ? "Saved to whitelist" : "Save failed (duplicate or write error — see log)");
+	const VideoEffectDefinition * def = service.getDefinition(entry.effect);
+	const bool blocked = def != nullptr && matchesBlacklist(*def, entry.snapshot, service.knowledgeBase().loadBlacklist(entry.effect));
+	if (exportKnowledgePack()) {
+		showToast(blocked ? "Saved, but a blacklist entry blocks it" : "Saved to whitelist");
+	}
 }
 
 void ofApp::saveCurrentToBlacklist() {
-	if (currentEffectIndex < 0) return;
-	pullGuiIntoCurrentParams();
-	KnowledgeEntry entry;
-	entry.effect = effectIds[currentEffectIndex];
-	entry.list = "blacklist";
-	entry.sourceSketch = "shader-effect-debugger";
-	entry.sourceVideo = currentVideoIndex >= 0 ? ofFilePath::getFileName(videoFiles[currentVideoIndex]) : "";
-	for (const auto & e : guiFloatParams) entry.snapshot[e->id] = e->param.get();
-	for (const auto & e : guiIntParams) entry.snapshot[e->id] = static_cast<float>(e->param.get());
-	for (const auto & e : guiBoolParams) entry.snapshot[e->id] = e->param.get() ? 1.0f : 0.0f;
-
-	bool ok = service.knowledgeBase().appendBlacklist(entry);
-	showToast(ok ? "Saved to blacklist" : "Save failed (duplicate or write error — see log)");
-}
-
-void ofApp::exportKnowledgePack() {
-	// Bundles every known effect id's accumulated whitelist/blacklist —
-	// not just the currently-loaded one — so the pack always reflects a
-	// full, current snapshot of this debugger's knowledge, per
-	// EffectKnowledgePack.h's "full export snapshot, not an incremental
-	// log" contract.
-	//
-	// Written directly to the canonical AUTHORED root (DEC-016 / Shared
-	// Effects Architecture-Closure Session), not this sketch's own
-	// bin/data/ — per that decision's own wording, "per-sketch copies are
-	// derived deployment/build artifacts," and this export action IS the
-	// authoring step, not a deployment step. Every consuming sketch
-	// (including this debugger's own bin/data/, if it wants a locally
-	// runnable copy) receives its copy from
-	// scripts/sync-video-effect-assets.py syncing OUT of this same path,
-	// never by reading it directly at runtime — see that script's
-	// sync_knowledge_pack() and this session's implementation report,
-	// "Canonical path/distribution evidence."
-	const std::string outputPath = "../../../../assets/shared/video-effects/knowledge/effect-knowledge-pack.json";
-	bool ok = videoeffects::exportEffectKnowledgePack(service.knowledgeBase(), effectIds, outputPath, "shader-effect-debugger");
-	showToast(ok ? "Exported knowledge pack" : "Export failed — see log");
-}
-
-void ofApp::authorCanonicalTemporalFieldsSeedPreset() {
-	// Reuses saveCurrentToWhitelist()/exportKnowledgePack() verbatim -- the
-	// exact same interactive, keypress-triggerable code paths -- rather
-	// than a parallel write implementation. Runs automatically once at
-	// startup (idempotent: appendWhitelist's own content-based
-	// isDuplicate() check makes every re-run after the first a no-op)
-	// because this environment cannot reliably drive live GUI/keyboard
-	// interaction to author a preset the way a human operator would;
-	// see docs/shared-effects-production-selector-eligibility-increment-2-report.md's
-	// "Real authored-pack proof" section for the full rationale and for
-	// why this is a real authored artifact reaching the real canonical
-	// root, not a test-only fixture (KnowledgePackSelfTest's scratch data
-	// never leaves bin/data/knowledge_roundtrip_selftest/ and never
-	// reaches assets/shared/video-effects/knowledge/; this does).
-	//
-	// "dither" chosen because it's one of the 7 effects
-	// TFEffectPicker actually randomizes (not just falls back to catalog
-	// defaults for) -- see TFEffectPicker.cpp's currentParamSnapshot()/
-	// applyParamsFromSnapshot() key mapping for "alpha"/"maxPixelation".
-	const std::string effectId = "dither";
-	auto it = std::find(effectIds.begin(), effectIds.end(), effectId);
-	if (it == effectIds.end()) {
-		ofLogWarning("ofApp") << "authorCanonicalTemporalFieldsSeedPreset: '" << effectId << "' not registered -- skipping";
+	if (currentEffectIndex < 0 || !packWritable) {
+		showToast("Not saved: the shared pack cannot be read");
 		return;
 	}
-	int index = static_cast<int>(std::distance(effectIds.begin(), it));
-
-	int previousEffectIndex = currentEffectIndex;
-	switchToEffect(index); // also resets to schema defaults via resetCurrentToDefaults()
-
-	bool previousToggleValue = pMarkTemporalFieldsCompatible.get();
-	pMarkTemporalFieldsCompatible.set(true);
-	saveCurrentToWhitelist(); // the real, unmodified authoring action -- schema-default alpha/maxPixelation as the authored snapshot
-	pMarkTemporalFieldsCompatible.set(previousToggleValue);
-
-	exportKnowledgePack(); // the real, unmodified export action -- writes assets/shared/video-effects/knowledge/effect-knowledge-pack.json
-
-	if (previousEffectIndex >= 0 && previousEffectIndex != index) {
-		switchToEffect(previousEffectIndex); // restore whatever was selected before this ran
+	const KnowledgeEntry entry = entryFromGui("blacklist");
+	if (!service.knowledgeBase().appendBlacklist(entry)) {
+		showToast("Save failed (duplicate or write error, see log)");
+		return;
 	}
+	if (exportKnowledgePack()) showToast("Saved to blacklist");
+}
+
+void ofApp::browseSaved(int delta) {
+	if (currentEffectIndex < 0) return;
+	const std::string & id = effectIds[currentEffectIndex];
+	std::vector<KnowledgeEntry> entries = service.knowledgeBase().loadWhitelist(id);
+	const size_t whites = entries.size();
+	for (auto & e : service.knowledgeBase().loadBlacklist(id)) entries.push_back(std::move(e));
+	if (entries.empty()) {
+		showToast("No saved entries for this effect");
+		return;
+	}
+	const int n = static_cast<int>(entries.size());
+	if (browseIndex < 0) browseIndex = delta > 0 ? 0 : n - 1;
+	else browseIndex = ((browseIndex + delta) % n + n) % n;
+
+	// Evolution and drift would overwrite the entry being shown.
+	pEvolutionEnabled.set(false);
+	pDriftEnabled.set(false);
+
+	const KnowledgeEntry & entry = entries[browseIndex];
+	currentRenderParams = defaultParamsForCurrent();
+	const VideoEffectDefinition * def = service.getDefinition(id);
+	for (const auto & kv : entry.snapshot) {
+		const VideoEffectParameterSchema * p = def != nullptr ? def->findParam(kv.first) : nullptr;
+		if (p == nullptr) continue;
+		if (p->type == VideoEffectParameterType::Int) currentRenderParams.set(kv.first, static_cast<int>(std::lround(kv.second)));
+		else if (p->type == VideoEffectParameterType::Bool) currentRenderParams.set(kv.first, kv.second >= 0.5f);
+		else if (p->type == VideoEffectParameterType::Float) currentRenderParams.set(kv.first, kv.second);
+	}
+	pushParamsIntoGui(currentRenderParams);
+	const bool isWhite = static_cast<size_t>(browseIndex) < whites;
+	const size_t position = isWhite ? browseIndex : browseIndex - whites;
+	showToast(std::string(isWhite ? "WHITELIST " : "BLACKLIST ") + ofToString(position + 1) + "/"
+		+ ofToString(isWhite ? whites : entries.size() - whites) + "  [x] delete");
+}
+
+void ofApp::deleteShownEntry() {
+	if (currentEffectIndex < 0 || browseIndex < 0 || !packWritable) {
+		showToast("Nothing to delete: show a saved entry with [,] or [.] first");
+		return;
+	}
+	const std::string & id = effectIds[currentEffectIndex];
+	const size_t whites = service.knowledgeBase().loadWhitelist(id).size();
+	const bool isWhite = static_cast<size_t>(browseIndex) < whites;
+	const bool removed = service.knowledgeBase().removeEntry(
+		id, isWhite ? "whitelist" : "blacklist", isWhite ? browseIndex : browseIndex - whites);
+	browseIndex = -1;
+	if (removed && exportKnowledgePack()) showToast(std::string("Deleted from ") + (isWhite ? "whitelist" : "blacklist"));
+	else showToast("Delete failed (see log)");
+}
+
+void ofApp::syncWithSharedPack() {
+	const std::vector<std::string> ids = service.registry().allIds();
+	if (!ofFile(ofToDataPath(kSharedPackPath, true)).exists()) {
+		exportKnowledgePack();
+		return;
+	}
+	EffectKnowledgePack pack;
+	const EffectKnowledgePackImportReport report = readEffectKnowledgePack(kSharedPackPath, pack, ids);
+	if (!report.ok) {
+		packWritable = false; // never overwrite a pack this app cannot read
+		ofLogError("ofApp") << "shared knowledge pack cannot be read; saving is disabled";
+		return;
+	}
+	if (ofFile(ofToDataPath(kSyncMarkerPath, true)).exists()) {
+		service.knowledgeBase().replaceContents(ids, pack.whitelist, pack.blacklist, pack.effectDefaults);
+		return;
+	}
+	// First run of this working copy: merge, so entries saved before saving
+	// published automatically are kept.
+	importEffectKnowledgePack(kSharedPackPath, service.knowledgeBase(), ids);
+	if (exportKnowledgePack()) {
+		ofBuffer marker;
+		marker.set("merged\n");
+		ofBufferToFile(ofToDataPath(kSyncMarkerPath, true), marker);
+	}
+}
+
+bool ofApp::exportKnowledgePack() {
+	if (!packWritable) {
+		showToast("Export disabled: the shared pack cannot be read");
+		return false;
+	}
+	// A full snapshot of every registered effect, written straight to the
+	// canonical authored root. Consumers receive copies through
+	// scripts/sync-video-effect-assets.py.
+	bool ok = videoeffects::exportEffectKnowledgePack(service.knowledgeBase(), service.registry().allIds(), kSharedPackPath, "shader-effect-debugger");
+	showToast(ok ? "Exported knowledge pack" : "Export failed, see log");
+	return ok;
 }
 
 // ------------------------------------------------------------------ loop ----
@@ -460,7 +487,12 @@ void ofApp::draw() {
 	ss << "EFFECT: " << effectName << "  (" << (currentEffectIndex + 1) << "/" << effectIds.size() << ")  [Left/Right cycle]\n";
 	ss << "VIDEO:  " << videoName << "  [/] cycle, [space] pause\n";
 	ss << "evolution: " << phaseStr << "   drift: " << (pDriftEnabled.get() ? "on" : "off") << "\n";
-	ss << "[r] randomize  [0] reset  [w] whitelist  [b] blacklist  [k] export pack  [c] temporal-fields-compatible  [e] evolution  [p] drift\n";
+	ss << "[r] randomize  [0] reset  [e] evolution  [p] drift\n";
+	ss << "[w] whitelist  [b] blacklist  [,/.] browse saved  [x] delete shown  [k] export pack\n";
+	if (currentEffectIndex >= 0) {
+		ss << "saved: " << service.knowledgeBase().loadWhitelist(effectName).size() << " whitelist, "
+		   << service.knowledgeBase().loadBlacklist(effectName).size() << " blacklist\n";
+	}
 
 	const VideoEffectDefinition * def = currentEffectIndex >= 0 ? service.getDefinition(effectIds[currentEffectIndex]) : nullptr;
 	if (def != nullptr) {
@@ -473,7 +505,7 @@ void ofApp::draw() {
 		ss << ">> " << lastToastMessage << "\n";
 	}
 
-	ofDrawBitmapStringHighlight(ss.str(), 20, 20);
+	ofDrawBitmapStringHighlight(ss.str(), gui.getShape().getRight() + 20, 20);
 
 	gui.draw();
 }
@@ -499,8 +531,12 @@ void ofApp::keyPressed(int key) {
 		saveCurrentToBlacklist();
 	} else if (key == 'k' || key == 'K') {
 		exportKnowledgePack();
-	} else if (key == 'c' || key == 'C') {
-		pMarkTemporalFieldsCompatible.set(!pMarkTemporalFieldsCompatible.get());
+	} else if (key == ',') {
+		browseSaved(-1);
+	} else if (key == '.') {
+		browseSaved(1);
+	} else if (key == 'x' || key == 'X') {
+		deleteShownEntry();
 	} else if (key == 'e' || key == 'E') {
 		pEvolutionEnabled.set(!pEvolutionEnabled.get());
 	} else if (key == 'p' || key == 'P') {

@@ -309,6 +309,8 @@ namespace videoeffects {
 			VideoEffectDefinition def;
 			def.id = "pixel_sorting";
 			def.displayName = "Pixel Sorting";
+			// Demoted from production (owner, 2026-11-30): looks poor and is expensive on the ROCK Pi.
+			def.capabilities.safeForAutomaticSelection = false;
 			def.contract = ShaderContract::A;
 			def.assetPaths = effectsPoolAssets("pixel_sorting.glsl");
 			def.requiredUniforms = { "tex0", "threshold", "rangePx", "direction", "intensity" };

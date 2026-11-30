@@ -498,8 +498,10 @@ void testCrtSelectorRows() {
 		const auto* crtProfile = registry.flexibleProfileForScene("crt-phosphor");
 		CHECK(crtProfile && crtProfile->interactiveRegions.size() == 1, "CRT: declares exactly one interactive region");
 		const auto* fxProfile = registry.flexibleProfileForScene("shared-effects-gallery");
-		CHECK(fxProfile && fxProfile->interactiveRegions.size() == 1 && fxProfile->interactiveRegions[0].rowCount == 2 && fxProfile->interactiveRegions[0].regionId == "universal.effect_summary",
-			"Gallery: declares exactly one interactive SelectorGroup (max 2 rows) in the same region as CRT");
+		CHECK(fxProfile && fxProfile->interactiveRegions.size() == 2 && fxProfile->interactiveRegions[0].rowCount == 2 && fxProfile->interactiveRegions[0].regionId == "universal.effect_summary",
+			"Gallery: first interactive SelectorGroup (max 2 rows) is in the same region as CRT");
+		CHECK(fxProfile && fxProfile->interactiveRegions.size() == 2 && fxProfile->interactiveRegions[1].rowCount == 1 && fxProfile->interactiveRegions[1].regionId == "universal.activity",
+			"Gallery: second group is the one-row MOTION selector in the primary-state region");
 		if (crtProfile && !crtProfile->interactiveRegions.empty()) {
 			const auto& d = crtProfile->interactiveRegions[0];
 			CHECK(d.regionId == "universal.effect_summary" && d.kind == HudInteractionKind::SelectorGroup && d.rowCount == 2, "CRT: interactive region is effect_summary, SelectorGroup, 2 rows");
@@ -509,7 +511,8 @@ void testCrtSelectorRows() {
 			"shred-reconstruction", "mosaic-assembly", "optical-lens", "temporal-seismograph"};
 		for (const auto& id : registry.knownSceneIds()) {
 			if (optIn.count(id)) {
-				CHECK(registry.flexibleProfileForScene(id)->interactiveRegions.size() == 1, "interactive: scene '" + id + "' declares exactly one region");
+				const size_t expected = id == "shared-effects-gallery" ? 2u : 1u;
+				CHECK(registry.flexibleProfileForScene(id)->interactiveRegions.size() == expected, "interactive: scene '" + id + "' declares its expected region count");
 				continue;
 			}
 			CHECK(registry.flexibleProfileForScene(id)->interactiveRegions.empty(), "passive: scene '" + id + "' declares no interactive region");

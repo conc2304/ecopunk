@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include "ExperienceRuntime.h"
+#include "RenderScaleProfiles.h"
 #include "AdaptiveTelemetryAdapter.h"
 #include "MediaPortalLaunch.h"
 #include "ExperienceSettingsPageView.h"
@@ -902,6 +903,17 @@ void ExperienceRuntime::setupAdaptiveQuality() {
 						{OpticalLensScene::kProfileAggressive, 50, false, true, false}});
 			}
 		}
+	}
+	// Render-scale candidates without hardware qualification: OFF unless "1", per scene. While off the scene is not
+	// registered at all, so no setting (dynamic included) can change it.
+	const auto optedIn = [](const char* name) { const char* v = std::getenv(name); return v != nullptr && std::string(v) == "1"; };
+	if (productionScenesInstalled_ && optedIn("EXPERIENCE_RUNTIME_MOSAIC_TIERS")) {
+		adaptive_->registerScene(MosaicAssemblyScene::kSceneId, renderscale::profiles(), renderscale::profileBySetting(), &mosaicAssemblyScene_);
+		ofLogNotice("AdaptiveQuality") << "Mosaic Assembly render-scale levels enabled (unqualified, test only)";
+	}
+	if (productionScenesInstalled_ && optedIn("EXPERIENCE_RUNTIME_SHRED_TIERS")) {
+		adaptive_->registerScene(ShredReconstructionScene::kSceneId, renderscale::profiles(), renderscale::profileBySetting(), &shredReconstructionScene_);
+		ofLogNotice("AdaptiveQuality") << "Shred Reconstruction render-scale levels enabled (unqualified, test only)";
 	}
 	const char* synthetic = std::getenv("EXPERIENCE_RUNTIME_VITALS_SYNTHETIC"); // same condition as RuntimeTelemetryCollector
 	adaptiveIgnoreTemperature_ = synthetic != nullptr && *synthetic != '\0';
@@ -1938,9 +1950,9 @@ void ExperienceRuntime::tickCatalog() {
 }
 
 void ExperienceRuntime::stepInteractiveOption(int delta) {
-	const int row = hudCompositorBridge_.interactiveRow();
+	const int row = hudCompositorBridge_.interactiveOptionAxis(); // option axis of the selected row
 	const bool applied = regionOptionSink_ ? regionOptionSink_(row, delta) : false; // sole exit of a value step
-	ofLogNotice("HudInteractive") << "row " << row << " step " << delta << (applied ? " applied" : " refused (no option port)");
+	ofLogNotice("HudInteractive") << "axis " << row << " step " << delta << (applied ? " applied" : " refused (no option port)");
 }
 
 // Active interactive region keys. Returns true when consumed. Up/Down select the row (clamped),

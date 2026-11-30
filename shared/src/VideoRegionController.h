@@ -93,6 +93,7 @@ private:
 	struct ManagedRegion {
 		std::unique_ptr<Fragment> fragment;
 		std::string effectName; // assigned once at creation, stable for the id's lifetime
+		videoeffects::VideoEffectParameters settings; // chosen with the effect (DEC-021)
 		bool presentThisUpdate = false;
 	};
 

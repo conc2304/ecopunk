@@ -67,8 +67,8 @@ namespace videoeffects {
 		return true;
 	}
 
-	EffectKnowledgePackImportReport importEffectKnowledgePack(
-		const std::string & packPath, EffectKnowledgeBase & targetKb, const std::vector<std::string> & knownEffectIds) {
+	EffectKnowledgePackImportReport readEffectKnowledgePack(
+		const std::string & packPath, EffectKnowledgePack & out, const std::vector<std::string> & knownEffectIds) {
 		EffectKnowledgePackImportReport report;
 
 		std::string resolvedPath = ofToDataPath(packPath, true);
@@ -185,16 +185,7 @@ namespace videoeffects {
 					}
 				}
 
-				bool appended = isWhitelist ? targetKb.appendWhitelist(entry) : targetKb.appendBlacklist(entry);
-				if (appended) {
-					if (isWhitelist) report.importedWhitelist++; else report.importedBlacklist++;
-				} else {
-					// appendWhitelist/appendBlacklist only return false for a
-					// content-duplicate (already logged by EffectKnowledgeBase
-					// itself) or a write error; either way this entry did not
-					// end up as new state in targetKb.
-					report.skippedDuplicate++;
-				}
+				(isWhitelist ? out.whitelist : out.blacklist).push_back(std::move(entry));
 			}
 		};
 		importList("whitelist", true);
@@ -226,12 +217,41 @@ namespace videoeffects {
 					def.piSafe = defJson.at("piSafe").get<bool>();
 				}
 
-				if (targetKb.saveEffectLevelKnowledge(def)) {
-					report.importedEffectDefaults++;
-				}
+				out.effectDefaults.push_back(std::move(def));
 			}
 		}
 
+		return report;
+	}
+
+	EffectKnowledgePackImportReport importEffectKnowledgePack(
+		const std::string & packPath, EffectKnowledgeBase & targetKb, const std::vector<std::string> & knownEffectIds) {
+		EffectKnowledgePack pack;
+		EffectKnowledgePackImportReport report = readEffectKnowledgePack(packPath, pack, knownEffectIds);
+		// appendWhitelist/appendBlacklist return false for a content-duplicate
+		// (logged by EffectKnowledgeBase) or a write error.
+		for (const auto & entry : pack.whitelist) {
+			if (targetKb.appendWhitelist(entry)) report.importedWhitelist++;
+			else report.skippedDuplicate++;
+		}
+		for (const auto & entry : pack.blacklist) {
+			if (targetKb.appendBlacklist(entry)) report.importedBlacklist++;
+			else report.skippedDuplicate++;
+		}
+		for (const auto & def : pack.effectDefaults) {
+			if (targetKb.saveEffectLevelKnowledge(def)) report.importedEffectDefaults++;
+		}
+		return report;
+	}
+
+	EffectKnowledgePackImportReport openEffectKnowledgePack(
+		const std::string & packPath, EffectKnowledgeBase & targetKb, const std::vector<std::string> & knownEffectIds) {
+		EffectKnowledgePack pack;
+		EffectKnowledgePackImportReport report = readEffectKnowledgePack(packPath, pack, knownEffectIds);
+		targetKb.useReadOnlyContents(pack.whitelist, pack.blacklist, pack.effectDefaults);
+		report.importedWhitelist = static_cast<int>(pack.whitelist.size());
+		report.importedBlacklist = static_cast<int>(pack.blacklist.size());
+		report.importedEffectDefaults = static_cast<int>(pack.effectDefaults.size());
 		return report;
 	}
 

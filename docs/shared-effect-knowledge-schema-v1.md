@@ -1,5 +1,10 @@
 # Shared Effect Knowledge v1 — Schema Reference
 
+> **Amended by DEC-021 (2026-11-29).** `compatibleSceneIds` no longer restricts
+> whitelist use, `resolveCompatibility()` and
+> `isEligibleForAutomaticProductionSelection()` were removed, and selection lives
+> in `EffectSettingsSelector.h`. Sections below that describe them are historical.
+
 Status: written by the **Shared Effects — Architecture-Closure Session**
 (this document's own implementation pass), covering the DEC-016 closing
 increment against the "Candidate for freeze after additive Architecture

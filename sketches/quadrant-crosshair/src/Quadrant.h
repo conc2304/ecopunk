@@ -2,6 +2,7 @@
 #include "ofMain.h"
 #include "RidgelineRenderer.h"
 #include "ShaderLibrary.h"
+#include "VideoEffectParameters.h"
 #include <string>
 #include <array>
 
@@ -22,6 +23,7 @@ struct ShaderSlot {
     float hueOffset  = 0.0f;
     float hueSpeed   = 20.0f;
     State state      = State::IDLE;
+    videoeffects::VideoEffectParameters settings; // chosen when pushed (DEC-021)
 
     bool isIdle() const { return state == State::IDLE; }
     void clear() { name = ""; alpha = 0.f; drawnAlpha = 0.f; state = State::IDLE; dwellAcc = 0.f; noiseTime = 0.f; ditherArc = 0.45f; ditherPx = 4.0f; hueOffset = 0.0f; hueSpeed = 20.0f; }
@@ -91,6 +93,8 @@ public:
     void setMaxPixelation(float m)   { maxPixelation   = m; }
     void setDitherParams(float arc, float px);
     void setHueRotateParams(float offset, float speed);
+    // Chosen settings for the slot(s) currently fading `effect` in.
+    void setSlotSettings(const std::string& effect, const videoeffects::VideoEffectParameters& settings);
     // Non-owning pointer to the current video frame's pixels; used by the
     // ridgeline effect slot. Set once per frame by QuadrantManager.
     void setVideoPixels(const ofPixels* px) { videoPixels = px; }
@@ -144,7 +148,8 @@ private:
                         const std::string& effect, float alpha,
                         float cx, float cy,
                         float ditherArc, float ditherPx,
-                        float hueOffset, float hueSpeed);
+                        float hueOffset, float hueSpeed,
+                        const videoeffects::VideoEffectParameters& settings);
     void bindUniforms(ofShader& sh);
 };
 

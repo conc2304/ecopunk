@@ -186,6 +186,11 @@ PROJECT_EXCLUSIONS = ../../shared/src/video-playback/test% ../../shared/src/vide
 # scripts/sync-temporal-runtime-assets.py and experience_runtime/config.make's
 # matching hook for the full rationale.
 ################################################################################
+Release Debug: sync-video-effect-assets
+.PHONY: sync-video-effect-assets
+sync-video-effect-assets:
+	@python3 ../../scripts/sync-video-effect-assets.py $(CURDIR)
+
 Release Debug: sync-temporal-runtime-assets
 .PHONY: sync-temporal-runtime-assets
 sync-temporal-runtime-assets:

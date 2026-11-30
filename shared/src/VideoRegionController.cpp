@@ -1,4 +1,5 @@
 #include "VideoRegionController.h"
+#include "SharedEffectKnowledge.h"
 #include <algorithm>
 
 using VideoRegionMath::Rect;
@@ -152,6 +153,7 @@ void VideoRegionController::update(
 			m.fragment->setNormalizedSourceBounds(VideoRegionMath::toOf(padded), sourceWidth, sourceHeight);
 			m.fragment->setId(region.id);
 			m.effectName = assignEffectForId(region.id);
+			m.settings = videoeffects::chooseFixedLookSettings(m.effectName);
 			m.presentThisUpdate = true;
 
 			managed.emplace(region.id, std::move(m));
@@ -177,6 +179,7 @@ void VideoRegionController::draw() {
 		req.alpha = f.getOpacity();
 		req.effectName = kv.second.effectName;
 		req.effectAmount = params.effectAmount;
+		req.settings = &kv.second.settings;
 
 		effectRenderer.render(req, *shaderLib);
 	}

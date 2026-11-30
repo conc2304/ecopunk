@@ -1,4 +1,5 @@
 #include "MosaicAssemblyScene.h"
+#include "RenderScaleTargets.h"
 
 #include "ofMain.h"
 
@@ -259,6 +260,31 @@ bool MosaicAssemblyScene::stepOption(int axisIndex, int delta) {
 void MosaicAssemblyScene::reset() { engine_.resetDials(); engine_.hardReset(engine_.mode()); time_ = 0; colorClock_ = 99.f; }
 
 void MosaicAssemblyScene::shutdown() { active_ = false; didShutdown_ = true; desat_.reset(); }
+
+bool MosaicAssemblyScene::qualityTiersAvailable(std::string& whyNot) const {
+	if (!didSetup_ || didShutdown_) { whyNot = "the scene is not set up"; return false; }
+	if (pi_) { whyNot = "legacy EXPERIENCE_RUNTIME_MOSAIC_QUALITY=pi fixes the render size"; return false; }
+	return true;
+}
+
+std::string MosaicAssemblyScene::qualityCapabilityKey() const { return mosaic::spec(engine_.mode()).key; }
+
+std::string MosaicAssemblyScene::effectiveQualityProfile() const {
+	if (pi_) return "legacy-pi";
+	return renderscale::profileFor({rw_, rh_}, {kNativeWidth, kNativeHeight});
+}
+
+// Both targets are redrawn from the current video frame before they are sampled, so there is no history to carry over.
+bool MosaicAssemblyScene::applyQualityProfile(const std::string& profileId) {
+	std::string why;
+	if (!qualityTiersAvailable(why)) return false;
+	const renderscale::Size size = renderscale::sizeFor(profileId, {kNativeWidth, kNativeHeight});
+	if (size.width <= 0) return false;
+	if (size.width == rw_ && size.height == rh_) return true;
+	if (!renderscale::replaceTargets({&srcFbo_, &desatFbo_}, size.width, size.height, failTarget_)) return false;
+	rw_ = size.width; rh_ = size.height;
+	return true;
+}
 
 // HUD-007 mode catalog: MosaicAssemblyScene's own modes, in NextMode order.
 std::vector<SceneModeDescriptor> MosaicAssemblyScene::modeCatalog() const {

@@ -26,6 +26,22 @@ namespace scenefx {
 
 constexpr int kMaxControls = 2;
 
+// Scene-wide automatic movement of the effect settings (the MOTION selector). A manual control change
+// always turns it off.
+enum class Motion { Off, Drift, Evolve, Both };
+constexpr int kMotionCount = 4;
+inline const char* motionLabel(Motion m) {
+	switch (m) {
+		case Motion::Drift: return "DRIFT";
+		case Motion::Evolve: return "EVOLVE";
+		case Motion::Both: return "BOTH";
+		case Motion::Off: break;
+	}
+	return "OFF";
+}
+inline bool drifts(Motion m) { return m == Motion::Drift || m == Motion::Both; }
+inline bool evolves(Motion m) { return m == Motion::Evolve || m == Motion::Both; }
+
 enum class ControlKind { Numeric, Enum };
 
 struct Choice {
@@ -130,6 +146,8 @@ public:
 		const ControlDescriptor& c = control(i);
 		double& v = value(mode_, i);
 		const double before = v;
+		manual_[static_cast<size_t>(mode_)][static_cast<size_t>(i)] = true; // the user's choice now wins
+		motion_ = Motion::Off;
 		if (c.kind == ControlKind::Numeric) {
 			double next = v + dir * c.step;
 			next = std::clamp(next, c.min, c.max);
@@ -144,6 +162,42 @@ public:
 			v = idx;
 		}
 		return v != before;
+	}
+
+	Motion motion() const { return motion_; }
+	void stepMotion(int delta) {
+		motion_ = static_cast<Motion>(((static_cast<int>(motion_) + delta) % kMotionCount + kMotionCount) % kMotionCount);
+	}
+
+	// Moves control `i` to a value produced by motion: clamped to the curated bounds, not snapped to the
+	// step grid (an enum or integral control takes the nearest value). Does not mark the control manual.
+	void followMotion(int i, double moved) {
+		if (i < 0 || i >= controlCount()) return;
+		const ControlDescriptor& c = control(i);
+		double& v = value(mode_, i);
+		if (c.kind == ControlKind::Numeric) {
+			v = std::clamp(moved, c.min, c.max);
+			if (c.integral) v = std::round(v);
+			return;
+		}
+		v = nearestChoice(c, moved);
+	}
+
+	// True once the user has stepped control `i` of the active mode (until resetAll).
+	bool isManual(int i) const { return manual_[static_cast<size_t>(mode_)][static_cast<size_t>(i)]; }
+
+	// Sets an untouched control from an automatically chosen parameter value (clamped to the curated bounds;
+	// the nearest choice for an enum), or back to its default when `chosen` is null. A manual value is kept.
+	void seedControl(int i, const double* chosen) {
+		if (i < 0 || i >= controlCount() || isManual(i)) return;
+		const ControlDescriptor& c = control(i);
+		double& v = value(mode_, i);
+		if (c.kind == ControlKind::Numeric) {
+			v = std::clamp(chosen ? *chosen : c.defaultValue, c.min, c.max);
+			if (c.integral) v = std::round(v);
+			return;
+		}
+		v = chosen ? nearestChoice(c, *chosen) : c.defaultChoice;
 	}
 
 	double rawValue(int i) const { return values_[static_cast<size_t>(mode_)][static_cast<size_t>(i)]; }
@@ -174,7 +228,9 @@ public:
 	// Restores every mode's controls to their defaults and returns to the first mode.
 	void resetAll() {
 		mode_ = 0;
+		motion_ = Motion::Off;
 		values_.assign(modes_.size(), {0.0, 0.0});
+		manual_.assign(modes_.size(), {false, false});
 		for (size_t m = 0; m < modes_.size(); ++m) {
 			for (size_t i = 0; i < modes_[m].controls.size(); ++i) {
 				const auto& c = modes_[m].controls[i];
@@ -184,11 +240,22 @@ public:
 	}
 
 private:
+	static int nearestChoice(const ControlDescriptor& c, double x) {
+		int best = c.defaultChoice;
+		for (int k = 0; k < static_cast<int>(c.choices.size()); ++k) {
+			if (std::fabs(c.choices[static_cast<size_t>(k)].value[0] - x)
+				< std::fabs(c.choices[static_cast<size_t>(best)].value[0] - x)) best = k;
+		}
+		return best;
+	}
+
 	double& value(int m, int i) { return values_[static_cast<size_t>(m)][static_cast<size_t>(i)]; }
 
 	std::vector<ModeDescriptor> modes_;
 	std::vector<std::array<double, kMaxControls>> values_;
+	std::vector<std::array<bool, kMaxControls>> manual_;
 	int mode_ = 0;
+	Motion motion_ = Motion::Off;
 	std::string error_;
 };
 

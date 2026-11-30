@@ -176,6 +176,9 @@ private:
 	// full-frame background" would permanently grow the fragment scratch
 	// FBO to full-frame size the first time the background effect is used).
 	VideoRegionEffectRenderer backgroundEffectRenderer_;
+	// Chosen when the background effect changes (DEC-021).
+	std::string backgroundSettingsEffect_;
+	videoeffects::VideoEffectParameters backgroundSettings_;
 	BackgroundConfig backgroundConfig_;
 	const std::vector<VideoRegion> * regionOverride_ = nullptr; // not owned, see setRegionOverride()
 

@@ -44,23 +44,19 @@ private:
 	void saveCurrentToBlacklist();
 	void togglePausePlay();
 
-	// Shared Effect Knowledge, scoped extension: bundles every effect's
-	// accumulated whitelist/blacklist entries into one cross-scene-consumable
-	// pack file — see shared/src/video-effects/knowledge/EffectKnowledgePack.h.
-	void exportKnowledgePack();
-
-	// Shared Effects "Production Selector / Eligibility Increment 2": the
-	// real, permanent authoring capability this action was missing --
-	// KnowledgeEntry::compatibleSceneIds existed since the Architecture-
-	// Closure Session but nothing in this debugger ever set it, so every
-	// [w]-saved preset was Unclassified (never automatic-production-
-	// eligible) regardless of intent. This toggle is consulted by
-	// saveCurrentToWhitelist() below -- 'c' toggles it, same interaction
-	// pattern as 'e'/pEvolutionEnabled and 'p'/pDriftEnabled. Scoped to
-	// exactly one scene id for now (deliberately not a general multi-scene
-	// picker UI -- that's real future authoring-tooling scope, not this
-	// increment's).
-	void authorCanonicalTemporalFieldsSeedPreset();
+	// --- knowledge (DEC-021) ---
+	// assets/shared/video-effects/knowledge/effect-knowledge-pack.json is the
+	// single source of truth; bin/data/knowledge/ is this app's working copy.
+	// syncWithSharedPack() runs at startup, and every save or delete writes the
+	// pack back, so there is never an unpublished entry.
+	void syncWithSharedPack();
+	bool exportKnowledgePack();
+	videoeffects::KnowledgeEntry entryFromGui(const std::string & list);
+	// ',' / '.' step through this effect's saved entries; 'x' deletes the one shown.
+	void browseSaved(int delta);
+	void deleteShownEntry();
+	bool packWritable = true; // false if the shared pack exists but cannot be read
+	int browseIndex = -1;     // into whitelist entries followed by blacklist entries; -1 = none shown
 
 	videoeffects::VideoEffectService service;
 	std::vector<std::string> effectIds;
@@ -83,8 +79,6 @@ private:
 	ofParameter<bool> pEvolutionEnabled { "Scene evolution", false };
 	ofParameter<bool> pDriftEnabled { "Pattern drift", false };
 	ofParameter<int> pSeed { "Seed (0 = random)", 0, 0, 999999 };
-	// See authorCanonicalTemporalFieldsSeedPreset()'s header comment.
-	ofParameter<bool> pMarkTemporalFieldsCompatible { "Compatible: temporal-fields", false };
 
 	ofParameterGroup effectParamGroup;
 	// Backing storage for the dynamically-rebuilt effect param group — cleared

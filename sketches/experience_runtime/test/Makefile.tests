@@ -291,7 +291,7 @@ novelty-atlas: $(NOVELTY_ATLAS_BIN)
 
 # Adaptive quality (Phase 1): registry, controller and SystemVitals adapter. OF-free, synthetic telemetry only.
 ADAPTIVE_BIN = adaptive_quality_tests
-$(ADAPTIVE_BIN): adaptive_quality_tests.cpp ../src/SceneQualityRegistry.h ../src/AdaptiveQualityController.h ../src/AdaptiveTelemetryAdapter.h ../src/AdaptiveQualityRuntime.h ../src/SystemVitals.h ../src/SystemVitals.cpp
+$(ADAPTIVE_BIN): adaptive_quality_tests.cpp ../src/SceneQualityRegistry.h ../src/AdaptiveQualityController.h ../src/AdaptiveTelemetryAdapter.h ../src/AdaptiveQualityRuntime.h ../src/RenderScaleProfiles.h ../src/SystemVitals.h ../src/SystemVitals.cpp
 	$(CXX) $(CXXFLAGS) -I../src -I../../../shared/src/hud-runtime adaptive_quality_tests.cpp ../src/SystemVitals.cpp -o $(ADAPTIVE_BIN)
 adaptive-quality: $(ADAPTIVE_BIN)
 	./$(ADAPTIVE_BIN)

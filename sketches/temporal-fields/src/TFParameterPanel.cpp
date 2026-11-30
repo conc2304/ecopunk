@@ -927,7 +927,7 @@ TFBackgroundLayer::Params TFParameterPanel::getBackgroundParams() const {
 	p.effectWeights.effectWeights["edge_glow"] = bgEffectWeightEdgeGlow;
 	p.effectWeights.effectWeights["ink_outlines"] = bgEffectWeightInkOutlines;
 	p.effectWeights.effectWeights["pixel_drift"] = bgEffectWeightPixelDrift;
-	p.effectWeights.effectWeights["pixel_sorting"] = bgEffectWeightPixelSorting;
+	// pixel_sorting demoted from production (2026-11-30): never offered, whatever its saved weight.
 	p.effectWeights.effectWeights["water_refraction"] = bgEffectWeightWaterRefraction;
 	p.effectWeights.effectWeights["heatmap_recolor"] = bgEffectWeightHeatmapRecolor;
 

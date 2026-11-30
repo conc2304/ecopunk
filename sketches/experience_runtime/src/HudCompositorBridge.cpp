@@ -34,25 +34,35 @@ void HudCompositorBridge::update(float dt, const HudFrameData& frame) {
 
 void HudCompositorBridge::refreshInteraction() {
 	using hudpresent::HudInteractionPhase;
-	const auto* decl = renderer_.interactiveRegion();
-	const bool available = decl != nullptr && interactiveRegionAvailable();
-	const bool focusHere = focus_.focused() && isInteractiveFocusId(*focus_.focused());
-	if (decl) region_.configure(renderer_.interactiveRowCount()); // rows follow what is rendering (mode with fewer controls)
-	// The region's focus is scene-specific context: once it is unavailable (scene switched away, option
+	const int focusIndex = focus_.focused() ? interactiveIndexOf(*focus_.focused()) : -1;
+	const int index = focusIndex >= 0 ? focusIndex : 0;
+	// Editing never carries over from one region to another.
+	if (region_.active() && index != activeInteractive_) region_.forceExit();
+	activeInteractive_ = index;
+	const bool available = interactiveRegionAvailable(index);
+	if (renderer_.interactiveRegion(index)) region_.configure(renderer_.interactiveRowCount(index)); // rows follow what is rendering
+	// A region's focus is scene-specific context: once it is unavailable (scene switched away, option
 	// port gone) the navigator's usual "restore the intended control" must NOT bring focus back to it later.
-	if (!available && focus_.intended() && isInteractiveFocusId(*focus_.intended())) focus_.confirmFocus();
+	if (focus_.intended()) {
+		const int intended = interactiveIndexOf(*focus_.intended());
+		if (intended >= 0 && !interactiveRegionAvailable(intended)) focus_.confirmFocus();
+	}
 	// No stale editing: scene without the region, region unavailable or focus moved away.
-	if (region_.active() && (!available || !focusHere)) region_.forceExit();
-	HudInteractionPhase phase = HudInteractionPhase::Passive;
-	if (decl) phase = !available ? HudInteractionPhase::Disabled
-		: region_.active() ? HudInteractionPhase::Active
-		: focusHere ? HudInteractionPhase::Focused : HudInteractionPhase::Idle;
-	renderer_.setInteraction(phase, region_.row());
+	if (region_.active() && (!available || focusIndex != index)) region_.forceExit();
+	for (int i = 0; i < hudpresent::HudWireframeRenderer::kMaxInteractiveRegions; ++i) {
+		HudInteractionPhase phase = HudInteractionPhase::Passive;
+		if (renderer_.interactiveRegion(i)) phase = !interactiveRegionAvailable(i) ? HudInteractionPhase::Disabled
+			: (focusIndex == i && region_.active()) ? HudInteractionPhase::Active
+			: focusIndex == i ? HudInteractionPhase::Focused : HudInteractionPhase::Idle;
+		renderer_.setInteraction(phase, i == index ? region_.row() : 0, i);
+	}
 }
 
 bool HudCompositorBridge::enterInteractiveForFocus() {
 	const auto& f = focus_.focused();
-	if (!f || !isInteractiveFocusId(*f) || !focus_.activationTarget() || !interactiveRegionAvailable()) return false;
+	const int index = f ? interactiveIndexOf(*f) : -1;
+	if (index < 0 || !focus_.activationTarget() || !interactiveRegionAvailable(index)) return false;
+	refreshInteraction(); // configure the rows of the focused region before entering
 	region_.enter();
 	refreshInteraction();
 	return region_.active();
@@ -63,7 +73,7 @@ void HudCompositorBridge::refreshFocus() {
 		if (isOrbitFocusId(regionId)) { // observations: focusable once their regions are laid out and the HUD is shown
 			return (visible_ && renderer_.orbitObservationsPresent()) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
 		}
-		if (isInteractiveFocusId(regionId)) return interactiveRegionAvailable() ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
+		if (isInteractiveFocusId(regionId)) return interactiveRegionAvailable(interactiveIndexOf(regionId)) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
 		if (hudpresent::isSelectorRegionId(regionId) && !visible_) return HudControlAvailability::Hidden; // never edit unseen
 		const std::optional<bool> enabled = renderer_.controlEnabled(regionId);
 		if (!enabled) return HudControlAvailability::Hidden;

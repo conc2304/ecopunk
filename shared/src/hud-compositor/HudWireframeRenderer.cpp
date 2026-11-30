@@ -129,7 +129,9 @@ bool HudWireframeRenderer::bindingOccupiesSlot(const HudCompiledBinding& compile
 	// An AVAILABLE interactive selector group owns its region: other bindings hosted there (e.g. the universal
 	// effect chips / health badge) neither occupy a slice nor draw, so every row keeps a full slice and the
 	// row cursor always lines up with the rows. (The scene's mode/effect name stays in universal.media_title.)
-	if (interactive_ && interactivePresent_ && compiled.binding.regionId == interactive_->regionId && compiled.binding.variantId != "selector") return false;
+	for (int i = 0; i < interactiveRegionTotal(); ++i) {
+		if (interactiveRegionPresent(i) && compiled.binding.regionId == interactive_[static_cast<size_t>(i)].regionId && compiled.binding.variantId != "selector") return false;
+	}
 	if (visibilityAwareRegions().count(compiled.binding.regionId) == 0) return true;
 	if (!compiled.valid) return true; // studio placeholder for an invalid binding
 	const auto it = widgetInputs_.find(compiled.binding.bindingId);
@@ -165,51 +167,52 @@ void HudWireframeRenderer::resolveInteractionStyleFromColors() {
 // Pushes the interaction phase into the selector rows' widget inputs (chevron state) and reports
 // whether the declared region is actually rendering. Update path / setter only — never draw().
 void HudWireframeRenderer::refreshInteractionInputs() {
-	interactivePresent_ = false;
-	interactiveRows_ = 0;
-	if (!interactive_) return;
-	int row = 0;
-	for (const auto& cb : compiled_.bindings) {
-		if (!cb.valid || cb.binding.regionId != interactive_->regionId || cb.binding.variantId != "selector") continue;
-		const auto it = widgetInputs_.find(cb.binding.bindingId);
-		if (it == widgetInputs_.end()) continue;
-		bool renders = false;
-		for (const auto& role : it->second.roles) renders = renders || role.shouldRender;
-		if (!renders) { it->second.selectorState = 0; continue; }
-		it->second.selectorState = interactionPhase_ == HudInteractionPhase::Active ? (row == interactionRow_ ? 2 : 1) : 0;
-		++row;
+	interactiveRows_ = {};
+	for (size_t i = 0; i < interactive_.size(); ++i) {
+		const auto& decl = interactive_[i];
+		int row = 0;
+		for (const auto& cb : compiled_.bindings) {
+			if (!cb.valid || cb.binding.regionId != decl.regionId || cb.binding.variantId != "selector") continue;
+			const auto it = widgetInputs_.find(cb.binding.bindingId);
+			if (it == widgetInputs_.end()) continue;
+			bool renders = false;
+			for (const auto& role : it->second.roles) renders = renders || role.shouldRender;
+			if (!renders) { it->second.selectorState = 0; continue; }
+			it->second.selectorState = interactionPhase_[i] == HudInteractionPhase::Active ? (row == interactionRow_[i] ? 2 : 1) : 0;
+			++row;
+		}
+		interactiveRows_[i] = std::min(row, decl.rowCount); // declaration = maximum; fewer rows may render
 	}
-	interactiveRows_ = std::min(row, interactive_->rowCount); // declaration = maximum; fewer rows may render
-	interactivePresent_ = interactiveRows_ >= 1;
 }
 
 // Generic interactive-region affordance, drawn inside the region's own bounds (the canonical
 // geometry and the skin's baked frames are untouched). State is conveyed by stroke weight,
 // frame vs ticks and the selected-row bar as well as colour.
 void HudWireframeRenderer::drawInteractionAffordance() const {
-	if (!interactive_) return;
-	const HudInteractionPhase ph = interactionPhase_;
-	if (ph == HudInteractionPhase::Passive || ph == HudInteractionPhase::Disabled) return; // hidden when unavailable
-	const ofRectangle b = pixelBoundsFor(interactive_->regionId);
-	if (b.width <= 0.0f || b.height <= 0.0f) return;
-	if (ph == HudInteractionPhase::Active) { // slot-specific part: the selected row, under the shared frame
-		const auto g = HudInteractionStyle::geometry();
-		const float pulse = focusPulse(elapsedSeconds_);
-		auto col = [pulse](const HudRgba8& c) { return ofColor(c.r, c.g, c.b, scaleAlpha(c.a, pulse)); };
-		const int rows = std::max(1, interactiveRows_);
-		const float rowH = b.height / float(rows);
-		const int sel = std::clamp(interactionRow_, 0, rows - 1);
-		ofPushStyle();
-		ofEnableAlphaBlending();
-		ofFill();
-		ofSetColor(col(interactionStyle_.rowFill)); // tint only: 8x13 text keeps its contrast
-		ofDrawRectangle(b.x + g.rowBarWidth, b.y + rowH * float(sel) + 1.0f, b.width - g.rowBarWidth - 1.0f, rowH - 2.0f);
-		ofSetColor(col(interactionStyle_.active));
-		ofDrawRectangle(b.x + 1.0f, b.y + rowH * float(sel) + 2.0f, g.rowBarWidth, rowH - 4.0f); // selected-row bar
-		ofPopStyle();
+	for (size_t i = 0; i < interactive_.size(); ++i) {
+		const HudInteractionPhase ph = interactionPhase_[i];
+		if (ph == HudInteractionPhase::Passive || ph == HudInteractionPhase::Disabled) continue; // hidden when unavailable
+		const ofRectangle b = pixelBoundsFor(interactive_[i].regionId);
+		if (b.width <= 0.0f || b.height <= 0.0f) continue;
+		if (ph == HudInteractionPhase::Active) { // slot-specific part: the selected row, under the shared frame
+			const auto g = HudInteractionStyle::geometry();
+			const float pulse = focusPulse(elapsedSeconds_);
+			auto col = [pulse](const HudRgba8& c) { return ofColor(c.r, c.g, c.b, scaleAlpha(c.a, pulse)); };
+			const int rows = std::max(1, interactiveRows_[i]);
+			const float rowH = b.height / float(rows);
+			const int sel = std::clamp(interactionRow_[i], 0, rows - 1);
+			ofPushStyle();
+			ofEnableAlphaBlending();
+			ofFill();
+			ofSetColor(col(interactionStyle_.rowFill)); // tint only: 8x13 text keeps its contrast
+			ofDrawRectangle(b.x + g.rowBarWidth, b.y + rowH * float(sel) + 1.0f, b.width - g.rowBarWidth - 1.0f, rowH - 2.0f);
+			ofSetColor(col(interactionStyle_.active));
+			ofDrawRectangle(b.x + 1.0f, b.y + rowH * float(sel) + 2.0f, g.rowBarWidth, rowH - 4.0f); // selected-row bar
+			ofPopStyle();
+		}
+		drawSlotChrome(b, interactionStyle_, slotChromeState(true, true, ph == HudInteractionPhase::Focused,
+			ph == HudInteractionPhase::Active), elapsedSeconds_);
 	}
-	drawSlotChrome(b, interactionStyle_, slotChromeState(true, true, ph == HudInteractionPhase::Focused,
-		ph == HudInteractionPhase::Active), elapsedSeconds_);
 }
 
 // HUD-007 selectors and the Orbit observations: the same shared slot chrome as the parameter group.
@@ -244,12 +247,14 @@ void HudWireframeRenderer::setScene(const std::string& sceneId) {
 	if (sceneId == currentSceneId_ && !compiled_.bindings.empty()) return; // already compiled for this scene
 	currentSceneId_ = sceneId;
 	compiled_ = compiler_.compile(sceneId, profiles_);
-	interactive_.reset(); // the new scene's declaration (if any); nothing carries over from the previous scene
-	interactivePresent_ = false;
-	interactionPhase_ = HudInteractionPhase::Passive;
-	interactionRow_ = 0;
+	interactive_.clear(); // the new scene's declarations (if any); nothing carries over from the previous scene
+	interactiveRows_ = {};
+	interactionPhase_.fill(HudInteractionPhase::Passive);
+	interactionRow_ = {};
 	if (const auto* prof = profiles_.flexibleProfileForScene(sceneId)) {
-		if (!prof->interactiveRegions.empty()) interactive_ = prof->interactiveRegions.front();
+		for (const auto& decl : prof->interactiveRegions) {
+			if (interactiveRegionTotal() < kMaxInteractiveRegions) interactive_.push_back(decl);
+		}
 	}
 	lastValid_.clear();
 	widgetInputs_.clear();

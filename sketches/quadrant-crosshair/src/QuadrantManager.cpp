@@ -1,3 +1,4 @@
+#include "SharedEffectKnowledge.h"
 #include "QuadrantManager.h"
 #include <set>
 #include "QCCanvas.h"
@@ -146,22 +147,37 @@ std::pair<float,float> QuadrantManager::pickScaleRange() {
 }
 
 std::pair<float,float> QuadrantManager::chooseDitherParams() {
-    float arc = 0.45f, px = 4.f;
-    for (int attempt = 0; attempt < 5; attempt++) {
-        arc = ofRandom(0.15f, 0.85f);
-        px  = ofRandom(2.f, 10.f);
-        // Risk peaks when arc ≈ 0.5 (max pixelation) and video is bright
-        float peakProx = 1.f - 2.f * std::abs(arc - 0.5f);
-        float risk     = peakProx * (px / 10.f) * videoBrightness;
-        if (risk < 0.45f || attempt == 4) break;
-    }
-    return { arc, px };
+    videoeffects::SettingsRequest request;
+    // This scene's own random look: brightness-aware arc and block size.
+    request.randomGenerator = [this](std::mt19937&) {
+        float arc = 0.45f, px = 4.f;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            arc = ofRandom(0.15f, 0.85f);
+            px  = ofRandom(2.f, 10.f);
+            // Risk peaks when arc ≈ 0.5 (max pixelation) and video is bright
+            float peakProx = 1.f - 2.f * std::abs(arc - 0.5f);
+            float risk     = peakProx * (px / 10.f) * videoBrightness;
+            if (risk < 0.45f || attempt == 4) break;
+        }
+        videoeffects::VideoEffectParameters drawn;
+        drawn.set("alpha", arc);
+        drawn.set("maxPixelation", px);
+        return drawn;
+    };
+    const auto chosen = videoeffects::chooseCatalogSettings("dither", request).params;
+    return { chosen.getFloat("alpha", 0.45f), chosen.getFloat("maxPixelation", 4.f) };
 }
 
 std::pair<float,float> QuadrantManager::chooseHueRotateParams() {
-    float offset = ofRandom(0.f, 360.f);
-    float speed  = ofRandom(15.f, 60.f) * (ofRandom(1.f) < 0.5f ? -1.f : 1.f);
-    return { offset, speed };
+    videoeffects::SettingsRequest request;
+    request.randomGenerator = [](std::mt19937&) {
+        videoeffects::VideoEffectParameters drawn;
+        drawn.set("hueOffset", ofRandom(0.f, 360.f));
+        drawn.set("hueSpeed", ofRandom(15.f, 60.f) * (ofRandom(1.f) < 0.5f ? -1.f : 1.f));
+        return drawn;
+    };
+    chosenHueSettings = videoeffects::chooseCatalogSettings("hue_rotate", request).params;
+    return { chosenHueSettings.getFloat("hueOffset", 0.f), chosenHueSettings.getFloat("hueSpeed", 20.f) };
 }
 
 void QuadrantManager::setVideoPixels(const ofPixels* px) {
@@ -185,6 +201,7 @@ void QuadrantManager::kickRandomShader(int quadId, float fadeSecs, float dwellSe
     } else if (chosen == "hue_rotate") {
         auto [offset, speed] = chooseHueRotateParams();
         quads[quadId].setHueRotateParams(offset, speed);
+        quads[quadId].setSlotSettings("hue_rotate", chosenHueSettings);
     } else if (chosen == "ridgeline") {
         quads[quadId].initRidgelineParams(currentVideoPixels);
     }
@@ -292,6 +309,7 @@ void QuadrantManager::update(float dt, const CrosshairState& state,
                         } else if (cs.savedShader == "hue_rotate") {
                             auto [offset, speed] = chooseHueRotateParams();
                             quads[i].setHueRotateParams(offset, speed);
+                            quads[i].setSlotSettings("hue_rotate", chosenHueSettings);
                         }
                         cs.resumePending = false;
                         cs.savedShader   = "";

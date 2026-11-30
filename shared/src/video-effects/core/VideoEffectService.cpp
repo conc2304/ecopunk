@@ -1,5 +1,6 @@
 #include "VideoEffectService.h"
 #include "../catalog/DefaultVideoEffectCatalog.h"
+#include "../knowledge/EffectKnowledgePack.h"
 #include "ofFileUtils.h"
 #include "ofJson.h"
 #include "ofLog.h"
@@ -10,6 +11,9 @@ namespace videoeffects {
 	bool VideoEffectService::setup(const VideoEffectServiceConfig & config) {
 		assetRegistry = VideoEffectAssetRegistry(config.managedAssetSubdir);
 		knowledge = EffectKnowledgeBase(config.knowledgeDataDir);
+		if (!config.knowledgePackPath.empty() && ofFile(ofToDataPath(config.knowledgePackPath, true)).exists()) {
+			openEffectKnowledgePack(config.knowledgePackPath, knowledge);
+		}
 		loadReport = VideoEffectLoadReport();
 
 		registerDefaultVideoEffects(effectRegistry);

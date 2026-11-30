@@ -22,3 +22,9 @@ PROJECT_EXCLUSIONS = ../../shared/src \
 	../../shared/src/hud-compositor% ../../shared/src/hud-runtime% \
 	../../shared/src/scene% ../../shared/src/video-playback% \
 	../../shared/src/video-effects/test%
+
+# Synced copy of the shared whitelist/blacklist pack (DEC-021).
+Release Debug: sync-video-effect-assets
+.PHONY: sync-video-effect-assets
+sync-video-effect-assets:
+	@python3 ../../scripts/sync-video-effect-assets.py $(CURDIR)

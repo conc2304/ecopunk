@@ -35,15 +35,27 @@ SRC = effect_knowledge_extension_tests.cpp \
 	../knowledge/EffectPresetId.cpp \
 	../knowledge/EffectKnowledgePrecedence.cpp
 BIN = effect_knowledge_extension_tests
+SEL_BIN = effect_settings_selector_tests
 
 .PHONY: test clean
 
-test: $(BIN)
+test: $(BIN) $(SEL_BIN)
 	./$(BIN)
+	./$(SEL_BIN)
+
+SEL_SRC = effect_settings_selector_tests.cpp \
+	../knowledge/EffectSettingsSelector.cpp \
+	../knowledge/EffectPresetId.cpp \
+	../knowledge/EffectKnowledgePrecedence.cpp \
+	../core/VideoEffectTypes.cpp \
+	../core/VideoEffectParameters.cpp
+
+$(SEL_BIN): $(SEL_SRC) ../knowledge/EffectSettingsSelector.h
+	$(CXX) $(CXXFLAGS) $(SEL_SRC) -o $(SEL_BIN)
 
 $(BIN): $(SRC) ../knowledge/EffectActivityStatus.h ../knowledge/EffectSceneCompatibility.h \
 	../knowledge/EffectPresetId.h ../knowledge/EffectKnowledgePrecedence.h ../knowledge/EffectLevelKnowledge.h
 	$(CXX) $(CXXFLAGS) $(SRC) -o $(BIN)
 
 clean:
-	rm -f $(BIN)
+	rm -f $(BIN) $(SEL_BIN)

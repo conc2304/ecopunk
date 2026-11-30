@@ -3,6 +3,7 @@
 #include "MosaicEngine.h"
 
 #include "EffectActivityStatus.h"
+#include "RenderScaleProfiles.h"
 #include "SceneContract.h"
 #include "VideoEffectService.h"
 #include "VideoPlaybackService.h"
@@ -32,7 +33,12 @@
 // Effects: none. The default look uses the canonical `desaturate` instance only as the desaturated look; the scene
 // registers without an EffectActivityStatus source (HudFrameData.effects = nullopt), like Blueprint/Blob.
 // Desktop GL 2.1 validated only; Pi 3B+ not measured (EXPERIENCE_RUNTIME_MOSAIC_QUALITY=pi = half-size FBOs, slower colour sampling).
-class MosaicAssemblyScene : public IEcopunkScene {
+//
+// Quality (adaptive::QualityTarget, RenderScaleProfiles.h): source and desaturation targets at 1280x720 / 960x540 /
+// 640x360, live. Nothing else changes: tiles, layout, timers, colour sampling cadence and output size stay. Driven by
+// the adaptive runtime only with EXPERIENCE_RUNTIME_MOSAIC_TIERS=1. The legacy ..._QUALITY=pi setting takes
+// precedence: while it is set the scene refuses live profiles.
+class MosaicAssemblyScene : public IEcopunkScene, public adaptive::QualityTarget {
 public:
 	static constexpr const char* kSceneId = "mosaic-assembly";
 	static constexpr int kNativeWidth = 1280;
@@ -62,6 +68,20 @@ public:
 	void reset() override;
 	void shutdown() override;
 
+	// adaptive::QualityTarget (runtime-internal, not part of IEcopunkScene). One profile list for all modes; the key is
+	// the mode ID so that a mode change cancels a pending request and restarts the load measurement.
+	bool qualityTiersAvailable(std::string& whyNot) const override;
+	std::string qualityCapabilityKey() const override;
+	std::string effectiveQualityProfile() const override;
+	bool applyQualityProfile(const std::string& profileId) override;
+
+	// Verification only (test/adaptive_desktop).
+	glm::ivec2 targetSizeForTesting() const { return {int(srcFbo_.getWidth()), int(srcFbo_.getHeight())}; }
+	glm::ivec2 desatSizeForTesting() const { return {int(desatFbo_.getWidth()), int(desatFbo_.getHeight())}; }
+	unsigned sourceTextureForTesting() const { return srcFbo_.isAllocated() ? srcFbo_.getTexture().getTextureData().textureID : 0; }
+	void failTargetForTesting(int index) { failTarget_ = index; }
+	const mosaic::Engine& engineForTesting() const { return engine_; }
+
 
 private:
 	void renderSource(const ofTexture* tex);
@@ -74,7 +94,8 @@ private:
 	videoeffects::VideoEffectService effects_;
 	std::unique_ptr<videoeffects::VideoEffectInstance> desat_;
 	bool pi_ = false;
-	int rw_ = kNativeWidth, rh_ = kNativeHeight;
+	int rw_ = kNativeWidth, rh_ = kNativeHeight; // source and desaturation target size
+	int failTarget_ = -1; // test only
 	ofFbo srcFbo_, desatFbo_, colorFbo_;
 	ofMesh solidMesh_, texMesh_;
 	std::string lastMediaId_;

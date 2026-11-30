@@ -254,8 +254,9 @@ def discover_manifest_sketches():
 
 
 def discover_knowledge_only_sketches():
-    """Sketches that import the Shared Effect Knowledge pack
-    (importEffectKnowledgePack(...)) but have no effect-manifest.json of
+    """Sketches that read the Shared Effect Knowledge pack (their config.make
+    runs this script, or src/ calls ...EffectKnowledgePack(...)) but have no
+    effect-manifest.json of
     their own — e.g. temporal-fields, whose TFEffectPicker imports the
     pack directly, bypassing VideoEffectService's per-sketch manifest
     gating entirely. Found by grepping each candidate sketch's src/ tree
@@ -269,9 +270,13 @@ def discover_knowledge_only_sketches():
         sketch_dir = src_dir.parent
         if (sketch_dir / "effect-manifest.json").exists():
             continue
+        config = sketch_dir / "config.make"
+        if config.exists() and "sync-video-effect-assets" in config.read_text(errors="ignore"):
+            found.append(sketch_dir)
+            continue
         for path in src_dir.rglob("*.cpp"):
             try:
-                if "importEffectKnowledgePack(" in path.read_text(errors="ignore"):
+                if "EffectKnowledgePack(" in path.read_text(errors="ignore"):
                     found.append(sketch_dir)
                     break
             except OSError:

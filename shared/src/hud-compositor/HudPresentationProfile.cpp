@@ -399,6 +399,19 @@ ScenePresentationProfile buildFxGalleryProfile() {
 	row("fx.control.0", "scene.fx.metric.c0_label", "scene.fx.metric.c0_value", "scene.fx.metric.c0_pos");
 	row("fx.control.1", "scene.fx.metric.c1_label", "scene.fx.metric.c1_value", "scene.fx.metric.c1_pos");
 	p.interactiveRegions.push_back({"universal.effect_summary", HudInteractionKind::SelectorGroup, 2});
+	// MOTION (off / drift / evolve / both) replaces the primary-state badge as its own one-row group.
+	// Declared second, so its option axis follows the two control axes.
+	{
+		auto b = makeBinding("fx.motion", "universal.activity",
+			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);
+		b.variantId = "selector";
+		b.addSource({"text", "scene.fx.metric.motion_value", true});
+		b.addSource({"suffix", "scene.fx.metric.motion_pos", false});
+		b.addSource({"caption", "scene.fx.metric.motion_label", false});
+		p.bindings.push_back(b);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
+	p.interactiveRegions.push_back({"universal.activity", HudInteractionKind::SelectorGroup, 1});
 	return p;
 }
 

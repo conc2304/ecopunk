@@ -122,6 +122,21 @@ namespace videoeffects {
 
 		bool isDuplicate(const KnowledgeEntry & entry, const std::vector<KnowledgeEntry> & existing) const;
 
+		// Removes the entry at `index` of loadWhitelist()/loadBlacklist().
+		bool removeEntry(const std::string & effectId, const std::string & list, size_t index);
+
+		// Replaces everything stored for `effectIds` with the given contents, so
+		// entries removed elsewhere do not survive here.
+		bool replaceContents(
+			const std::vector<std::string> & effectIds, const std::vector<KnowledgeEntry> & whitelist,
+			const std::vector<KnowledgeEntry> & blacklist, const std::vector<EffectLevelKnowledge> & effectDefaults);
+
+		// Switches to a read-only, in-memory view (a synced knowledge pack): loads
+		// come from these contents, nothing is read from or written to dataDir.
+		void useReadOnlyContents(
+			const std::vector<KnowledgeEntry> & whitelist, const std::vector<KnowledgeEntry> & blacklist,
+			const std::vector<EffectLevelKnowledge> & effectDefaults);
+
 		// Effect-level knowledge defaults (Shared Effect Knowledge v1 Freeze
 		// Policy, DEC-016 — see EffectLevelKnowledge.h). One record per
 		// effect id, stored at <dataDir>/<effectId>.effect-defaults.json —
@@ -144,7 +159,13 @@ namespace videoeffects {
 
 	private:
 		std::string dataDir;
+		struct Contents {
+			std::vector<KnowledgeEntry> whitelist, blacklist;
+			std::vector<EffectLevelKnowledge> effectDefaults;
+		};
+		std::optional<Contents> readOnly;
 
+		bool writeList(const std::string & effectId, const std::string & list, const std::vector<KnowledgeEntry> & entries);
 		std::string pathFor(const std::string & effectId, const std::string & list) const;
 		bool appendEntry(const KnowledgeEntry & entry, const std::string & list);
 		std::vector<KnowledgeEntry> loadList(const std::string & effectId, const std::string & list) const;

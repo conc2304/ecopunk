@@ -1,6 +1,8 @@
 #pragma once
 
 #include "EffectActivityStatus.h"
+#include "EffectEvolutionController.h"
+#include "PatternDriftController.h"
 #include "SceneContract.h"
 #include "RawRevealController.h"
 #include "SceneFxModel.h"
@@ -68,6 +70,13 @@ private:
 	void buildRoster();
 	void ensureInstance();
 	void rebuildParams();
+	void chooseModeSettings(); // whitelist/blacklist choice for the mode now shown (DEC-021)
+	void startMotion();        // (re)starts the selected motion from the settings now shown
+	void stopMotion();         // keeps the settings now shown as the static ones
+	void updateMotion(float dt);
+	// Option axes: the control rows, then MOTION.
+	static constexpr int kMotionAxis = scenefx::kMaxControls;
+	static constexpr float kDriftRampSeconds = 2.0f; // drift grows from zero so enabling it does not jump
 
 	VideoPlaybackService& video_; // not owned
 	videoeffects::VideoEffectService effects_;
@@ -76,7 +85,13 @@ private:
 	std::set<std::string> failed_;           // effect ids whose instance could not be created
 	std::vector<std::string> excluded_;      // "id: reason" (logged + reported)
 	videoeffects::VideoEffectParameters params_;
+	videoeffects::VideoEffectParameters chosen_; // automatic settings; manual controls override them
 	bool paramsDirty_ = true;
+	videoeffects::EffectEvolutionController evolution_;
+	videoeffects::PatternDriftController drift_;
+	videoeffects::VideoEffectParameters motionBase_; // drift centre while evolution is off
+	std::vector<videoeffects::KnowledgeEntry> blacklist_; // of the effect in motion
+	float driftSeconds_ = 0.f;
 
 	ofFbo srcFbo_;   // cover-fit canonical frame: the ONE source for both the raw and the effected path
 	ofFbo effFbo_;   // the active canonical effect's output (reused; never reallocated per frame)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ShaderLibrary.h"
+#include "VideoEffectParameters.h"
 #include "ofFbo.h"
 #include "ofRectangle.h"
 #include "ofTexture.h"
@@ -43,6 +44,9 @@ public:
 		float alpha = 1.0f; // overall composite alpha (fragment fade * region confidence, etc.)
 		std::string effectName; // ShaderLibrary key; empty/unknown => draw the crop unshaded
 		float effectAmount = 1.0f; // forwarded as the shader's "alpha" (intensity) uniform
+		// Whitelist/blacklist choice for this activation (DEC-021), bound over
+		// the catalog defaults except "alpha". Not owned; null = defaults.
+		const videoeffects::VideoEffectParameters * settings = nullptr;
 	};
 
 	// Renders one region's crop, optionally through one ShaderLibrary
@@ -90,7 +94,8 @@ private:
 	// for why this eliminates duplication with BEFragment.cpp/TFEffectPicker.cpp/
 	// Quadrant.cpp's near-identical literal-constant blocks without changing
 	// this class's public API or any caller.
-	void setEffectUniforms(ofShader & sh, const std::string & name, float effectAmount) const;
+	void setEffectUniforms(ofShader & sh, const std::string & name, float effectAmount,
+		const videoeffects::VideoEffectParameters * settings) const;
 
 	ofFbo scratchSourceFbo;
 	ofFbo scratchResultFbo;

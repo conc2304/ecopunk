@@ -1,9 +1,7 @@
 #include "TFEffectPicker.h"
 #include "DefaultVideoEffectCatalog.h"
 #include "EffectKnowledgePack.h"
-#include "EffectKnowledgePrecedence.h"
-#include "EffectLevelKnowledge.h"
-#include "EffectPresetId.h"
+#include "SharedEffectKnowledge.h"
 #include "TFRandom.h"
 #include "TFTextureCropFill.h"
 #include "VideoEffectRegistry.h"
@@ -31,59 +29,13 @@ namespace {
 	}
 }
 
-namespace {
-	// Bounded retry, mirroring EffectRandomizer::generate()'s own
-	// reject/retry cap (docs/shader-effect-system-probe.md §9) rather than
-	// inventing a new policy -- never blocks forever, always terminates by
-	// accepting whatever the last attempt landed on.
-	constexpr int kBlacklistAvoidanceMaxAttempts = 3;
-	constexpr float kBlacklistMatchEpsilon = 1e-4f;
-
-	// Same content-equality rule as EffectKnowledgeBase::isDuplicate (exact
-	// key set + all values within epsilon) -- deliberately not exposed by
-	// EffectKnowledgeBase itself (it's private), so this is a narrow,
-	// independent re-implementation scoped to this one call site rather
-	// than a shared-header change.
-	bool snapshotMatchesEntry(const std::map<std::string, float>& snapshot, const videoeffects::KnowledgeEntry& entry) {
-		if (snapshot.empty() || entry.snapshot.size() != snapshot.size()) return false;
-		for (const auto& kv : snapshot) {
-			auto it = entry.snapshot.find(kv.first);
-			if (it == entry.snapshot.end() || std::fabs(it->second - kv.second) > kBlacklistMatchEpsilon) return false;
-		}
-		return true;
-	}
-
-	// Matches EffectSceneCompatibility.cpp's own scene-id string exactly
-	// (shared/src/video-effects/knowledge/EffectSceneCompatibility.cpp) --
-	// this is a DIFFERENT, narrower mechanism (that file tracks whether a
-	// scene consumes the shared service at all; this constant is the scene
-	// id resolveCompatibility() checks a specific preset/effect-default
-	// against), but reuses the identical string so the two never drift
-	// apart into two different spellings of "temporal-fields."
-	const std::string kSceneId = "temporal-fields";
-}
-
 void TFEffectPicker::setup(ShaderLibrary* shaderLib_) {
 	shaderLib = shaderLib_;
 
-	// Shared Effect Knowledge integration -- Engineering Session 2's first
-	// real proof target, see docs/temporal-fields-knowledge-pack-integration.md.
-	// This bin/data-relative path is now a real, populated file (Shared
-	// Effects Architecture-Closure Session, DEC-016): the canonical
-	// AUTHORED copy lives at assets/shared/video-effects/knowledge/
-	// effect-knowledge-pack.json (written by shader-effect-debugger's [k]
-	// export action), and scripts/sync-video-effect-assets.py copies it
-	// into this exact path on every sync run -- see that script's
-	// sync_knowledge_pack()/discover_knowledge_only_sketches(), and
-	// docs/shared-effect-knowledge-schema-v1.md's "Canonical path/
-	// distribution evidence" section for the real end-to-end proof
-	// (debugger export -> sync -> this import, all real files, no mocks).
-	// An absent pack (sync never run, or nothing exported yet) still
-	// degrades safely to an empty knowledgeBase -- every check below that
-	// consults it is a no-op in that case, so pickNext()'s behavior is
-	// unaffected either way.
-	videoeffects::EffectKnowledgePackImportReport report = videoeffects::importEffectKnowledgePack(
-		"shared-video-effects/knowledge/effect-knowledge-pack.json", knowledgeBase, tfCatalogRegistry().allIds());
+	// A read-only view of the synced copy of the canonical pack
+	// (scripts/sync-video-effect-assets.py), so removed entries do not linger.
+	videoeffects::EffectKnowledgePackImportReport report = videoeffects::openEffectKnowledgePack(
+		videoeffects::kSyncedKnowledgePackPath, knowledgeBase, tfCatalogRegistry().allIds());
 	if (!report.ok) {
 		ofLogWarning("TFEffectPicker") << "shared effect knowledge pack present but rejected (schemaVersion "
 										<< report.schemaVersion << ", versionSupported=" << report.versionSupported
@@ -108,131 +60,52 @@ void TFEffectPicker::pickNext() {
 		options.push_back({ kv.first, kv.second });
 	}
 
-	// Preserves 100% of the existing selection/randomization behavior when
-	// knowledgeBase is empty (the common case today, see setup()'s
-	// comment): the loop always runs at least once, and an empty blacklist
-	// for the picked effect means `blocked` never becomes true, so the
-	// very first attempt is accepted exactly as pickNext() always did
-	// before this change.
-	for (int attempt = 0; attempt < kBlacklistAvoidanceMaxAttempts; ++attempt) {
-		currentEffect = tfWeightedPick(options);
-
-		if (currentEffect.empty()) {
-			randomizeEffectParams(currentEffect); // zeroes paramX..W for "Raw" -- unchanged
-			lastPickUsedCanonicalPreset_ = false;
-			lastAppliedPresetId_.reset();
-			break; // "Raw" has no params to check against blacklist entries, and no preset to apply
-		}
-
-		// Shared Effect Knowledge v1 Freeze Policy (DEC-016) production-
-		// selector adoption: prefer a real, canonically-eligible authored
-		// preset for the effect weights.effectWeights already chose above.
-		// See applyEligibleCanonicalPreset()'s own header comment for exactly
-		// which rules gate this and why WHICH EFFECT is chosen is unaffected.
-		lastPickUsedCanonicalPreset_ = applyEligibleCanonicalPreset(currentEffect);
-		if (!lastPickUsedCanonicalPreset_) {
-			lastAppliedPresetId_.reset();
-			randomizeEffectParams(currentEffect); // pre-this-increment fallback, unchanged
-		}
-
-		std::map<std::string, float> snapshot = currentParamSnapshot(currentEffect);
-		if (snapshot.empty()) break; // nothing this class snapshots for this effect -- nothing to compare
-
-		bool blocked = false;
-		for (const auto& entry : knowledgeBase.loadBlacklist(currentEffect)) {
-			if (snapshotMatchesEntry(snapshot, entry)) {
-				blocked = true;
-				break;
-			}
-		}
-		if (!blocked) break;
-
-	}
+	currentEffect = tfWeightedPick(options);
+	chooseSettings(currentEffect);
 }
 
-bool TFEffectPicker::applyEligibleCanonicalPreset(const std::string& effectName) {
-	// WHICH EFFECT to render remains weights.effectWeights' own local
-	// policy (unaffected by this method) -- gating effect-SELECTION itself
-	// on eligibility was deliberately rejected: no EffectLevelKnowledge
-	// record exists yet for any of this class's 7 randomized effects in
-	// the real canonical pack, so requiring "Allowed" at the effect-
-	// selection layer would make every one of them Unclassified-and-
-	// therefore-ineligible today, collapsing effectWeights' whole candidate
-	// pool to "Raw" -- a large, sudden, real behavior change this
-	// increment's own migration-risk guidance says to avoid ("do not
-	// silently broaden eligibility... document any visible selection-rate
-	// change" implies the inverse too: don't silently CRUSH it either, for
-	// a scene that never asked to be filtered). This method instead governs
-	// only which PARAMETER VALUES an already-chosen effect uses.
-	std::vector<videoeffects::KnowledgeEntry> candidates = knowledgeBase.loadWhitelist(effectName);
-	if (candidates.empty()) return false;
+void TFEffectPicker::chooseSettings(const std::string& effectName) {
+	lastPickUsedCanonicalPreset_ = false;
+	lastAppliedPresetId_.reset();
+	chosenSettings = {};
 
-	std::optional<videoeffects::EffectLevelKnowledge> effectDefault = knowledgeBase.loadEffectLevelKnowledge(effectName);
-	const videoeffects::EffectLevelKnowledge* effectDefaultPtr = effectDefault.has_value() ? &(*effectDefault) : nullptr;
+	// This scene's own random look first; "Raw" just zeroes paramX..W, and
+	// values a whitelist entry cannot hold (recolor's tint) keep this draw.
+	randomizeEffectParams(effectName);
+	const videoeffects::VideoEffectDefinition* def = tfCatalogRegistry().getDefinition(effectName);
+	if (def == nullptr) return;
 
-	// Production Selector / Eligibility Increment 2: loaded once, up
-	// front, so blocked-ness is a HARD CANDIDATE-FILTERING criterion --
-	// checked before a blocked entry can ever reach `eligible`, not left
-	// to the pre-existing post-hoc bounded retry loop in pickNext() (that
-	// loop still exists for the fallback-randomized path and as defense
-	// in depth here, but a canonical authored preset that is also
-	// blacklisted must never be a candidate at all, per this increment's
-	// own "close the strongest safety gap" mandate -- with only one
-	// eligible-and-blocked candidate, the OLD design could exhaust the
-	// retry budget and apply it anyway; this filter makes that
-	// structurally impossible instead of merely unlikely).
-	std::vector<videoeffects::KnowledgeEntry> blockedEntries = knowledgeBase.loadBlacklist(effectName);
-
-	std::vector<const videoeffects::KnowledgeEntry*> eligible;
-	for (const auto& entry : candidates) {
-		// Legacy anonymous presets (no stable presetId) remain usable for
-		// this class's existing content-match blacklist-avoidance path, but
-		// are never automatic-production-selection-eligible per DEC-016 --
-		// see EffectPresetId.h's isReusableAuthoredPreset().
-		if (!videoeffects::isReusableAuthoredPreset(entry)) continue;
-
-		videoeffects::KnowledgeClassification classification =
-			videoeffects::resolveCompatibility(entry, effectDefaultPtr, kSceneId);
-		if (!videoeffects::isEligibleForAutomaticProductionSelection(classification)) continue;
-
-		// Hard exclusion: hierarchy is reusable AND compatible AND NOT
-		// blocked -- favored/weight preference (the uniform pick below)
-		// only ever runs over what survives this filter, so blocked can
-		// never win via favored status or (once weights exist) higher
-		// weight, per this increment's own required precedence.
-		bool blocked = false;
-		for (const auto& blockedEntry : blockedEntries) {
-			if (snapshotMatchesEntry(entry.snapshot, blockedEntry)) {
-				blocked = true;
-				break;
-			}
-		}
-		if (blocked) continue;
-
-		eligible.push_back(&entry);
+	videoeffects::SettingsRequest request;
+	request.whitelistProbability = whitelistProbability;
+	// Effects this class does not randomize keep their fixed look until an
+	// entry exists; randomized ones draw from this class's own ranges.
+	request.randomWithoutWhitelist = !currentParamSnapshot(effectName).empty();
+	if (request.randomWithoutWhitelist) {
+		request.randomGenerator = [this, effectName](std::mt19937&) {
+			randomizeEffectParams(effectName);
+			videoeffects::VideoEffectParameters drawn;
+			for (const auto& kv : currentParamSnapshot(effectName)) drawn.set(kv.first, kv.second);
+			return drawn;
+		};
 	}
-	if (eligible.empty()) return false;
 
-	// "If only whitelist/favored membership exists, use the existing
-	// behavior" -- no numeric per-preset weight field exists in this
-	// schema (Shared Effects Production Selector task, Step 3), so a
-	// uniform pick among the eligible (i.e. favored-by-whitelist-
-	// membership) set is the existing behavior this adopts, not a new
-	// policy invented here.
-	std::size_t index = static_cast<std::size_t>(ofRandom(0.0f, static_cast<float>(eligible.size())));
-	if (index >= eligible.size()) index = eligible.size() - 1; // ofRandom's upper bound is exclusive in practice, but clamp defensively
-	const videoeffects::KnowledgeEntry* chosen = eligible[index];
-
-	applyParamsFromSnapshot(effectName, chosen->snapshot);
-	lastAppliedPresetId_ = chosen->presetId;
-	return true;
+	const videoeffects::SettingsSelection selection = videoeffects::chooseEffectSettings(*def, knowledgeBase, request);
+	if (selection.source == videoeffects::SettingsSource::Whitelist) {
+		applyParamsFromSnapshot(effectName, videoeffects::toSnapshot(selection.params));
+		chosenSettings = selection.params;
+		lastPickUsedCanonicalPreset_ = true;
+		lastAppliedPresetId_ = selection.presetId;
+	} else if (selection.source == videoeffects::SettingsSource::Fallback) {
+		std::map<std::string, float> defaults;
+		for (const auto& p : def->params) defaults[p.id] = videoeffects::asFloat(p.defaultValue);
+		applyParamsFromSnapshot(effectName, defaults);
+	}
 }
 
 void TFEffectPicker::applyParamsFromSnapshot(const std::string& name, const std::map<std::string, float>& snapshot) {
 	// Inverse of currentParamSnapshot()'s key mapping -- see that method's
 	// own comment for why these exact keys (canonical
 	// VideoEffectDefinition parameter ids) and not paramX..W names.
-	paramX = paramY = paramZ = paramW = 0.0f;
 	auto get = [&](const std::string& key, float fallback) {
 		auto it = snapshot.find(key);
 		return it != snapshot.end() ? it->second : fallback;
@@ -256,18 +129,12 @@ void TFEffectPicker::applyParamsFromSnapshot(const std::string& name, const std:
 		paramX = get("gamma", paramX);
 		paramY = get("minLuminance", paramY);
 		paramZ = get("maxLuminance", paramZ);
-		// palette/reverse (paramW's packed encoding) intentionally not
-		// sourced from a canonical preset -- same limitation as
-		// currentParamSnapshot()'s own comment on this effect.
+		// paramW packs palette index + reverse flag (see randomizeEffectParams()).
+		const int palette = static_cast<int>(get("palette", static_cast<float>(static_cast<int>(paramW))));
+		const bool reverse = get("reverse", (paramW - static_cast<int>(paramW)) > 0.25f ? 1.0f : 0.0f) >= 0.5f;
+		paramW = palette + (reverse ? 0.5f : 0.0f);
 	}
-	// "recolor": tint is vector-typed, never representable in a scalar
-	// snapshot (see currentParamSnapshot()'s own comment) -- never applied
-	// from a canonical preset; applyEligibleCanonicalPreset() may still
-	// return true for a "recolor" entry with an empty/irrelevant snapshot,
-	// which would leave paramX..W at 0 -- Session evidence (see this
-	// increment's report) confirms no "recolor" whitelist entry with a
-	// meaningful scalar snapshot exists in the real canonical pack today,
-	// so this is a documented latent gap, not silently masked.
+	// "recolor": tint is vector-typed, never representable in a snapshot.
 }
 
 std::map<std::string, float> TFEffectPicker::currentParamSnapshot(const std::string& name) const {
@@ -305,11 +172,9 @@ std::map<std::string, float> TFEffectPicker::currentParamSnapshot(const std::str
 		snapshot["gamma"] = paramX;
 		snapshot["minLuminance"] = paramY;
 		snapshot["maxLuminance"] = paramZ;
-		// paramW packs paletteIndex + reverse-flag into one float (see
-		// randomizeEffectParams()) -- not decomposed into "palette"/
-		// "reverse" here, since a debugger-authored entry would use those
-		// two separate real ids, not this class's packed encoding. Left
-		// out rather than compared against the wrong keys.
+		const int palette = static_cast<int>(paramW);
+		snapshot["palette"] = static_cast<float>(palette);
+		snapshot["reverse"] = (paramW - palette) > 0.25f ? 1.0f : 0.0f;
 	}
 	return snapshot;
 }
@@ -521,6 +386,11 @@ void TFEffectPicker::applyEffectUniforms(ofShader& sh, const std::string& name, 
 			sh.setUniform1f("time", ofGetElapsedTimef());
 		}
 	}
+	// The rest of a chosen whitelist entry (settings paramX..W cannot carry).
+	// "alpha" is bound above (dither's from the entry via paramX), and
+	// dither's opacity stays with this scene.
+	videoeffects::applySettingsUniforms(sh, chosenSettings,
+		name == "dither" ? std::set<std::string> { "alpha", "opacity" } : std::set<std::string> { "alpha" });
 	(void)w;
 	(void)h;
 }

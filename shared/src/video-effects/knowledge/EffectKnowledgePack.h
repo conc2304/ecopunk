@@ -191,4 +191,15 @@ namespace videoeffects {
 		const std::string & packPath, EffectKnowledgeBase & targetKb,
 		const std::vector<std::string> & knownEffectIds = {});
 
+	// Same parsing and validation, into `out`, writing nothing. The report's
+	// imported*/skippedDuplicate counts stay 0.
+	EffectKnowledgePackImportReport readEffectKnowledgePack(
+		const std::string & packPath, EffectKnowledgePack & out, const std::vector<std::string> & knownEffectIds = {});
+
+	// Makes `targetKb` a read-only view of exactly this pack (empty if the pack
+	// is absent or rejected), so removed entries do not linger in a consumer.
+	EffectKnowledgePackImportReport openEffectKnowledgePack(
+		const std::string & packPath, EffectKnowledgeBase & targetKb,
+		const std::vector<std::string> & knownEffectIds = {});
+
 } // namespace videoeffects
