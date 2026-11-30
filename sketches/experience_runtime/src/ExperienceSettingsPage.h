@@ -88,14 +88,16 @@ constexpr int kRowCount = 19;
 
 // Tabs: Left/Right (when not editing) switch between them. Each tab shows only its own rows
 // (plus the two Return rows, which every tab carries), so the page never outgrows its frame.
-enum class Tab { Automation, Display, DateTime, Media };
-constexpr int kTabCount = 4;
+// KEYBOARD is read-only: it has only the Return rows; the view draws keyboardShortcuts() between them.
+enum class Tab { Automation, Display, DateTime, Media, Keyboard };
+constexpr int kTabCount = 5;
 inline const char* tabName(Tab t) {
 	switch (t) {
 		case Tab::Automation: return "AUTOMATION";
 		case Tab::Display: return "DISPLAY";
 		case Tab::DateTime: return "DATE & TIME";
 		case Tab::Media: return "MEDIA";
+		case Tab::Keyboard: return "KEYBOARD";
 	}
 	return "";
 }
@@ -363,7 +365,7 @@ private:
 		focus_ = HudFocusNavigator(slotIds());
 		refreshFocus();
 		focus_.step(+1); // engage: Return (top)
-		focus_.step(+1); // then the tab's first real row
+		if (tab_ != Tab::Keyboard) focus_.step(+1); // then the tab's first real row (KEYBOARD has none)
 		refreshFocus();
 	}
 

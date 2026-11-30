@@ -135,9 +135,14 @@ void test_tabs() {
 	check(p.tab() == Tab::Media && p.focusedRow() == RowId::ImportMedia, "Right -> MEDIA, focus on Import Media (the first media action)");
 	check(has(p, RowId::ImportMedia) && has(p, RowId::UploadMedia) && !has(p, RowId::SceneAuto) && listed(p).size() == 4, "MEDIA lists Import Media + Upload Media + 2 Return");
 	p.handle(Dpad::Right);
+	check(p.tab() == Tab::Keyboard && p.focusedRow() == RowId::ReturnTop, "Right -> KEYBOARD, focus on Return (the tab is read-only)");
+	check(listed(p).size() == 2 && has(p, RowId::ReturnTop) && has(p, RowId::ReturnBottom), "KEYBOARD lists only the 2 Return rows");
+	p.handle(Dpad::Right);
 	check(p.tab() == Tab::Automation, "Right wraps back to AUTOMATION");
 	p.handle(Dpad::Left);
-	check(p.tab() == Tab::Media, "Left wraps to MEDIA");
+	check(p.tab() == Tab::Keyboard, "Left wraps to KEYBOARD");
+	p.handle(Dpad::Left);
+	check(p.tab() == Tab::Media, "Left -> MEDIA");
 	p.handle(Dpad::Left);
 	check(p.tab() == Tab::DateTime, "Left -> DATE & TIME");
 
@@ -162,7 +167,7 @@ void test_tabs() {
 	press(w, Dpad::Right);
 	press(w, Dpad::Ok);
 	const bool staged = w.hasStagedChanges();
-	w.handle(Dpad::Right); w.handle(Dpad::Right); w.handle(Dpad::Right);
+	for (int i = 0; i < settingspage::kTabCount - 1; ++i) w.handle(Dpad::Right);
 	check(staged && w.hasStagedChanges(), "staged clock edits survive tab switches");
 }
 

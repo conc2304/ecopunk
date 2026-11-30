@@ -1,4 +1,5 @@
 #include "ExperienceSettingsPageView.h"
+#include "KeyboardShortcuts.h"
 
 #include "ofGraphics.h"
 
@@ -20,6 +21,28 @@ void text(const std::string& s, float x, float y, float scale = kScale) {
 std::string fit(const std::string& s, size_t maxChars) {
 	if (s.size() <= maxChars) return s;
 	return s.substr(0, maxChars - 2) + "..";
+}
+
+// KEYBOARD tab: two columns of key / action pairs between the two Return rows.
+void drawShortcuts() {
+	constexpr float kTextScale = 1.4f;
+	constexpr float kLineH = 24.0f;
+	float y[2] = {192.0f, 192.0f};
+	for (const auto& group : settingspage::keyboardShortcuts()) {
+		const float x = group.column == 0 ? 44.0f : 656.0f;
+		float& cy = y[group.column];
+		ofSetColor(190, 184, 160);
+		text(group.title, x, cy, kTextScale);
+		cy += kLineH + 2.0f;
+		for (const auto& s : group.items) {
+			ofSetColor(255, 245, 200);
+			text(s.keys, x + 12.0f, cy, kTextScale);
+			ofSetColor(240, 235, 210);
+			text(s.does, x + 156.0f, cy, kTextScale);
+			cy += kLineH;
+		}
+		cy += 14.0f;
+	}
 }
 
 } // namespace
@@ -71,8 +94,9 @@ void drawExperienceSettingsPage(const settingspage::Page& page) {
 	float y = 150.0f;
 	const auto rows = page.rows(); // the current tab's rows only
 	const settingspage::RowView* focusedRow = nullptr;
+	const bool keyboardTab = page.tab() == settingspage::Tab::Keyboard;
 	for (const auto& r : rows) {
-		if (r.id == RowId::ReturnBottom) y += 4.0f;
+		if (r.id == RowId::ReturnBottom) y = keyboardTab ? 632.0f : y + 4.0f;
 
 		const float h = kRowH - 6.0f;
 		if (r.focused) {
@@ -93,16 +117,20 @@ void drawExperienceSettingsPage(const settingspage::Page& page) {
 		y += kRowH;
 	}
 
-	// Notes / status footer
-	ofSetColor(225, 218, 190);
-	if (focusedRow && !focusedRow->note.empty()) text(fit(focusedRow->note, 112), 40, 572, 1.3f);
+	if (keyboardTab) {
+		drawShortcuts();
+	} else {
+		// Notes / status footer
+		ofSetColor(225, 218, 190);
+		if (focusedRow && !focusedRow->note.empty()) text(fit(focusedRow->note, 112), 40, 572, 1.3f);
 
-	std::string persist;
-	if (!ctx.persistenceEnabled) persist = "NOT SAVED: persistence is off for this run (no settings file)";
-	else if (!ctx.persistenceStatus.empty()) persist = (ctx.persistenceFailed ? "!! " : "") + ctx.persistenceStatus;
-	if (!persist.empty()) { ofSetColor(ctx.persistenceFailed ? 255 : 225, ctx.persistenceFailed ? 170 : 218, ctx.persistenceFailed ? 140 : 190); text("Settings file: " + fit(persist, 90), 40, 596, 1.3f); }
-	if (!ctx.clockResult.empty()) { ofSetColor(ctx.clockResultFailed ? 255 : 225, ctx.clockResultFailed ? 170 : 218, ctx.clockResultFailed ? 140 : 190); text("Clock: " + fit((ctx.clockResultFailed ? "!! " : "") + ctx.clockResult, 100), 40, 620, 1.3f); }
-	if (!ctx.clockWritable) { ofSetColor(190, 184, 160); text("Clock changes disabled: " + fit(ctx.clockWriteNote, 90), 40, 644, 1.2f); }
+		std::string persist;
+		if (!ctx.persistenceEnabled) persist = "NOT SAVED: persistence is off for this run (no settings file)";
+		else if (!ctx.persistenceStatus.empty()) persist = (ctx.persistenceFailed ? "!! " : "") + ctx.persistenceStatus;
+		if (!persist.empty()) { ofSetColor(ctx.persistenceFailed ? 255 : 225, ctx.persistenceFailed ? 170 : 218, ctx.persistenceFailed ? 140 : 190); text("Settings file: " + fit(persist, 90), 40, 596, 1.3f); }
+		if (!ctx.clockResult.empty()) { ofSetColor(ctx.clockResultFailed ? 255 : 225, ctx.clockResultFailed ? 170 : 218, ctx.clockResultFailed ? 140 : 190); text("Clock: " + fit((ctx.clockResultFailed ? "!! " : "") + ctx.clockResult, 100), 40, 620, 1.3f); }
+		if (!ctx.clockWritable) { ofSetColor(190, 184, 160); text("Clock changes disabled: " + fit(ctx.clockWriteNote, 90), 40, 644, 1.2f); }
+	}
 
 	ofSetColor(235, 230, 205);
 	text(page.hint(), 40, 674, 1.4f);

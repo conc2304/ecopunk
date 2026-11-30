@@ -23,6 +23,8 @@
 // mappings were already unambiguous host-owned behavior per the discovery
 // report §6/§8.
 //
+// The Settings page's KEYBOARD tab lists these bindings (KeyboardShortcuts.h): update it with them.
+//
 // Development-only, non-contract test hooks (direct reset() vs.
 // SceneCommand::Reset, GL-contamination toggle, health-state cycling) are
 // intentionally NOT routed through this class — see ExperienceRuntime's
