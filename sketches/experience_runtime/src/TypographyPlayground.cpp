@@ -405,8 +405,10 @@ int TypographyPlayground::groupOf(const std::string& regionId) {
 }
 
 namespace {
-// The mode line (universal.media_title) and the media file label (universal.primary_state) have a wide panel to themselves, so its size is not capped to the bitmap layout width.
-bool growsPastLayout(const std::string& regionId) { return regionId == "universal.media_title" || regionId == "universal.primary_state"; }
+// The mode line (universal.media_title), the media file label (universal.primary_state) and its playback time have a wide panel to themselves, so their size is not capped to the bitmap layout width.
+bool growsPastLayout(const std::string& regionId) {
+	return regionId == "universal.media_title" || regionId == "universal.primary_state" || regionId == "universal.primary_state.time";
+}
 
 // Drop-shadow colour for text of colour `c`: white under dark text, black under light text.
 ofColor shadowFor(const ofColor& c, float alpha) {
@@ -569,6 +571,15 @@ float TypographyPlayground::measureText(const std::string& regionId, const std::
 	font->setLetterSpacing(s.spacing);
 	const float w = font->getStringBoundingBox(text, 0.0f, 0.0f).width * nativeScale;
 	return (fitLayout_ && !growsPastLayout(regionId)) ? std::min(w, reserved) : w;
+}
+
+float TypographyPlayground::digitHeight(const std::string& regionId) const {
+	const Style s = effective(regionId);
+	if (s.font > 0 && s.font < int(fonts_.size()) && !fonts_[s.font].builtinBitmap) {
+		auto it = cache_.find({fonts_[s.font].path, s.size});
+		if (it != cache_.end()) return it->second->getStringBoundingBox("0", 0.0f, 0.0f).height;
+	}
+	return s.size == 15 ? -1.0f : 9.0f * float(s.size) / 15.0f; // 9 px = native bitmap digit height
 }
 
 // Multi-line text (activity log): scale the native 13 px line with the font size.

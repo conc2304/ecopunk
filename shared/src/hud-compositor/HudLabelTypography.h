@@ -37,6 +37,9 @@ public:
 	// Width drawText() would produce for `text` at `nativeScale` in this
 	// region, or < 0 when this hook leaves the text native (caller measures).
 	virtual float measureText(const std::string& /*regionId*/, const std::string& /*text*/, float /*nativeScale*/) const { return -1.0f; }
+	// Height of a digit above the baseline as drawText() would draw it in this
+	// region, for centring text on a mark; < 0 when the text stays native.
+	virtual float digitHeight(const std::string& /*regionId*/) const { return -1.0f; }
 	// Line height multi-line text should use in this region (native bitmap
 	// line = `nativeLine`); the base class leaves it unchanged.
 	virtual float lineHeight(const std::string& /*regionId*/, float nativeLine) const { return nativeLine; }

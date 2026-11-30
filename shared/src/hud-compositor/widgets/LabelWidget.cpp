@@ -99,9 +99,17 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 		const auto* suffixRole = input.findRole("suffix");
 		if (suffixRole && suffixRole->shouldRender && !suffixRole->formattedText.empty()) {
 			const auto& t = textCache_.truncateToWidth(suffixRole->formattedText, bounds.width * 0.5f);
+			// The time has its own typography entry ("<region>.time"), smaller than
+			// the panel's title, and is centred on the bar by its real digit height.
+			const std::string panelRegion = devTextRegion();
+			devTextRegion() = panelRegion + ".time";
+			float digitH = -1.0f;
+			if (const auto* hook = devTextHook()) digitH = hook->digitHeight(devTextRegion());
+			const float timeBaseline = digitH < 0.0f ? barBaseline : std::round(barMidY + digitH * 0.5f);
 			const float x = right - hudTextWidth(t.text, t.widthLocal);
 			ofSetColor(scaledAlpha(colors.caption, opacity));
-			drawText(t.text, x, barBaseline);
+			drawText(t.text, x, timeBaseline);
+			devTextRegion() = panelRegion;
 			barRight = x - 12.0f;
 		}
 

@@ -72,6 +72,9 @@
         },
         "universal.primary_state": {
             "size": 22
+        },
+        "universal.primary_state.time": {
+            "size": 18
         }
     },
     "version": 2

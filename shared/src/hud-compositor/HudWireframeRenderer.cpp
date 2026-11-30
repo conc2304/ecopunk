@@ -123,6 +123,8 @@ const std::unordered_set<std::string>& visibilityAwareRegions() {
 	return regions;
 }
 
+constexpr float kPrimaryStateTopPadding = 3.0f; // universal.activity content inset (canonical px)
+
 } // namespace
 
 bool HudWireframeRenderer::bindingOccupiesSlot(const HudCompiledBinding& compiled) const {
@@ -1123,6 +1125,12 @@ void HudWireframeRenderer::draw() const {
 		if (!bindingOccupiesSlot(compiled)) continue; // hidden: reserves no slice and draws nothing
 
 		ofRectangle bounds = pixelBoundsFor(compiled.binding.regionId);
+		// Scene primary state: its content starts lower so the top line of text clears the panel edge.
+		// Padding inside the region only; the region's geometry is unchanged.
+		if (compiled.binding.regionId == "universal.activity") {
+			bounds.y += kPrimaryStateTopPadding;
+			bounds.height = std::max(0.0f, bounds.height - kPrimaryStateTopPadding);
+		}
 		const auto slotIt = regionSlotCounts.find(compiled.binding.regionId);
 		const int slotCount = slotIt == regionSlotCounts.end() ? 1 : slotIt->second;
 		if (slotCount > 1) {
