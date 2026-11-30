@@ -1,0 +1,333 @@
+{
+  "from": "blueprint-v4-reference",
+  "to": "hud-layout-balanced-observatory",
+  "regions": [
+    {
+      "id": "universal.scene_title",
+      "name": "scene_title",
+      "v4px": [
+        844.8,
+        21.6,
+        409.6,
+        43.2
+      ],
+      "v5px": [
+        844.8,
+        21.6,
+        409.6,
+        43.2
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "universal.media_title",
+      "name": "scene_mode",
+      "v4px": [
+        844.8,
+        72.0,
+        409.6,
+        36.0
+      ],
+      "v5px": [
+        844.8,
+        72.0,
+        409.6,
+        36.0
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "universal.primary_state",
+      "name": "media_state",
+      "v4px": [
+        844.8,
+        115.2,
+        409.6,
+        43.2
+      ],
+      "v5px": [
+        844.8,
+        129.6,
+        409.6,
+        43.2
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "universal.activity",
+      "name": "scene_primary_state",
+      "v4px": [
+        844.8,
+        165.6,
+        409.6,
+        43.2
+      ],
+      "v5px": [
+        844.8,
+        223.2,
+        409.6,
+        43.2
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "universal.effect_summary",
+      "name": "scene_secondary_state",
+      "v4px": [
+        844.8,
+        216.0,
+        409.6,
+        43.2
+      ],
+      "v5px": [
+        844.8,
+        273.6,
+        409.6,
+        43.2
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "universal.timing",
+      "name": "activity_meter",
+      "v4px": [
+        844.8,
+        266.4,
+        409.6,
+        36.0
+      ],
+      "v5px": [
+        844.8,
+        180.0,
+        409.6,
+        36.0
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "universal.activity_trace",
+      "name": "frame_metrics_a",
+      "v4px": [
+        844.8,
+        309.6,
+        409.6,
+        72.0
+      ],
+      "v5px": [
+        844.8,
+        324.0,
+        409.6,
+        72.0
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "universal.secondary_trace",
+      "name": "frame_metrics_b",
+      "v4px": [
+        844.8,
+        388.8,
+        409.6,
+        72.0
+      ],
+      "v5px": [
+        844.8,
+        403.2,
+        409.6,
+        151.2
+      ],
+      "change": "moved+resized"
+    },
+    {
+      "id": "flexible.primary",
+      "name": "runtime_metrics",
+      "v4px": [
+        844.8,
+        460.8,
+        409.6,
+        83.2
+      ],
+      "v5px": [
+        25.6,
+        633.6,
+        409.6,
+        72.0
+      ],
+      "change": "moved+resized"
+    },
+    {
+      "id": "flexible.secondary_a",
+      "name": "active_time",
+      "v4px": [
+        844.8,
+        551.2,
+        192.0,
+        43.2
+      ],
+      "v5px": null,
+      "change": "removed"
+    },
+    {
+      "id": "flexible.secondary_b",
+      "name": "date_time",
+      "v4px": [
+        1062.4,
+        551.2,
+        192.0,
+        43.2
+      ],
+      "v5px": [
+        443.2,
+        648.0,
+        192.0,
+        43.2
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "controls.scene_previous",
+      "name": "controls.scene_previous",
+      "v4px": [
+        25.6,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v5px": null,
+      "change": "removed"
+    },
+    {
+      "id": "controls.scene_next",
+      "name": "controls.scene_next",
+      "v4px": [
+        110.4,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v5px": null,
+      "change": "removed"
+    },
+    {
+      "id": "controls.mode",
+      "name": "controls.mode",
+      "v4px": [
+        195.2,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v5px": null,
+      "change": "removed"
+    },
+    {
+      "id": "controls.media_previous",
+      "name": "controls.media_previous",
+      "v4px": [
+        299.2,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v5px": null,
+      "change": "removed"
+    },
+    {
+      "id": "controls.media_next",
+      "name": "controls.media_next",
+      "v4px": [
+        384.0,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v5px": null,
+      "change": "removed"
+    },
+    {
+      "id": "controls.fullscreen",
+      "name": "controls.fullscreen",
+      "v4px": [
+        488.0,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v5px": [
+        641.6,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "controls.menu",
+      "name": "controls.menu",
+      "v4px": [
+        619.0,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v5px": [
+        721.6,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "overlay.health",
+      "name": "transition_state",
+      "v4px": [
+        25.6,
+        21.6,
+        256.0,
+        43.2
+      ],
+      "v5px": [
+        25.6,
+        21.6,
+        256.0,
+        43.2
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "overlay.transition",
+      "name": "runtime_log",
+      "v4px": [
+        25.6,
+        72.0,
+        256.0,
+        57.6
+      ],
+      "v5px": [
+        25.6,
+        72.0,
+        256.0,
+        57.6
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "media_viewport",
+      "name": "media_viewport",
+      "v4px": [
+        25.6,
+        115.2,
+        768.0,
+        504.0
+      ],
+      "v5px": [
+        25.6,
+        115.2,
+        768.0,
+        504.0
+      ],
+      "change": "unchanged"
+    }
+  ]
+}
