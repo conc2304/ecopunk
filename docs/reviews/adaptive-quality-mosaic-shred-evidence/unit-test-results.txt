@@ -1,0 +1,22 @@
+adaptive_quality_tests: 440/440 checks passed.
+ALL PASSED
+ALL PASSED
+41/41 checks passed
+57/57 checks passed
+42/42 checks passed
+68/68 checks passed
+blob_effect_policy_tests: 1192/1192 checks passed
+blob_analysis_director_tests: 108225/108225 checks passed
+blob_effect_budget_tests: 62593/62593 checks passed
+blob_detection_profile_tests: 200/200 checks passed
+23/23 checks passed
+68/68 checks passed
+50/50 checks passed
+149/149 checks passed.
+186/186 checks passed.
+106/106 checks passed.
+98/98 checks passed
+73/73 checks passed.
+156/156 checks passed
+24/24 checks passed
+12/12 checks passed

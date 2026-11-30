@@ -1,0 +1,62 @@
+[harness] telemetry is INJECTED (synthetic) in this run
+[warning] ExperienceRuntime: verification dwell override: min 900 s, max 900 s
+[warning] ExperienceRuntime: verification startup media override: media.auto.497121bc
+[notice ] VideoPlaybackService: catalog built: 28 playable-candidate entries from <clean-copy>/assets/shared/media
+2026-11-29 13:18:08.537 experience_runtime_adaptive[20906:3680805] video file loaded at 960 x 540 @ 29.970032 fps
+[notice ] VideoResume: start media=media.auto.497121bc duration=29.997s class=short start=0s reason=startup
+[notice ] VideoVerification: startup media ACTIVE id=media.auto.497121bc file=Forest_Canopy.mp4 size=960x540 duration=29.997s
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] HudSkin: shell palettes loaded from <clean-copy>/assets/hud/themes/shell-palettes.json (3 skin(s))
+[notice ] ClipActivity: loaded 28 clip curve(s) from <clean-copy>/assets/shared/clip-activity/clip-activity.json
+[notice ] HudSkin: no HUD skin selected (EXPERIENCE_RUNTIME_HUD_SKIN unset, no schedule): functional wireframe
+[notice ] Typography: registry <clean-copy>/assets/hud/dev-typography/fonts.json: 25 font file(s) available, 7 missing
+[notice ] Typography:   missing candidate: Rajdhani SemiBold (fonts/Rajdhani-SemiBold.ttf)
+[notice ] Typography:   missing candidate: Rajdhani Medium (fonts/Rajdhani-Medium.ttf)
+[notice ] Typography:   missing candidate: Oxanium Medium (fonts/Oxanium-Medium.ttf)
+[notice ] Typography:   missing candidate: Barlow Condensed Medium (fonts/BarlowCondensed-Medium.ttf)
+[notice ] Typography:   missing candidate: IBM Plex Mono (fonts/IBMPlexMono-Regular.ttf)
+[notice ] Typography:   missing candidate: Share Tech Mono (fonts/ShareTechMono-Regular.ttf)
+[notice ] Typography:   missing candidate: Liberation Mono (local copy, untracked) (../../../sketches/blueprint_emergence/bin/data/fonts/LiberationMono-Regular.ttf)
+[notice ] Typography: loaded: font 'W3$iP Regular (Jaydenlikesfonts)' 13 px, spacing 1.00, color HUD teal (current), glow 0.00 (loads 6)
+[notice ] Typography: typography preset applied from <clean-copy>/assets/hud/dev-typography
+[notice ] Installation: settings loaded from <out>/scale5/settings-scale-off.json
+[notice ] Installation: applied: sceneAutoCycle off 120 s, mediaAutoCycle off 30 s, modeAutoCycle off 60 s, launchFullscreen off, energy.target 0.5, renderQuality original
+[notice ] Installation: orbit observations: A raw/vib, B raw/dom
+[notice ] SystemMode: minimal themes loaded from <clean-copy>/assets/hud/themes/minimal-theme.json (16 value(s) applied)
+[notice ] AdaptiveQuality: dynamic quality available (uncalibrated thresholds; not thermal protection)
+[notice ] ExperienceRuntime: media cadence -> manual only (installation setting)
+[harness] -- wait for video and Mosaic
+[notice ] Presentation: framebuffer 1280x720 (windowed) -> direct 1280x720
+[harness] -- mosaic-assembly: gate off, fixed performance under load and heat
+[notice ] Installation: settings saved to <out>/scale5/settings-scale-off.json
+[notice ] AdaptiveQuality: "mosaic-assembly" []: "performance" is unavailable; using "default" (fallback)
+[harness] -- check
+[harness] mosaic-assembly [] setting performance, effective default (fallback)
+[harness] ok   gate off: fallback to default, targets 1280x720, nothing applied
+[harness] -- mosaic-assembly: gate off, dynamic under load and heat
+[notice ] Installation: settings saved to <out>/scale5/settings-scale-off.json
+[notice ] AdaptiveQuality: watching "mosaic-assembly" []: effective default, 1 eligible
+[warning] AdaptiveQuality: cooldown SUPPRESSED for "mosaic-assembly" (temperature pressure, no quality step available on default): no scene switch is performed; this is not thermal protection
+[harness] -- check
+[harness] mosaic-assembly [] setting dynamic, effective default
+[harness] ok   gate off: dynamic changes nothing
+[harness] -- switch to shred-reconstruction
+[notice ] SceneManager: PreviousScene accepted: "mosaic-assembly" -> "shred-reconstruction"
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] SceneManager: scene "shred-reconstruction" is now the active owner
+[notice ] AdaptiveQuality: watching "shred-reconstruction" []: effective default, 1 eligible
+[harness] -- shred-reconstruction: gate off, fixed performance under load and heat
+[notice ] Installation: settings saved to <out>/scale5/settings-scale-off.json
+[notice ] AdaptiveQuality: "shred-reconstruction" []: "performance" is unavailable; using "default" (fallback)
+[harness] -- check
+[harness] shred-reconstruction [] setting performance, effective default (fallback)
+[harness] ok   gate off: fallback to default, targets 1280x720, nothing applied
+[harness] -- shred-reconstruction: gate off, dynamic under load and heat
+[notice ] Installation: settings saved to <out>/scale5/settings-scale-off.json
+[notice ] AdaptiveQuality: watching "shred-reconstruction" []: effective default, 1 eligible
+[warning] AdaptiveQuality: cooldown SUPPRESSED for "shred-reconstruction" (temperature pressure, no quality step available on default): no scene switch is performed; this is not thermal protection
+[harness] -- check
+[harness] shred-reconstruction [] setting dynamic, effective default
+[harness] ok   gate off: dynamic changes nothing
+[harness] ok   no GL error after any runtime draw (0)
+[harness] RESULT mode=scale-off 5/5 checks passed

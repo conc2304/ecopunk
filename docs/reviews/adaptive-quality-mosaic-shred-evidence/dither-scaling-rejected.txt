@@ -1,0 +1,6 @@
+# First full run (random startup clip), BEFORE dither scaling was removed: why maxPixelation is left authored.
+[harness] FAIL shred: effect dither never became active
+[harness] FAIL shred: effect water_refraction never became active
+[harness] effect dither (pixel parameters scaled): mean diff vs original  balanced 55.36 (unscaled 20.23)  performance 47.48 (unscaled 19.19)
+[harness] FAIL effects: dither is closer to the original with its pixel parameters scaled
+[harness] effect water_refraction (pixel parameters scaled): mean diff vs original  balanced 0.25 (unscaled 8.81)  performance 0.52 (unscaled 10.18)

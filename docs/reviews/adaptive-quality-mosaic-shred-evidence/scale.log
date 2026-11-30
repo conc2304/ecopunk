@@ -1,0 +1,1316 @@
+[harness] telemetry is INJECTED (synthetic) in this run
+[warning] ExperienceRuntime: verification dwell override: min 900 s, max 900 s
+[warning] ExperienceRuntime: verification startup media override: media.auto.497121bc
+[notice ] VideoPlaybackService: catalog built: 28 playable-candidate entries from <clean-copy>/assets/shared/media
+2026-11-29 13:10:55.334 experience_runtime_adaptive[20820:3675889] video file loaded at 960 x 540 @ 29.970032 fps
+[notice ] VideoResume: start media=media.auto.497121bc duration=29.997s class=short start=0s reason=startup
+[notice ] VideoVerification: startup media ACTIVE id=media.auto.497121bc file=Forest_Canopy.mp4 size=960x540 duration=29.997s
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] HudSkin: shell palettes loaded from <clean-copy>/assets/hud/themes/shell-palettes.json (3 skin(s))
+[notice ] ClipActivity: loaded 28 clip curve(s) from <clean-copy>/assets/shared/clip-activity/clip-activity.json
+[notice ] HudSkin: no HUD skin selected (EXPERIENCE_RUNTIME_HUD_SKIN unset, no schedule): functional wireframe
+[notice ] Typography: registry <clean-copy>/assets/hud/dev-typography/fonts.json: 25 font file(s) available, 7 missing
+[notice ] Typography:   missing candidate: Rajdhani SemiBold (fonts/Rajdhani-SemiBold.ttf)
+[notice ] Typography:   missing candidate: Rajdhani Medium (fonts/Rajdhani-Medium.ttf)
+[notice ] Typography:   missing candidate: Oxanium Medium (fonts/Oxanium-Medium.ttf)
+[notice ] Typography:   missing candidate: Barlow Condensed Medium (fonts/BarlowCondensed-Medium.ttf)
+[notice ] Typography:   missing candidate: IBM Plex Mono (fonts/IBMPlexMono-Regular.ttf)
+[notice ] Typography:   missing candidate: Share Tech Mono (fonts/ShareTechMono-Regular.ttf)
+[notice ] Typography:   missing candidate: Liberation Mono (local copy, untracked) (../../../sketches/blueprint_emergence/bin/data/fonts/LiberationMono-Regular.ttf)
+[notice ] Typography: loaded: font 'W3$iP Regular (Jaydenlikesfonts)' 13 px, spacing 1.00, color HUD teal (current), glow 0.00 (loads 6)
+[notice ] Typography: typography preset applied from <clean-copy>/assets/hud/dev-typography
+[notice ] Installation: settings loaded from <out>/scale5/settings-scale.json
+[notice ] Installation: applied: sceneAutoCycle off 120 s, mediaAutoCycle off 30 s, modeAutoCycle off 60 s, launchFullscreen off, energy.target 0.5, renderQuality original
+[notice ] Installation: orbit observations: A raw/vib, B raw/dom
+[notice ] SystemMode: minimal themes loaded from <clean-copy>/assets/hud/themes/minimal-theme.json (16 value(s) applied)
+[notice ] AdaptiveQuality: Mosaic Assembly render-scale levels enabled (unqualified, test only)
+[notice ] AdaptiveQuality: Shred Reconstruction render-scale levels enabled (unqualified, test only)
+[notice ] AdaptiveQuality: dynamic quality available (uncalibrated thresholds; not thermal protection)
+[notice ] ExperienceRuntime: media cadence -> manual only (installation setting)
+[harness] -- wait for video and Mosaic
+[notice ] Presentation: framebuffer 1280x720 (windowed) -> direct 1280x720
+[harness] -- mosaic standalone checks
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[harness] ok   mosaic: unknown profile refused, targets unchanged
+[harness] ok   mosaic: live catalog has 14 modes
+[harness] ok   mosaic OPEN_SLOT_PUZZLE: original after a level cycle is identical
+[harness] ok   mosaic OPEN_SLOT_PUZZLE: frame has content (0.789 lit)
+[harness] diff mosaic OPEN_SLOT_PUZZLE balanced: mean 1.628 (best of 3 px shifts 23.769), max 52
+[harness] ok   mosaic OPEN_SLOT_PUZZLE balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic OPEN_SLOT_PUZZLE performance: mean 3.792 (best of 3 px shifts 21.479), max 54
+[harness] ok   mosaic OPEN_SLOT_PUZZLE performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic MIRROR_QUARTET: original after a level cycle is identical
+[harness] ok   mosaic MIRROR_QUARTET: frame has content (0.757 lit)
+[harness] diff mosaic MIRROR_QUARTET balanced: mean 1.592 (best of 3 px shifts 18.957), max 41
+[harness] ok   mosaic MIRROR_QUARTET balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic MIRROR_QUARTET performance: mean 3.685 (best of 3 px shifts 17.187), max 49
+[harness] ok   mosaic MIRROR_QUARTET performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic KALEIDOSCOPE_FIELD: original after a level cycle is identical
+[harness] ok   mosaic KALEIDOSCOPE_FIELD: frame has content (1.000 lit)
+[harness] diff mosaic KALEIDOSCOPE_FIELD balanced: mean 0.666 (best of 3 px shifts 9.611), max 41
+[harness] ok   mosaic KALEIDOSCOPE_FIELD balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic KALEIDOSCOPE_FIELD performance: mean 1.546 (best of 3 px shifts 8.691), max 47
+[harness] ok   mosaic KALEIDOSCOPE_FIELD performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic CHROMATIC_OCCUPATION: original after a level cycle is identical
+[harness] ok   mosaic CHROMATIC_OCCUPATION: frame has content (0.999 lit)
+[harness] diff mosaic CHROMATIC_OCCUPATION balanced: mean 0.212 (best of 3 px shifts 22.041), max 34
+[harness] ok   mosaic CHROMATIC_OCCUPATION balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic CHROMATIC_OCCUPATION performance: mean 5.342 (best of 3 px shifts 19.495), max 61
+[harness] ok   mosaic CHROMATIC_OCCUPATION performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic DISSOLVING_GRID: original after a level cycle is identical
+[harness] ok   mosaic DISSOLVING_GRID: frame has content (0.538 lit)
+[harness] diff mosaic DISSOLVING_GRID balanced: mean 0.970 (best of 3 px shifts 15.049), max 46
+[harness] ok   mosaic DISSOLVING_GRID balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic DISSOLVING_GRID performance: mean 2.198 (best of 3 px shifts 13.715), max 59
+[harness] ok   mosaic DISSOLVING_GRID performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic ECHO_MATRIX: original after a level cycle is identical
+[harness] ok   mosaic ECHO_MATRIX: frame has content (1.000 lit)
+[harness] diff mosaic ECHO_MATRIX balanced: mean 1.917 (best of 3 px shifts 25.757), max 47
+[harness] ok   mosaic ECHO_MATRIX balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic ECHO_MATRIX performance: mean 5.004 (best of 3 px shifts 22.770), max 61
+[harness] ok   mosaic ECHO_MATRIX performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic CHECKERBOARD_EXCHANGE: original after a level cycle is identical
+[harness] ok   mosaic CHECKERBOARD_EXCHANGE: frame has content (0.881 lit)
+[harness] diff mosaic CHECKERBOARD_EXCHANGE balanced: mean 1.843 (best of 3 px shifts 23.481), max 46
+[harness] ok   mosaic CHECKERBOARD_EXCHANGE balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic CHECKERBOARD_EXCHANGE performance: mean 4.153 (best of 3 px shifts 21.299), max 53
+[harness] ok   mosaic CHECKERBOARD_EXCHANGE performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic CELLULAR_GROWTH: original after a level cycle is identical
+[harness] ok   mosaic CELLULAR_GROWTH: frame has content (0.999 lit)
+[harness] diff mosaic CELLULAR_GROWTH balanced: mean 0.426 (best of 3 px shifts 21.012), max 39
+[harness] ok   mosaic CELLULAR_GROWTH balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic CELLULAR_GROWTH performance: mean 5.163 (best of 3 px shifts 18.560), max 61
+[harness] ok   mosaic CELLULAR_GROWTH performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic HIERARCHICAL_MOSAIC: original after a level cycle is identical
+[harness] ok   mosaic HIERARCHICAL_MOSAIC: frame has content (0.999 lit)
+[harness] diff mosaic HIERARCHICAL_MOSAIC balanced: mean 1.838 (best of 3 px shifts 23.560), max 53
+[harness] ok   mosaic HIERARCHICAL_MOSAIC balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic HIERARCHICAL_MOSAIC performance: mean 4.164 (best of 3 px shifts 20.951), max 54
+[harness] ok   mosaic HIERARCHICAL_MOSAIC performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic CHROMATIC_EXCAVATION: original after a level cycle is identical
+[harness] ok   mosaic CHROMATIC_EXCAVATION: frame has content (1.000 lit)
+[harness] diff mosaic CHROMATIC_EXCAVATION balanced: mean 0.267 (best of 3 px shifts 11.327), max 41
+[harness] ok   mosaic CHROMATIC_EXCAVATION balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic CHROMATIC_EXCAVATION performance: mean 2.055 (best of 3 px shifts 10.380), max 61
+[harness] ok   mosaic CHROMATIC_EXCAVATION performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic DOMINO_TRANSLATION: original after a level cycle is identical
+[harness] ok   mosaic DOMINO_TRANSLATION: frame has content (0.836 lit)
+[harness] diff mosaic DOMINO_TRANSLATION balanced: mean 1.397 (best of 3 px shifts 22.809), max 46
+[harness] ok   mosaic DOMINO_TRANSLATION balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic DOMINO_TRANSLATION performance: mean 3.152 (best of 3 px shifts 20.875), max 59
+[harness] ok   mosaic DOMINO_TRANSLATION performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic SYMMETRY_COLLAPSE: original after a level cycle is identical
+[harness] ok   mosaic SYMMETRY_COLLAPSE: frame has content (0.999 lit)
+[harness] diff mosaic SYMMETRY_COLLAPSE balanced: mean 1.472 (best of 3 px shifts 20.992), max 36
+[harness] ok   mosaic SYMMETRY_COLLAPSE balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic SYMMETRY_COLLAPSE performance: mean 3.370 (best of 3 px shifts 18.916), max 50
+[harness] ok   mosaic SYMMETRY_COLLAPSE performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic TRAVELING_APERTURE: original after a level cycle is identical
+[harness] ok   mosaic TRAVELING_APERTURE: frame has content (1.000 lit)
+[harness] diff mosaic TRAVELING_APERTURE balanced: mean 0.471 (best of 3 px shifts 5.841), max 39
+[harness] ok   mosaic TRAVELING_APERTURE balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic TRAVELING_APERTURE performance: mean 1.066 (best of 3 px shifts 5.211), max 49
+[harness] ok   mosaic TRAVELING_APERTURE performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic BLOCK_SLIDE: original after a level cycle is identical
+[harness] ok   mosaic BLOCK_SLIDE: frame has content (0.999 lit)
+[harness] diff mosaic BLOCK_SLIDE balanced: mean 0.722 (best of 3 px shifts 21.764), max 51
+[harness] ok   mosaic BLOCK_SLIDE balanced: aligned with original (no UV or crop offset)
+[harness] diff mosaic BLOCK_SLIDE performance: mean 5.272 (best of 3 px shifts 19.082), max 58
+[harness] ok   mosaic BLOCK_SLIDE performance: aligned with original (no UV or crop offset)
+[harness] ok   mosaic: original equals the pre-change scene on the same frames, 14 modes x 3 times (max diff 0)
+[harness] ok   mosaic: changing level never changes tiles, layout, timers or random state (0 mismatching steps of 4340)
+[harness] sheet sheet-mosaic.png (14 rows)
+[harness] mosaic colour map balanced vs original: mean 0.09, max 1 of 255
+[harness] mosaic colour map performance vs original: mean 4.99, max 28 of 255
+[ error ] RenderScale: target 0 at 640x360 could not be allocated; keeping the previous set
+[harness] ok   mosaic: forced failure of target 0 is reported
+[harness] ok   mosaic: failure keeps both targets, the level and the GL objects
+[harness] ok   mosaic: output unchanged after the failure
+[ error ] RenderScale: target 1 at 640x360 could not be allocated; keeping the previous set
+[harness] ok   mosaic: forced failure of target 1 is reported
+[harness] ok   mosaic: failure keeps both targets, the level and the GL objects
+[harness] ok   mosaic: output unchanged after the failure
+[harness] ok   mosaic: 200 direct level changes, GL objects unchanged (textures=44 fbos=17 programs=4)
+[harness] ok   mosaic: applying the effective level again reallocates nothing
+[harness] desktop draw ms mosaic OPEN_SLOT_PUZZLE original: 0.685
+[harness] desktop draw ms mosaic OPEN_SLOT_PUZZLE balanced: 0.672
+[harness] desktop draw ms mosaic OPEN_SLOT_PUZZLE performance: 0.672
+[harness] desktop draw ms mosaic CHROMATIC_EXCAVATION original: 0.716
+[harness] desktop draw ms mosaic CHROMATIC_EXCAVATION balanced: 0.584
+[harness] desktop draw ms mosaic CHROMATIC_EXCAVATION performance: 0.556
+[harness] desktop draw ms mosaic HIERARCHICAL_MOSAIC original: 0.649
+[harness] desktop draw ms mosaic HIERARCHICAL_MOSAIC balanced: 0.519
+[harness] desktop draw ms mosaic HIERARCHICAL_MOSAIC performance: 0.424
+[harness] ok   mosaic checks left no GL error
+[harness] -- shred standalone checks
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[harness] shred effect candidates (17): invert solarize recolor heatmap_recolor hue_rotate threshold dither channelshift bioluminescence chromatic_aberration edge_glow ink_outlines pixel_drift scanlines ascii_solarpunk pixel_sorting water_refraction
+[harness] ok   shred: unknown profile refused, targets unchanged
+[harness] ok   shred: live catalog has 13 modes
+[harness] ok   shred shred: original after a level cycle is identical
+[harness] ok   shred shred: frame has content (0.973 lit, 2 effects)
+[harness] diff shred shred balanced: mean 3.356 (best of 3 px shifts 24.463), max 140
+[harness] ok   shred shred balanced: aligned with original (no UV or crop offset)
+[harness] diff shred shred performance: mean 6.217 (best of 3 px shifts 21.525), max 113
+[harness] ok   shred shred performance: aligned with original (no UV or crop offset)
+[harness] ok   shred echo: original after a level cycle is identical
+[harness] ok   shred echo: frame has content (0.992 lit, 1 effects)
+[harness] diff shred echo balanced: mean 2.105 (best of 3 px shifts 26.592), max 48
+[harness] ok   shred echo balanced: aligned with original (no UV or crop offset)
+[harness] diff shred echo performance: mean 5.328 (best of 3 px shifts 23.287), max 61
+[harness] ok   shred echo performance: aligned with original (no UV or crop offset)
+[harness] ok   shred scan: original after a level cycle is identical
+[harness] ok   shred scan: frame has content (0.992 lit, 1 effects)
+[harness] diff shred scan balanced: mean 2.142 (best of 3 px shifts 24.997), max 171
+[harness] ok   shred scan balanced: aligned with original (no UV or crop offset)
+[harness] diff shred scan performance: mean 6.310 (best of 3 px shifts 21.868), max 174
+[harness] ok   shred scan performance: aligned with original (no UV or crop offset)
+[harness] ok   shred fault: original after a level cycle is identical
+[harness] ok   shred fault: frame has content (0.898 lit, 2 effects)
+[harness] diff shred fault balanced: mean 2.042 (best of 3 px shifts 23.350), max 175
+[harness] ok   shred fault balanced: aligned with original (no UV or crop offset)
+[harness] diff shred fault performance: mean 5.991 (best of 3 px shifts 20.717), max 175
+[harness] ok   shred fault performance: aligned with original (no UV or crop offset)
+[harness] ok   shred accordion: original after a level cycle is identical
+[harness] ok   shred accordion: frame has content (0.992 lit, 1 effects)
+[harness] diff shred accordion balanced: mean 2.372 (best of 3 px shifts 25.205), max 73
+[harness] ok   shred accordion balanced: aligned with original (no UV or crop offset)
+[harness] diff shred accordion performance: mean 5.097 (best of 3 px shifts 22.151), max 84
+[harness] ok   shred accordion performance: aligned with original (no UV or crop offset)
+[harness] ok   shred magnet: original after a level cycle is identical
+[harness] ok   shred magnet: frame has content (0.881 lit, 2 effects)
+[harness] diff shred magnet balanced: mean 1.890 (best of 3 px shifts 23.908), max 46
+[harness] ok   shred magnet balanced: aligned with original (no UV or crop offset)
+[harness] diff shred magnet performance: mean 4.853 (best of 3 px shifts 20.947), max 60
+[harness] ok   shred magnet performance: aligned with original (no UV or crop offset)
+[harness] ok   shred conveyor: original after a level cycle is identical
+[harness] ok   shred conveyor: frame has content (0.768 lit, 1 effects)
+[harness] diff shred conveyor balanced: mean 1.834 (best of 3 px shifts 20.716), max 150
+[harness] ok   shred conveyor balanced: aligned with original (no UV or crop offset)
+[harness] diff shred conveyor performance: mean 3.944 (best of 3 px shifts 18.222), max 122
+[harness] ok   shred conveyor performance: aligned with original (no UV or crop offset)
+[harness] ok   shred recursive: original after a level cycle is identical
+[harness] ok   shred recursive: frame has content (0.994 lit, 1 effects)
+[harness] diff shred recursive balanced: mean 1.844 (best of 3 px shifts 20.696), max 44
+[harness] ok   shred recursive balanced: aligned with original (no UV or crop offset)
+[harness] diff shred recursive performance: mean 4.823 (best of 3 px shifts 18.165), max 59
+[harness] ok   shred recursive performance: aligned with original (no UV or crop offset)
+[harness] ok   shred weave: original after a level cycle is identical
+[harness] ok   shred weave: frame has content (0.557 lit, 1 effects)
+[harness] diff shred weave balanced: mean 1.115 (best of 3 px shifts 13.800), max 58
+[harness] ok   shred weave balanced: aligned with original (no UV or crop offset)
+[harness] diff shred weave performance: mean 2.798 (best of 3 px shifts 12.196), max 75
+[harness] ok   shred weave performance: aligned with original (no UV or crop offset)
+[harness] ok   shred symmetry: original after a level cycle is identical
+[harness] ok   shred symmetry: frame has content (0.941 lit, 1 effects)
+[harness] diff shred symmetry balanced: mean 2.214 (best of 3 px shifts 25.133), max 142
+[harness] ok   shred symmetry balanced: aligned with original (no UV or crop offset)
+[harness] diff shred symmetry performance: mean 5.065 (best of 3 px shifts 22.161), max 175
+[harness] ok   shred symmetry performance: aligned with original (no UV or crop offset)
+[harness] ok   shred moire: original after a level cycle is identical
+[harness] ok   shred moire: frame has content (0.931 lit, 2 effects)
+[harness] diff shred moire balanced: mean 3.197 (best of 3 px shifts 26.024), max 249
+[harness] ok   shred moire balanced: aligned with original (no UV or crop offset)
+[harness] diff shred moire performance: mean 5.721 (best of 3 px shifts 22.960), max 255
+[harness] ok   shred moire performance: aligned with original (no UV or crop offset)
+[harness] ok   shred block: original after a level cycle is identical
+[harness] ok   shred block: frame has content (0.874 lit, 1 effects)
+[harness] diff shred block balanced: mean 1.110 (best of 3 px shifts 22.108), max 41
+[harness] ok   shred block balanced: aligned with original (no UV or crop offset)
+[harness] diff shred block performance: mean 5.539 (best of 3 px shifts 19.518), max 68
+[harness] ok   shred block performance: aligned with original (no UV or crop offset)
+[harness] ok   shred interrupt: original after a level cycle is identical
+[harness] ok   shred interrupt: frame has content (0.920 lit, 1 effects)
+[harness] diff shred interrupt balanced: mean 2.203 (best of 3 px shifts 24.326), max 132
+[harness] ok   shred interrupt balanced: aligned with original (no UV or crop offset)
+[harness] diff shred interrupt performance: mean 4.906 (best of 3 px shifts 21.385), max 142
+[harness] ok   shred interrupt performance: aligned with original (no UV or crop offset)
+[harness] ok   shred: original equals the pre-change scene on the same frames, 13 modes x 3 times, 36 with effects (max diff 0)
+[harness] ok   shred: the parity set includes active effects
+[harness] ok   shred: changing level never changes fragments, effect slots, timers or random state (0 mismatching steps of 7800)
+[harness] sheet sheet-shred.png (13 rows)
+[harness] ok   shred shred: 0 active effects rendered (0)
+[harness] diff shred shred fx0 balanced: mean 2.428 (best of 3 px shifts 24.583), max 58
+[harness] ok   shred shred fx0 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred shred fx0 performance: mean 5.010 (best of 3 px shifts 21.516), max 57
+[harness] ok   shred shred fx0 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred shred: 1 active effects rendered (1)
+[harness] diff shred shred fx1 balanced: mean 2.361 (best of 3 px shifts 26.217), max 53
+[harness] ok   shred shred fx1 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred shred fx1 performance: mean 5.010 (best of 3 px shifts 23.043), max 61
+[harness] ok   shred shred fx1 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred shred: 2 active effects rendered (2)
+[harness] diff shred shred fx2 balanced: mean 2.572 (best of 3 px shifts 20.952), max 78
+[harness] ok   shred shred fx2 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred shred fx2 performance: mean 4.591 (best of 3 px shifts 18.443), max 84
+[harness] ok   shred shred fx2 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred recursive: 0 active effects rendered (0)
+[harness] diff shred recursive fx0 balanced: mean 2.191 (best of 3 px shifts 20.392), max 47
+[harness] ok   shred recursive fx0 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred recursive fx0 performance: mean 4.555 (best of 3 px shifts 17.889), max 59
+[harness] ok   shred recursive fx0 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred recursive: 1 active effects rendered (1)
+[harness] diff shred recursive fx1 balanced: mean 2.425 (best of 3 px shifts 22.757), max 54
+[harness] ok   shred recursive fx1 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred recursive fx1 performance: mean 4.891 (best of 3 px shifts 20.041), max 59
+[harness] ok   shred recursive fx1 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred recursive: 2 active effects rendered (2)
+[harness] diff shred recursive fx2 balanced: mean 2.380 (best of 3 px shifts 15.297), max 82
+[harness] ok   shred recursive fx2 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred recursive fx2 performance: mean 4.464 (best of 3 px shifts 13.297), max 86
+[harness] ok   shred recursive fx2 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred moire: 0 active effects rendered (0)
+[harness] diff shred moire fx0 balanced: mean 2.054 (best of 3 px shifts 24.713), max 55
+[harness] ok   shred moire fx0 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred moire fx0 performance: mean 4.837 (best of 3 px shifts 21.694), max 61
+[harness] ok   shred moire fx0 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred moire: 1 active effects rendered (1)
+[harness] diff shred moire fx1 balanced: mean 2.265 (best of 3 px shifts 25.590), max 52
+[harness] ok   shred moire fx1 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred moire fx1 performance: mean 4.934 (best of 3 px shifts 22.460), max 62
+[harness] ok   shred moire fx1 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred moire: 2 active effects rendered (2)
+[harness] diff shred moire fx2 balanced: mean 2.494 (best of 3 px shifts 25.901), max 112
+[harness] ok   shred moire fx2 balanced: aligned with original (no UV or crop offset)
+[harness] diff shred moire fx2 performance: mean 5.324 (best of 3 px shifts 22.782), max 105
+[harness] ok   shred moire fx2 performance: aligned with original (no UV or crop offset)
+[harness] ok   shred: invert rendered through fragments at every level
+[harness] ok   shred: solarize rendered through fragments at every level
+[harness] ok   shred: recolor rendered through fragments at every level
+[harness] ok   shred: heatmap_recolor rendered through fragments at every level
+[harness] ok   shred: hue_rotate rendered through fragments at every level
+[harness] ok   shred: threshold rendered through fragments at every level
+[harness] ok   shred: dither rendered through fragments at every level
+[harness] ok   shred: channelshift rendered through fragments at every level
+[harness] ok   shred: bioluminescence rendered through fragments at every level
+[harness] ok   shred: chromatic_aberration rendered through fragments at every level
+[harness] ok   shred: edge_glow rendered through fragments at every level
+[harness] ok   shred: ink_outlines rendered through fragments at every level
+[harness] ok   shred: pixel_drift rendered through fragments at every level
+[harness] ok   shred: scanlines rendered through fragments at every level
+[harness] ok   shred: ascii_solarpunk rendered through fragments at every level
+[harness] ok   shred: pixel_sorting rendered through fragments at every level
+[harness] ok   shred: water_refraction rendered through fragments at every level
+[harness] shred: 17 of 17 candidates composed
+[harness] sheet sheet-shred-effects.png (26 rows)
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[harness] ok   effects: service for the shader comparison
+[harness] effect invert: mean diff vs original  balanced 0.07  performance 7.15
+[harness] effect solarize: mean diff vs original  balanced 2.94  performance 8.05
+[harness] effect recolor: mean diff vs original  balanced 0.18  performance 3.80
+[harness] effect heatmap_recolor: mean diff vs original  balanced 5.71  performance 11.25
+[harness] effect hue_rotate: mean diff vs original  balanced 0.00  performance 7.14
+[harness] effect threshold: mean diff vs original  balanced 16.64  performance 21.25
+[harness] effect dither: mean diff vs original  balanced 64.67  performance 66.76
+[harness] effect channelshift: mean diff vs original  balanced 1.00  performance 7.02
+[harness] effect bioluminescence: mean diff vs original  balanced 4.34  performance 9.30
+[harness] effect chromatic_aberration (pixel parameters scaled): mean diff vs original  balanced 1.25 (unscaled 2.95)  performance 7.11 (unscaled 10.30)
+[harness] ok   effects: chromatic_aberration is closer to the original with its pixel parameters scaled
+[harness] effect edge_glow: mean diff vs original  balanced 14.83  performance 24.35
+[harness] effect ink_outlines: mean diff vs original  balanced 15.91  performance 18.30
+[harness] effect pixel_drift (pixel parameters scaled): mean diff vs original  balanced 2.39 (unscaled 21.73)  performance 7.78 (unscaled 23.00)
+[harness] ok   effects: pixel_drift is closer to the original with its pixel parameters scaled
+[harness] effect scanlines: mean diff vs original  balanced 27.35  performance 27.56
+[harness] effect ascii_solarpunk (pixel parameters scaled): mean diff vs original  balanced 3.16 (unscaled 4.71)  performance 8.79 (unscaled 10.53)
+[harness] ok   effects: ascii_solarpunk is closer to the original with its pixel parameters scaled
+[harness] effect pixel_sorting (pixel parameters scaled): mean diff vs original  balanced 1.15 (unscaled 1.33)  performance 7.40 (unscaled 7.57)
+[harness] ok   effects: pixel_sorting is closer to the original with its pixel parameters scaled
+[harness] effect water_refraction (pixel parameters scaled): mean diff vs original  balanced 2.51 (unscaled 34.34)  performance 7.78 (unscaled 33.92)
+[harness] ok   effects: water_refraction is closer to the original with its pixel parameters scaled
+[harness] sheet sheet-shred-effects-fullframe.png (17 rows)
+[harness] turnover: 600 simulated s, 120 level changes, frames with 0/1/2 effects 657/1537/806, distinct effects 16
+[harness] ok   turnover covers zero, one and two active effects
+[harness] ok   turnover: GL objects unchanged (textures=46 fbos=19 programs=55)
+[ error ] RenderScale: target 0 at 640x360 could not be allocated; keeping the previous set
+[harness] ok   shred: forced failure of target 0 is reported
+[harness] ok   shred: failure keeps all four targets, the level and the GL objects
+[harness] ok   shred: output unchanged after the failure
+[ error ] RenderScale: target 1 at 640x360 could not be allocated; keeping the previous set
+[harness] ok   shred: forced failure of target 1 is reported
+[harness] ok   shred: failure keeps all four targets, the level and the GL objects
+[harness] ok   shred: output unchanged after the failure
+[ error ] RenderScale: target 2 at 640x360 could not be allocated; keeping the previous set
+[harness] ok   shred: forced failure of target 2 is reported
+[harness] ok   shred: failure keeps all four targets, the level and the GL objects
+[harness] ok   shred: output unchanged after the failure
+[ error ] RenderScale: target 3 at 640x360 could not be allocated; keeping the previous set
+[harness] ok   shred: forced failure of target 3 is reported
+[harness] ok   shred: failure keeps all four targets, the level and the GL objects
+[harness] ok   shred: output unchanged after the failure
+[harness] desktop draw ms shred shred fx0 original: 0.526
+[harness] desktop draw ms shred shred fx0 balanced: 0.374
+[harness] desktop draw ms shred shred fx0 performance: 0.271
+[harness] desktop draw ms shred shred fx2 original: 1.322
+[harness] desktop draw ms shred shred fx2 balanced: 0.878
+[harness] desktop draw ms shred shred fx2 performance: 0.566
+[harness] desktop draw ms shred recursive fx0 original: 0.520
+[harness] desktop draw ms shred recursive fx0 balanced: 0.376
+[harness] desktop draw ms shred recursive fx0 performance: 0.287
+[harness] desktop draw ms shred recursive fx2 original: 1.305
+[harness] desktop draw ms shred recursive fx2 balanced: 0.876
+[harness] desktop draw ms shred recursive fx2 performance: 0.558
+[harness] desktop draw ms shred moire fx0 original: 0.535
+[harness] desktop draw ms shred moire fx0 balanced: 0.389
+[harness] desktop draw ms shred moire fx0 performance: 0.281
+[harness] desktop draw ms shred moire fx2 original: 1.355
+[harness] desktop draw ms shred moire fx2 balanced: 0.912
+[harness] desktop draw ms shred moire fx2 performance: 0.591
+[harness] ok   shred checks left no GL error
+[harness] -- mosaic-assembly OPEN_SLOT_PUZZLE original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[harness] -- check
+[harness] ok   matrix mosaic-assembly OPEN_SLOT_PUZZLE original effective, targets 1280x720
+[harness] -- mosaic-assembly OPEN_SLOT_PUZZLE balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly OPEN_SLOT_PUZZLE balanced effective, targets 960x540
+[harness] -- mosaic-assembly OPEN_SLOT_PUZZLE performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly OPEN_SLOT_PUZZLE performance effective, targets 640x360
+[harness] -- mosaic-assembly MIRROR_QUARTET original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly MIRROR_QUARTET original effective, targets 1280x720
+[harness] -- mosaic-assembly MIRROR_QUARTET balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly MIRROR_QUARTET balanced effective, targets 960x540
+[harness] -- mosaic-assembly MIRROR_QUARTET performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly MIRROR_QUARTET performance effective, targets 640x360
+[harness] -- mosaic-assembly KALEIDOSCOPE_FIELD original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly KALEIDOSCOPE_FIELD original effective, targets 1280x720
+[harness] -- mosaic-assembly KALEIDOSCOPE_FIELD balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly KALEIDOSCOPE_FIELD balanced effective, targets 960x540
+[harness] -- mosaic-assembly KALEIDOSCOPE_FIELD performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly KALEIDOSCOPE_FIELD performance effective, targets 640x360
+[harness] -- mosaic-assembly CHROMATIC_OCCUPATION original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHROMATIC_OCCUPATION original effective, targets 1280x720
+[harness] -- mosaic-assembly CHROMATIC_OCCUPATION balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHROMATIC_OCCUPATION balanced effective, targets 960x540
+[harness] -- mosaic-assembly CHROMATIC_OCCUPATION performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHROMATIC_OCCUPATION performance effective, targets 640x360
+[harness] -- mosaic-assembly DISSOLVING_GRID original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly DISSOLVING_GRID original effective, targets 1280x720
+[harness] -- mosaic-assembly DISSOLVING_GRID balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly DISSOLVING_GRID balanced effective, targets 960x540
+[harness] -- mosaic-assembly DISSOLVING_GRID performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly DISSOLVING_GRID performance effective, targets 640x360
+[harness] -- mosaic-assembly ECHO_MATRIX original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly ECHO_MATRIX original effective, targets 1280x720
+[harness] -- mosaic-assembly ECHO_MATRIX balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly ECHO_MATRIX balanced effective, targets 960x540
+[harness] -- mosaic-assembly ECHO_MATRIX performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly ECHO_MATRIX performance effective, targets 640x360
+[harness] -- mosaic-assembly CHECKERBOARD_EXCHANGE original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHECKERBOARD_EXCHANGE original effective, targets 1280x720
+[harness] -- mosaic-assembly CHECKERBOARD_EXCHANGE balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHECKERBOARD_EXCHANGE balanced effective, targets 960x540
+[harness] -- mosaic-assembly CHECKERBOARD_EXCHANGE performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHECKERBOARD_EXCHANGE performance effective, targets 640x360
+[harness] -- mosaic-assembly CELLULAR_GROWTH original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CELLULAR_GROWTH original effective, targets 1280x720
+[harness] -- mosaic-assembly CELLULAR_GROWTH balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CELLULAR_GROWTH balanced effective, targets 960x540
+[harness] -- mosaic-assembly CELLULAR_GROWTH performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CELLULAR_GROWTH performance effective, targets 640x360
+[harness] -- mosaic-assembly HIERARCHICAL_MOSAIC original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly HIERARCHICAL_MOSAIC original effective, targets 1280x720
+[harness] -- mosaic-assembly HIERARCHICAL_MOSAIC balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly HIERARCHICAL_MOSAIC balanced effective, targets 960x540
+[harness] -- mosaic-assembly HIERARCHICAL_MOSAIC performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly HIERARCHICAL_MOSAIC performance effective, targets 640x360
+[harness] -- mosaic-assembly CHROMATIC_EXCAVATION original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHROMATIC_EXCAVATION original effective, targets 1280x720
+[harness] -- mosaic-assembly CHROMATIC_EXCAVATION balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHROMATIC_EXCAVATION balanced effective, targets 960x540
+[harness] -- mosaic-assembly CHROMATIC_EXCAVATION performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly CHROMATIC_EXCAVATION performance effective, targets 640x360
+[harness] -- mosaic-assembly DOMINO_TRANSLATION original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly DOMINO_TRANSLATION original effective, targets 1280x720
+[harness] -- mosaic-assembly DOMINO_TRANSLATION balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly DOMINO_TRANSLATION balanced effective, targets 960x540
+[harness] -- mosaic-assembly DOMINO_TRANSLATION performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly DOMINO_TRANSLATION performance effective, targets 640x360
+[harness] -- mosaic-assembly SYMMETRY_COLLAPSE original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly SYMMETRY_COLLAPSE original effective, targets 1280x720
+[harness] -- mosaic-assembly SYMMETRY_COLLAPSE balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly SYMMETRY_COLLAPSE balanced effective, targets 960x540
+[harness] -- mosaic-assembly SYMMETRY_COLLAPSE performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly SYMMETRY_COLLAPSE performance effective, targets 640x360
+[harness] -- mosaic-assembly TRAVELING_APERTURE original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly TRAVELING_APERTURE original effective, targets 1280x720
+[harness] -- mosaic-assembly TRAVELING_APERTURE balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly TRAVELING_APERTURE balanced effective, targets 960x540
+[harness] -- mosaic-assembly TRAVELING_APERTURE performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly TRAVELING_APERTURE performance effective, targets 640x360
+[harness] -- mosaic-assembly BLOCK_SLIDE original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly BLOCK_SLIDE original effective, targets 1280x720
+[harness] -- mosaic-assembly BLOCK_SLIDE balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly BLOCK_SLIDE balanced effective, targets 960x540
+[harness] -- mosaic-assembly BLOCK_SLIDE performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix mosaic-assembly BLOCK_SLIDE performance effective, targets 640x360
+[harness] -- mosaic-assembly cycle 1 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 1 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 1 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 1: textures=31 fbos=4 programs=1 rssMiB=157.8
+[harness] -- mosaic-assembly cycle 2 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 2 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 2 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 2: textures=31 fbos=4 programs=1 rssMiB=157.9
+[harness] -- mosaic-assembly cycle 3 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 3 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 3 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 3: textures=31 fbos=4 programs=1 rssMiB=157.6
+[harness] -- mosaic-assembly cycle 4 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 4 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 4 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 4: textures=31 fbos=4 programs=1 rssMiB=157.9
+[harness] -- mosaic-assembly cycle 5 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 5 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 5 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 5: textures=31 fbos=4 programs=1 rssMiB=157.3
+[harness] -- mosaic-assembly cycle 6 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 6 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 6 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 6: textures=31 fbos=4 programs=1 rssMiB=157.5
+[harness] -- mosaic-assembly cycle 7 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 7 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 7 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 7: textures=31 fbos=4 programs=1 rssMiB=157.8
+[harness] -- mosaic-assembly cycle 8 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 8 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 8 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 8: textures=31 fbos=4 programs=1 rssMiB=157.2
+[harness] -- mosaic-assembly cycle 9 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 9 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 9 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 9: textures=31 fbos=4 programs=1 rssMiB=157.0
+[harness] -- mosaic-assembly cycle 10 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 10 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- mosaic-assembly cycle 10 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources mosaic-assembly cycle 10: textures=31 fbos=4 programs=1 rssMiB=157.1
+[harness] ok   mosaic-assembly: 10 cycles, no progressive GL object growth (cycle 2: textures=31 fbos=4 programs=1; cycle 10: textures=31 fbos=4 programs=1)
+[harness] ok   mosaic-assembly: no progressive resident-memory growth, cycle 2 -> 10: -0.8 MiB
+[harness] -- dynamic
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: watching "mosaic-assembly" [BLOCK_SLIDE]: effective original, 3 eligible
+[harness] -- mosaic-assembly dynamic starts at original
+[harness] -- settle
+[harness] -- check
+[harness] ok   dynamic active at original and saved | mosaic-assembly [BLOCK_SLIDE] setting dynamic, effective original
+[harness] -- mosaic-assembly load -> balanced
+[notice ] AdaptiveQuality: request #1 "mosaic-assembly" original -> balanced (frame time)
+[notice ] AdaptiveQuality: request #1 applied: effective balanced
+[harness] -- mosaic-assembly load -> performance
+[notice ] AdaptiveQuality: request #2 "mosaic-assembly" balanced -> performance (frame time)
+[notice ] AdaptiveQuality: request #2 applied: effective performance
+[harness] -- settle
+[harness] -- check
+[harness] ok   downshifts reached 640x360 targets
+[harness] ok   after downshifts: same VideoPlaybackService
+[harness] ok   after downshifts: playhead progressing, no reload [media=media.auto.497121bc activation=1 position=8.07s] -> [media=media.auto.497121bc activation=1 position=13.08s]
+[harness] -- mosaic-assembly healthy -> balanced
+[notice ] AdaptiveQuality: request #3 "mosaic-assembly" performance -> balanced (recovery)
+[notice ] AdaptiveQuality: request #3 applied: effective balanced
+[harness] -- mosaic-assembly healthy -> original
+[notice ] AdaptiveQuality: request #4 "mosaic-assembly" balanced -> original (recovery)
+[notice ] AdaptiveQuality: request #4 applied: effective original
+[harness] -- check
+[harness] ok   recovery restored 1280x720 targets
+[harness] ok   after recovery: same VideoPlaybackService
+[harness] ok   after recovery: playhead progressing, no reload [media=media.auto.497121bc activation=1 position=13.11s] -> [media=media.auto.497121bc activation=1 position=19.15s]
+[harness] -- mosaic-assembly heat -> balanced
+[notice ] AdaptiveQuality: request #5 "mosaic-assembly" original -> balanced (temperature)
+[notice ] AdaptiveQuality: request #5 applied: effective balanced
+[harness] -- hold
+[harness] -- mode switch while reduced
+[notice ] AdaptiveQuality: "mosaic-assembly" now [ECHO_MATRIX]: effective balanced, 3 eligible
+[harness] -- settle
+[harness] -- check
+[harness] ok   the level carries across a mode change | mosaic-assembly [ECHO_MATRIX] setting dynamic, effective balanced
+[harness] -- mosaic-assembly: mode change while a request is pending
+[notice ] AdaptiveQuality: request #6 "mosaic-assembly" balanced -> performance (frame time)
+[notice ] AdaptiveQuality: request #6 invalidated: capability changed
+[notice ] AdaptiveQuality: "mosaic-assembly" now [OPEN_SLOT_PUZZLE]: effective balanced, 3 eligible
+[harness] -- settle
+[harness] -- check
+[harness] ok   mode change invalidates the pending request | mosaic-assembly [OPEN_SLOT_PUZZLE] setting dynamic, effective balanced
+[harness] -- mosaic-assembly: deactivate while a request is pending
+[notice ] AdaptiveQuality: request #7 "mosaic-assembly" balanced -> performance (frame time)
+[notice ] SceneManager: PreviousScene accepted: "mosaic-assembly" -> "shred-reconstruction"
+[notice ] AdaptiveQuality: request #7 invalidated: scene is not live
+[harness] -- transition away
+[notice ] VideoEffectService: load report: requested=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) registered=20 (ascii_solarpunk, bioluminescence, channelshift, chromatic_aberration, desaturate, dither, edge_glow, erosion_accumulation, heatmap_recolor, hue_rotate, ink_outlines, invert, motion_composite, pixel_drift, pixel_sorting, recolor, scanlines, solarize, threshold, water_refraction) skipped=0 missing=0 failed=0 unsupported=0 fallback=0 
+[notice ] SceneManager: scene "shred-reconstruction" is now the active owner
+[notice ] AdaptiveQuality: watching "shred-reconstruction" [shred]: effective original, 3 eligible
+[harness] -- check
+[harness] ok   deactivation invalidates the pending request, never applied
+[harness] -- switch to mosaic-assembly
+[notice ] SceneManager: NextScene accepted: "shred-reconstruction" -> "mosaic-assembly"
+[notice ] SceneManager: scene "mosaic-assembly" is now the active owner
+[notice ] AdaptiveQuality: watching "mosaic-assembly" [OPEN_SLOT_PUZZLE]: effective balanced, 3 eligible
+[harness] -- re-entry
+[harness] -- check
+[harness] ok   re-entry keeps the retained level | mosaic-assembly [OPEN_SLOT_PUZZLE] setting dynamic, effective balanced
+[harness] -- check settings
+[harness] ok   automatic changes were not persisted
+[harness] -- mosaic-assembly fixed original while reduced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- mosaic-assembly fixed performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting)
+[harness] -- mosaic-assembly dynamic after a fixed level starts at original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (dynamic starts at the top)
+[notice ] AdaptiveQuality: watching "mosaic-assembly" [OPEN_SLOT_PUZZLE]: effective original, 3 eligible
+[harness] -- inject allocation failure
+[harness] -- failure: bounded retries
+[notice ] AdaptiveQuality: request #8 "mosaic-assembly" original -> balanced (frame time)
+[ error ] RenderScale: target 1 at 960x540 could not be allocated; keeping the previous set
+[warning] AdaptiveQuality: request #8 FAILED: effective original (consecutive failures 1, will retry after backoff)
+[notice ] AdaptiveQuality: request #9 "mosaic-assembly" original -> balanced (frame time)
+[ error ] RenderScale: target 1 at 960x540 could not be allocated; keeping the previous set
+[warning] AdaptiveQuality: request #9 FAILED: effective original (consecutive failures 2, suspended for this activation)
+[warning] AdaptiveQuality: cooldown SUPPRESSED for "mosaic-assembly" (frame time pressure, no quality step available on original): no scene switch is performed; this is not thermal protection
+[harness] -- check
+[harness] ok   forced failure under dynamic: 2 attempts, suspended, all targets stay 1280x720 (2) | mosaic-assembly [OPEN_SLOT_PUZZLE] setting dynamic, effective original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[ error ] RenderScale: target 1 at 640x360 could not be allocated; keeping the previous set
+[warning] AdaptiveQuality: "mosaic-assembly" -> performance (fixed setting) FAILED: effective original
+[harness] -- failure under a fixed setting
+[harness] -- check
+[harness] ok   fixed setting: one failed attempt, no retry loop, original retained | mosaic-assembly [OPEN_SLOT_PUZZLE] setting performance, effective original
+[harness] -- mosaic-assembly recovers on the next setting change
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> balanced (fixed setting)
+[harness] -- screenshot
+[harness] -- capture
+[harness] -- mosaic-assembly original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "mosaic-assembly" -> original (fixed setting)
+[harness] -- switch to shred-reconstruction
+[notice ] SceneManager: PreviousScene accepted: "mosaic-assembly" -> "shred-reconstruction"
+[notice ] SceneManager: scene "shred-reconstruction" is now the active owner
+[harness] -- shred-reconstruction shred original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[harness] -- check
+[harness] ok   matrix shred-reconstruction shred original effective, targets 1280x720
+[harness] -- shred-reconstruction shred balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction shred balanced effective, targets 960x540
+[harness] -- shred-reconstruction shred performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction shred performance effective, targets 640x360
+[harness] -- shred-reconstruction echo original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction echo original effective, targets 1280x720
+[harness] -- shred-reconstruction echo balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction echo balanced effective, targets 960x540
+[harness] -- shred-reconstruction echo performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction echo performance effective, targets 640x360
+[harness] -- shred-reconstruction scan original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction scan original effective, targets 1280x720
+[harness] -- shred-reconstruction scan balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction scan balanced effective, targets 960x540
+[harness] -- shred-reconstruction scan performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction scan performance effective, targets 640x360
+[harness] -- shred-reconstruction fault original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction fault original effective, targets 1280x720
+[harness] -- shred-reconstruction fault balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction fault balanced effective, targets 960x540
+[harness] -- shred-reconstruction fault performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction fault performance effective, targets 640x360
+[harness] -- shred-reconstruction accordion original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction accordion original effective, targets 1280x720
+[harness] -- shred-reconstruction accordion balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction accordion balanced effective, targets 960x540
+[harness] -- shred-reconstruction accordion performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction accordion performance effective, targets 640x360
+[harness] -- shred-reconstruction magnet original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction magnet original effective, targets 1280x720
+[harness] -- shred-reconstruction magnet balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction magnet balanced effective, targets 960x540
+[harness] -- shred-reconstruction magnet performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction magnet performance effective, targets 640x360
+[harness] -- shred-reconstruction conveyor original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction conveyor original effective, targets 1280x720
+[harness] -- shred-reconstruction conveyor balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction conveyor balanced effective, targets 960x540
+[harness] -- shred-reconstruction conveyor performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction conveyor performance effective, targets 640x360
+[harness] -- shred-reconstruction recursive original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction recursive original effective, targets 1280x720
+[harness] -- shred-reconstruction recursive balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction recursive balanced effective, targets 960x540
+[harness] -- shred-reconstruction recursive performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction recursive performance effective, targets 640x360
+[harness] -- shred-reconstruction weave original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction weave original effective, targets 1280x720
+[harness] -- shred-reconstruction weave balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction weave balanced effective, targets 960x540
+[harness] -- shred-reconstruction weave performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction weave performance effective, targets 640x360
+[harness] -- shred-reconstruction symmetry original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction symmetry original effective, targets 1280x720
+[harness] -- shred-reconstruction symmetry balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction symmetry balanced effective, targets 960x540
+[harness] -- shred-reconstruction symmetry performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction symmetry performance effective, targets 640x360
+[harness] -- shred-reconstruction moire original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction moire original effective, targets 1280x720
+[harness] -- shred-reconstruction moire balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction moire balanced effective, targets 960x540
+[harness] -- shred-reconstruction moire performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction moire performance effective, targets 640x360
+[harness] -- shred-reconstruction block original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction block original effective, targets 1280x720
+[harness] -- shred-reconstruction block balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction block balanced effective, targets 960x540
+[harness] -- shred-reconstruction block performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction block performance effective, targets 640x360
+[harness] -- shred-reconstruction interrupt original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction interrupt original effective, targets 1280x720
+[harness] -- shred-reconstruction interrupt balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction interrupt balanced effective, targets 960x540
+[harness] -- shred-reconstruction interrupt performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- check
+[harness] ok   matrix shred-reconstruction interrupt performance effective, targets 640x360
+[harness] -- shred-reconstruction cycle 1 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 1 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 1 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 1: textures=35 fbos=8 programs=19 rssMiB=146.0
+[harness] -- shred-reconstruction cycle 2 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 2 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 2 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 2: textures=35 fbos=8 programs=19 rssMiB=146.6
+[harness] -- shred-reconstruction cycle 3 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 3 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 3 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 3: textures=35 fbos=8 programs=19 rssMiB=145.9
+[harness] -- shred-reconstruction cycle 4 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 4 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 4 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 4: textures=35 fbos=8 programs=19 rssMiB=146.3
+[harness] -- shred-reconstruction cycle 5 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 5 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 5 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 5: textures=35 fbos=8 programs=19 rssMiB=146.0
+[harness] -- shred-reconstruction cycle 6 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 6 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 6 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 6: textures=35 fbos=8 programs=19 rssMiB=146.4
+[harness] -- shred-reconstruction cycle 7 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 7 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 7 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 7: textures=35 fbos=8 programs=19 rssMiB=145.7
+[harness] -- shred-reconstruction cycle 8 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 8 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 8 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 8: textures=35 fbos=8 programs=19 rssMiB=145.7
+[harness] -- shred-reconstruction cycle 9 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 9 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 9 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 9: textures=35 fbos=8 programs=19 rssMiB=145.2
+[harness] -- shred-reconstruction cycle 10 balanced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 10 performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- shred-reconstruction cycle 10 original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- render
+[harness] -- check
+[harness] -- resources
+[harness] resources shred-reconstruction cycle 10: textures=35 fbos=8 programs=19 rssMiB=145.7
+[harness] ok   shred-reconstruction: 10 cycles, no progressive GL object growth (cycle 2: textures=35 fbos=8 programs=19; cycle 10: textures=35 fbos=8 programs=19)
+[harness] ok   shred-reconstruction: no progressive resident-memory growth, cycle 2 -> 10: -0.9 MiB
+[harness] -- dynamic
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: watching "shred-reconstruction" [interrupt]: effective original, 3 eligible
+[harness] -- shred-reconstruction dynamic starts at original
+[harness] -- settle
+[harness] -- check
+[harness] ok   dynamic active at original and saved | shred-reconstruction [interrupt] setting dynamic, effective original
+[harness] -- shred-reconstruction load -> balanced
+[notice ] AdaptiveQuality: request #10 "shred-reconstruction" original -> balanced (frame time)
+[notice ] AdaptiveQuality: request #10 applied: effective balanced
+[harness] -- shred-reconstruction load -> performance
+[notice ] AdaptiveQuality: request #11 "shred-reconstruction" balanced -> performance (frame time)
+[notice ] AdaptiveQuality: request #11 applied: effective performance
+[harness] -- settle
+[harness] -- check
+[harness] ok   downshifts reached 640x360 targets
+[harness] ok   after downshifts: same VideoPlaybackService
+[harness] ok   after downshifts: playhead progressing, no reload [media=media.auto.497121bc activation=1 position=5.14s] -> [media=media.auto.497121bc activation=1 position=10.14s]
+[harness] -- shred-reconstruction healthy -> balanced
+[notice ] AdaptiveQuality: request #12 "shred-reconstruction" performance -> balanced (recovery)
+[notice ] AdaptiveQuality: request #12 applied: effective balanced
+[harness] -- shred-reconstruction healthy -> original
+[notice ] AdaptiveQuality: request #13 "shred-reconstruction" balanced -> original (recovery)
+[notice ] AdaptiveQuality: request #13 applied: effective original
+[harness] -- check
+[harness] ok   recovery restored 1280x720 targets
+[harness] ok   after recovery: same VideoPlaybackService
+[harness] ok   after recovery: playhead progressing, no reload [media=media.auto.497121bc activation=1 position=10.21s] -> [media=media.auto.497121bc activation=1 position=16.68s]
+[harness] -- shred-reconstruction heat -> balanced
+[notice ] AdaptiveQuality: request #14 "shred-reconstruction" original -> balanced (temperature)
+[notice ] AdaptiveQuality: request #14 applied: effective balanced
+[harness] -- hold
+[harness] -- mode switch while reduced
+[notice ] AdaptiveQuality: "shred-reconstruction" now [moire]: effective balanced, 3 eligible
+[harness] -- settle
+[harness] -- check
+[harness] ok   the level carries across a mode change | shred-reconstruction [moire] setting dynamic, effective balanced
+[harness] -- shred-reconstruction: mode change while a request is pending
+[notice ] AdaptiveQuality: request #15 "shred-reconstruction" balanced -> performance (frame time)
+[notice ] AdaptiveQuality: request #15 invalidated: capability changed
+[notice ] AdaptiveQuality: "shred-reconstruction" now [shred]: effective balanced, 3 eligible
+[harness] -- settle
+[harness] -- check
+[harness] ok   mode change invalidates the pending request | shred-reconstruction [shred] setting dynamic, effective balanced
+[harness] -- shred-reconstruction: deactivate while a request is pending
+[notice ] AdaptiveQuality: request #16 "shred-reconstruction" balanced -> performance (frame time)
+[notice ] SceneManager: NextScene accepted: "shred-reconstruction" -> "mosaic-assembly"
+[notice ] AdaptiveQuality: request #16 invalidated: scene is not live
+[harness] -- transition away
+[notice ] SceneManager: scene "mosaic-assembly" is now the active owner
+[notice ] AdaptiveQuality: watching "mosaic-assembly" [OPEN_SLOT_PUZZLE]: effective original, 3 eligible
+[harness] -- check
+[harness] ok   deactivation invalidates the pending request, never applied
+[harness] -- switch to shred-reconstruction
+[notice ] SceneManager: PreviousScene accepted: "mosaic-assembly" -> "shred-reconstruction"
+[notice ] SceneManager: scene "shred-reconstruction" is now the active owner
+[notice ] AdaptiveQuality: watching "shred-reconstruction" [shred]: effective balanced, 3 eligible
+[harness] -- re-entry
+[harness] -- check
+[harness] ok   re-entry keeps the retained level | shred-reconstruction [shred] setting dynamic, effective balanced
+[harness] -- check settings
+[harness] ok   automatic changes were not persisted
+[harness] -- shred-reconstruction fixed original while reduced
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- shred-reconstruction fixed performance
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[harness] -- shred-reconstruction dynamic after a fixed level starts at original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (dynamic starts at the top)
+[notice ] AdaptiveQuality: watching "shred-reconstruction" [shred]: effective original, 3 eligible
+[harness] -- inject allocation failure
+[harness] -- failure: bounded retries
+[notice ] AdaptiveQuality: request #17 "shred-reconstruction" original -> balanced (frame time)
+[ error ] RenderScale: target 3 at 960x540 could not be allocated; keeping the previous set
+[warning] AdaptiveQuality: request #17 FAILED: effective original (consecutive failures 1, will retry after backoff)
+[notice ] AdaptiveQuality: request #18 "shred-reconstruction" original -> balanced (frame time)
+[ error ] RenderScale: target 3 at 960x540 could not be allocated; keeping the previous set
+[warning] AdaptiveQuality: request #18 FAILED: effective original (consecutive failures 2, suspended for this activation)
+[warning] AdaptiveQuality: cooldown SUPPRESSED for "shred-reconstruction" (frame time pressure, no quality step available on original): no scene switch is performed; this is not thermal protection
+[harness] -- check
+[harness] ok   forced failure under dynamic: 2 attempts, suspended, all targets stay 1280x720 (2) | shred-reconstruction [shred] setting dynamic, effective original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[ error ] RenderScale: target 3 at 640x360 could not be allocated; keeping the previous set
+[warning] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting) FAILED: effective original
+[harness] -- failure under a fixed setting
+[harness] -- check
+[harness] ok   fixed setting: one failed attempt, no retry loop, original retained | shred-reconstruction [shred] setting performance, effective original
+[harness] -- shred-reconstruction recovers on the next setting change
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> balanced (fixed setting)
+[harness] -- screenshot
+[harness] -- capture
+[harness] -- shred-reconstruction original
+[notice ] Installation: settings saved to <out>/scale5/settings-scale.json
+[notice ] AdaptiveQuality: "shred-reconstruction" -> original (fixed setting)
+[harness] -- matrix summary
+[harness] ok   81 mode/level combinations effective in the real runtime (81)
+[harness] runtime applies 159
+[harness] -- playhead
+[harness] -- video
+[harness] ok   end of run: same VideoPlaybackService
+[harness] ok   end of run: playhead progressing, no reload [media=media.auto.497121bc activation=1 position=20.32s] -> [media=media.auto.497121bc activation=1 position=22.46s]
+[harness] ok   no GL error after any runtime draw (0)
+[harness] RESULT mode=scale 308/308 checks passed

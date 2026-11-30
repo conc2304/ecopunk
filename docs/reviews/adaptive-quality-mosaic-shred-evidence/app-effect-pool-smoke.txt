@@ -1,0 +1,16 @@
+[notice ] ShredReconstruction: diagnostic effect pool: edge_glow,pixel_sorting
+[notice ] AdaptiveQuality: Shred Reconstruction render-scale levels enabled (unqualified, test only)
+[notice ] ShredReconstruction: effects drawn 0 [|] at 0 s
+[notice ] AdaptiveQuality: "shred-reconstruction" -> performance (fixed setting)
+[notice ] ShredReconstruction: effects drawn 1 [edge_glow|] at 11.3332 s
+[notice ] ShredReconstruction: effects drawn 0 [|] at 21.1665 s
+[notice ] ShredReconstruction: effects drawn 1 [edge_glow|] at 21.4665 s
+[notice ] ShredReconstruction: effects drawn 2 [edge_glow|pixel_sorting] at 23.5664 s
+[notice ] ShredReconstruction: effects drawn 1 [|pixel_sorting] at 33.333 s
+[notice ] ShredReconstruction: effects drawn 2 [edge_glow|pixel_sorting] at 34.3997 s
+[notice ] ShredReconstruction: effects drawn 1 [|pixel_sorting] at 41.0996 s
+[notice ] ShredReconstruction: effects drawn 0 [|] at 45.6996 s
+[notice ] ShredReconstruction: effects drawn 1 [|pixel_sorting] at 46.0996 s
+[notice ] ShredReconstruction: effects drawn 0 [|] at 50.1995 s
+[notice ] ShredReconstruction: effects drawn 1 [pixel_sorting|] at 57.6328 s
+[notice ] ShredReconstruction: effects drawn 2 [pixel_sorting|edge_glow] at 60.5327 s

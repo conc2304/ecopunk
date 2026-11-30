@@ -1,0 +1,8 @@
+[harness] RESULT mode=off 7/7 checks passed
+[warning] AdaptiveQuality: request #27 FAILED: effective original (consecutive failures 1, will retry after backoff)
+[warning] AdaptiveQuality: request #28 FAILED: effective original (consecutive failures 2, suspended for this activation)
+[harness] RESULT mode=cycles 175/175 checks passed
+[harness] RESULT mode=defaults 7/7 checks passed
+[harness] RESULT mode=real 2/2 checks passed
+[harness] RESULT mode=optical 144/144 checks passed
+[harness] RESULT mode=optical-off 14/14 checks passed
