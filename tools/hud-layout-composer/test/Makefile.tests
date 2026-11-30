@@ -5,7 +5,7 @@ ifndef OF_ROOT
 	OF_ROOT = ../../../../../..
 endif
 CXXFLAGS = -std=c++17 -Wall -Wextra -I$(OF_ROOT)/libs/json/include -I../core \
-	-DBLUEPRINT_V3_PATH='"$(abspath ../../../docs/hud-art/blueprint-v3-reference/regions.json)"'
+	-DBLUEPRINT_V3_PATH='"$(abspath ../../../docs/hud-art/blueprint-v4-reference/regions.json)"'
 SRC = hud_layout_composer_tests.cpp ../core/HudLayoutComposer.cpp
 BIN = hud_layout_composer_tests
 .PHONY: test clean

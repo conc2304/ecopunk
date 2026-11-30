@@ -316,9 +316,9 @@ void testRendererSnapshotIntegration() {
 	const auto* cpu = r.vitalsDrawFor("universal.vitals.cpu");
 	const auto* gpu = r.vitalsDrawFor("universal.vitals.gpu_temp");
 	const auto* rss = r.vitalsDrawFor("universal.vitals.rss");
-	CHECK(fps && near(fps->slotWidth, 81.92f) && near(fps->slotHeight, 115.2f), "flexible.primary slot = 81.92 x 115.2 (5 dial columns of 409.6)");
-	CHECK(rss && near(rss->slotWidth, 81.92f) && near(rss->slotHeight, 115.2f), "all five vitals share the 81.92 px dial column");
-	CHECK(fps && fps->plotW > 60.0f && fps->plotH >= 90.0f, "plot area legible (" + std::to_string(fps ? fps->plotW : 0) + " x " + std::to_string(fps ? fps->plotH : 0) + ")");
+	CHECK(fps && near(fps->slotWidth, 81.92f) && near(fps->slotHeight, 83.2f), "flexible.primary slot = 81.92 x 83.2 (5 dial columns of 409.6)");
+	CHECK(rss && near(rss->slotWidth, 81.92f) && near(rss->slotHeight, 83.2f), "all five vitals share the 81.92 px dial column");
+	CHECK(fps && fps->plotW > 60.0f && fps->plotH >= 70.0f, "plot area legible (" + std::to_string(fps ? fps->plotW : 0) + " x " + std::to_string(fps ? fps->plotH : 0) + ")");
 	CHECK(rss && rss->trace.state() == State::Valid && std::strcmp(rss->trace.valueText(), "200 MiB") == 0, std::string("rss value: ") + (rss ? rss->trace.valueText() : "?"));
 	CHECK(cpu && cpu->trace.state() == State::Valid && std::strcmp(cpu->trace.valueText(), "25 %") == 0, std::string("cpu value: ") + (cpu ? cpu->trace.valueText() : "?"));
 	CHECK(gpu && std::strcmp(gpu->trace.valueText(), "47.0 C") == 0, std::string("gpu value: ") + (gpu ? gpu->trace.valueText() : "?"));

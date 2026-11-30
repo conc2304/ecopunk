@@ -59,12 +59,12 @@
     {
       "regionId": "flexible.secondary_a",
       "x": 25.6,
-      "y": 583.2
+      "y": 551.2
     },
     {
       "regionId": "flexible.secondary_b",
       "x": 243.2,
-      "y": 583.2
+      "y": 551.2
     },
     {
       "regionId": "controls.scene_previous",

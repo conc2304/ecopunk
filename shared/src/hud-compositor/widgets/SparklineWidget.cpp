@@ -30,17 +30,23 @@ void SparklineWidget::drawVitals(const ofRectangle& bounds, const HudWidgetColor
 	ofEnableAlphaBlending();
 
 	const float cx = bounds.x + bounds.width * 0.5f;
+	// Compact vertical stack: label, dial, value. The dial is centred in the
+	// space between the two text lines.
+	const float labelBaseline = bounds.y + 9.0f + kBitmapCapHeight;
+	const float valueBaseline = bounds.getBottom() - 6.0f;
+	const float arcTop = labelBaseline + 7.0f;
+	const float arcBottom = valueBaseline - kBitmapCapHeight - 9.0f;
 	// Label (top, centred, caption colour).
 	ofSetColor(colors.caption);
 	if (!input.captionText.empty()) {
 		const auto& caption = textCache_.truncateToWidth(input.captionText, bounds.width - 2.0f * kVitalsPad);
-		drawText(caption.text, cx - caption.widthLocal * 0.5f, bounds.y + 6.0f + kBitmapCapHeight);
+		drawText(caption.text, cx - caption.widthLocal * 0.5f, labelBaseline);
 	}
 
 	// Arc (top half, 180 -> 360 degrees).
-	const float r = std::max(8.0f, std::min(bounds.width * 0.5f - 8.0f, bounds.height * 0.34f));
+	const float r = std::max(8.0f, std::min(bounds.width * 0.5f - 8.0f, arcBottom - arcTop));
 	const float thick = std::max(3.0f, r * 0.2f);
-	const float cy = bounds.y + bounds.height * 0.60f;
+	const float cy = (arcTop + arcBottom + r) * 0.5f;
 	constexpr int kSeg = 36;
 	static ofMesh mesh;
 	auto strip = [&](float frac, const ofColor& c) {
@@ -75,7 +81,7 @@ void SparklineWidget::drawVitals(const ofRectangle& bounds, const HudWidgetColor
 	if (state == sysvitals::State::Unavailable) text = "NO DATA";
 	const float tw = 8.0f * static_cast<float>(std::strlen(text));
 	ofSetColor(valueColor);
-	drawText(text, cx - tw * 0.5f, bounds.y + bounds.height - 10.0f);
+	drawText(text, cx - tw * 0.5f, valueBaseline);
 	if (stale) {
 		ofSetColor(colors.warning);
 		drawText("STALE", cx - 20.0f, cy - r * 0.3f);

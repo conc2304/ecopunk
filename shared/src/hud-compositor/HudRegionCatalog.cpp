@@ -108,17 +108,17 @@ HudRegionCatalog::HudRegionCatalog() {
 	// rule HudProfileCompiler's "mutually exclusive flexible-region
 	// occupancy" check enforces.
 	regions_.push_back(makeRegion("flexible.primary", HudRegionRole::Flexible,
-		{0.66f, 0.64f, 0.32f, 0.16f},
+		{0.66f, 0.64f, 0.32f, 83.2f / 720.0f},
 		{W::MetadataCard, W::ChannelStrip, W::EffectChips, W::ProgressRing, W::Sparkline, W::Timeline, W::AmbientField},
 		5, true));
 
 	regions_.push_back(makeRegion("flexible.secondary_a", HudRegionRole::Flexible,
-		{0.66f, 0.81f, 0.15f, 0.06f},
+		{0.66f, 551.2f / 720.0f, 0.15f, 0.06f},
 		{W::NumericValue, W::ProgressBar, W::ProgressRing, W::StatusBadge, W::Sparkline, W::AmbientField},
 		1, true));
 
 	regions_.push_back(makeRegion("flexible.secondary_b", HudRegionRole::Flexible,
-		{0.83f, 0.81f, 0.15f, 0.06f},
+		{0.83f, 551.2f / 720.0f, 0.15f, 0.06f},
 		{W::NumericValue, W::ProgressBar, W::ProgressRing, W::StatusBadge, W::Sparkline, W::AmbientField},
 		1, true));
 

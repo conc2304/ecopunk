@@ -1025,11 +1025,11 @@ void test_flexible_secondary_regions_exact_bounds_and_no_overlap() {
 	// Exact documented bounds (hud-wireframe-bounds-v1.md §1).
 	auto approxEq = [](float a, float b) { return std::abs(a - b) < 0.01f; };
 	HUD_CHECK(approxEq(secondaryA->bounds.x * kCanvasW, 844.8f));
-	HUD_CHECK(approxEq(secondaryA->bounds.y * kCanvasH, 583.2f));
+	HUD_CHECK(approxEq(secondaryA->bounds.y * kCanvasH, 551.2f));
 	HUD_CHECK(approxEq(secondaryA->bounds.width * kCanvasW, 192.0f));
 	HUD_CHECK(approxEq(secondaryA->bounds.height * kCanvasH, 43.2f));
 	HUD_CHECK(approxEq(secondaryB->bounds.x * kCanvasW, 1062.4f));
-	HUD_CHECK(approxEq(secondaryB->bounds.y * kCanvasH, 583.2f));
+	HUD_CHECK(approxEq(secondaryB->bounds.y * kCanvasH, 551.2f));
 	HUD_CHECK(approxEq(secondaryB->bounds.width * kCanvasW, 192.0f));
 	HUD_CHECK(approxEq(secondaryB->bounds.height * kCanvasH, 43.2f));
 
