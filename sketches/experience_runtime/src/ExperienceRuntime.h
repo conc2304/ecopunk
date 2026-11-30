@@ -534,10 +534,8 @@ private:
 	double settingsClosedAt_ = -1.0;      // monotonic; guards the closing Enter against re-activating MENU
 	double lastOkInputAt_ = -1.0;         // monotonic; debounces OK auto-repeat
 	double orbitEditorClosedAt_ = -1.0;   // monotonic; the closing Enter must not re-open the Orbit editor
-	double interactiveClosedAt_ = -1.0;   // monotonic; the closing Enter must not re-enter the interactive region
 	std::function<bool(int row, int delta)> regionOptionSink_; // see setRegionOptionSink()
-	bool handleInteractiveKey(int key);
-	void stepInteractiveOption(int delta);
+	bool stepInteractiveOption(int axis, int delta); // the sole exit of a parameter value step
 	// Recent console activity for the HUD log (installed in setup()).
 	std::shared_ptr<HudLogCapture> logCapture_;
 

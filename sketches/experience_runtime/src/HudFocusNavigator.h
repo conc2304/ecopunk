@@ -48,6 +48,16 @@ public:
 	// visible one) rather than moving. Returns false if nothing is visible.
 	bool step(int delta);
 
+	// Moves focus to a visible slot and makes it the intended one. False if it is not visible.
+	bool focusSlot(const std::string& id) {
+		const int i = indexOf(id);
+		if (i < 0 || !visible(size_t(i))) return false;
+		setFocus(i);
+		engaged_ = true;
+		intended_ = focused_;
+		return true;
+	}
+
 	// Deliberate use of the CURRENT focus (e.g. activating a fallback
 	// control): it becomes the intended control, cancelling any pending
 	// restoration. Explicit step() does the same implicitly.

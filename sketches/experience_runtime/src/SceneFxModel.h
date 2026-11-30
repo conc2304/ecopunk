@@ -12,8 +12,8 @@
 // Adding an effect = one SceneFxModeDescriptor row; no HUD, input or SceneManager branch.
 //
 // ModeController owns: the active mode (wraps), and each mode's current control values (kept per
-// mode, so returning to an effect restores what the user set). It does not own focus: parameter
-// navigation is the shared HudRegionInteraction state machine (rows = controlCount()).
+// mode, so returning to an effect restores what the user set). It does not own focus: each control
+// row is a HUD focus stop of its own (HudSelectorModel.h, parameter rows).
 
 #include <algorithm>
 #include <array>

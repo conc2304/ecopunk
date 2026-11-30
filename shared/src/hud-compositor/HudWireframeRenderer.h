@@ -246,11 +246,8 @@ public:
 	// A scene profile may DECLARE one region interactive (ScenePresentationProfile::interactiveRegions).
 	// The runtime owns focus/input; it hands the renderer only a phase + the selected row. The
 	// look is derived from the active skin's palette (HudInteractionStyle), never per scene.
-	// One focus stop for the whole region (not one per row).
-	static constexpr const char* kInteractiveFocusId = "interactive.region";
-	// A scene may declare several regions. `index` is the declaration order; 0 (the default) is the
-	// first. Each region is its own focus stop: kInteractiveFocusId, then kInteractiveFocusId2.
-	static constexpr const char* kInteractiveFocusId2 = "interactive.region.2";
+	// Each rendered row is a focus stop (HudSelectorModel.h, parameterRowFocusId). A scene may declare
+	// several regions; `index` is the declaration order, 0 (the default) being the first.
 	static constexpr int kMaxInteractiveRegions = 2;
 	int interactiveRegionTotal() const { return static_cast<int>(interactive_.size()); }
 	// The current scene's declaration, nullptr when it has none at `index` (passive is the default).

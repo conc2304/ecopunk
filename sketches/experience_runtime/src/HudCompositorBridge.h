@@ -2,7 +2,7 @@
 
 #include "HudFocusNavigator.h"
 #include "HudFrameData.h"
-#include "HudRegionInteraction.h"
+#include "HudSelectorModel.h"
 #include "HudSkinLoader.h"
 #include "HudLayoutProfile.h"
 
@@ -157,16 +157,15 @@ public:
 	// DIAGNOSTIC ONLY (OC-005 harness): deterministic RAW series; nullptr restores the normal path.
 	void setOrbitRawSeriesOverrideForDiagnostics(const hudpresent::OrbitSeriesView* v) { renderer_.setOrbitRawSeriesOverride(v); }
 	// -- Generic interactive region (scene opt-in via its presentation profile) ---------------------
-	// ONE focus stop (kInteractiveFocusId) for the whole region. Presentation state only: the
-	// bridge/renderer never change a scene value. A value step is reported to ExperienceRuntime,
-	// which forwards it through its region-option port. Unavailable (no option port, region not
-	// rendering, HUD hidden, scene changed) => hidden from focus traversal and never active.
+	// One focus stop per rendered row (hudpresent::parameterRowFocusId). Presentation state only: the
+	// bridge/renderer never change a scene value. A value step is reported to ExperienceRuntime, which
+	// forwards it through its region-option port. Unavailable (no option port, row not rendering, HUD
+	// hidden, scene changed) => hidden from focus traversal.
 	static bool isInteractiveFocusId(const std::string& id) { return interactiveIndexOf(id) >= 0; }
-	// Declaration index of an interactive focus id, -1 if `id` is not one.
+	// Declaration index of a parameter-row focus id, -1 if `id` is not one.
 	static int interactiveIndexOf(const std::string& id) {
-		if (id == hudpresent::HudWireframeRenderer::kInteractiveFocusId) return 0;
-		if (id == hudpresent::HudWireframeRenderer::kInteractiveFocusId2) return 1;
-		return -1;
+		int region = 0, row = 0;
+		return hudpresent::parameterRowForFocusId(id, region, row) ? region : -1;
 	}
 	// Number of option axes the active scene advertises AND the runtime can dispatch (0 = none/no port).
 	void setInteractiveOptionAxes(int n) { interactiveAxisCount_ = n; }
@@ -174,16 +173,16 @@ public:
 		if (renderer_.interactiveRegion(index) == nullptr || !visible_ || !renderer_.interactiveRegionPresent(index)) return false;
 		return interactiveAxisCount_ >= renderer_.interactiveAxisOffset(index) + renderer_.interactiveRowCount(index);
 	}
-	// The scene option axis the selected row steps.
-	int interactiveOptionAxis() const { return renderer_.interactiveAxisOffset(activeInteractive_) + region_.row(); }
-	bool interactiveActive() const { return region_.active(); }
-	int interactiveRow() const { return region_.row(); }
-	const HudRegionInteraction& interactiveState() const { return region_; }
-	bool enterInteractiveForFocus(); // false unless focus is on the available region
-	bool exitInteractive() { return region_.exit(); }
-	bool interactiveSelectRow(int delta) { return region_.selectRow(delta); }
-	bool interactiveDownOrExit() { return region_.moveDownOrExit(); } // true if it left editing
-	bool interactiveAdvanceRowOrExit() { return region_.advanceRowOrExit(); }
+	// The scene option axis the focused parameter row steps; nullopt when focus is not on an available row.
+	std::optional<int> focusedParameterAxis() const {
+		int region = 0, row = 0;
+		const auto& f = focus_.focused();
+		if (!f || !hudpresent::parameterRowForFocusId(*f, region, row) || !parameterRowAvailable(region, row)) return std::nullopt;
+		return renderer_.interactiveAxisOffset(region) + row;
+	}
+	bool parameterRowAvailable(int region, int row) const {
+		return interactiveRegionAvailable(region) && row >= 0 && row < renderer_.interactiveRowCount(region);
+	}
 	hudpresent::HudInteractionPhase interactionPhase(int index = 0) const { return renderer_.interactionPhase(index); }
 	// Shows the activation flash for the result ExperienceRuntime got back.
 	void reportActivation(bool accepted) { renderer_.triggerActivationFeedback(accepted); }
@@ -219,17 +218,17 @@ private:
 		// HUD-007: the right column's selectors, top to bottom (after the controls row, so first
 		// engagement is unchanged).
 		hudpresent::kSceneSelectorRegionId, hudpresent::kModeSelectorRegionId, hudpresent::kMediaSelectorRegionId,
-		// Generic interactive regions: ONE stop each. The second declaration (above the first on screen
-		// where used) comes first; a scene without it never shows the stop.
-		hudpresent::HudWireframeRenderer::kInteractiveFocusId2,
-		hudpresent::HudWireframeRenderer::kInteractiveFocusId,
+		// Parameter rows, top to bottom. The second declaration (above the first on screen where used)
+		// comes first; a row a scene does not render never shows its stop.
+		hudpresent::parameterRowFocusId(1, 0), hudpresent::parameterRowFocusId(1, 1),
+		hudpresent::parameterRowFocusId(1, 2), hudpresent::parameterRowFocusId(1, 3),
+		hudpresent::parameterRowFocusId(0, 0), hudpresent::parameterRowFocusId(0, 1),
+		hudpresent::parameterRowFocusId(0, 2), hudpresent::parameterRowFocusId(0, 3),
 		hudpresent::HudWireframeRenderer::kOrbitFocusA, hudpresent::HudWireframeRenderer::kOrbitFocusB}};
 
 	hudpresent::HudWireframeRenderer renderer_;
 	std::string layoutProfileId_;     // "" = canonical arrangement
 	bool layoutAllowsShell_ = true;   // canonical, or a profile that declares artwork.shell = "canonical"
-	HudRegionInteraction region_;    // editing state of the focused interactive region
-	int activeInteractive_ = 0;      // which declaration region_ currently drives
 	int interactiveAxisCount_ = 0;
 	bool visible_ = true;
 	mutable uint64_t drawCallCount_ = 0;

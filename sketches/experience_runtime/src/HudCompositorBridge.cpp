@@ -34,38 +34,25 @@ void HudCompositorBridge::update(float dt, const HudFrameData& frame) {
 
 void HudCompositorBridge::refreshInteraction() {
 	using hudpresent::HudInteractionPhase;
-	const int focusIndex = focus_.focused() ? interactiveIndexOf(*focus_.focused()) : -1;
-	const int index = focusIndex >= 0 ? focusIndex : 0;
-	// Editing never carries over from one region to another.
-	if (region_.active() && index != activeInteractive_) region_.forceExit();
-	activeInteractive_ = index;
-	const bool available = interactiveRegionAvailable(index);
-	if (renderer_.interactiveRegion(index)) region_.configure(renderer_.interactiveRowCount(index)); // rows follow what is rendering
-	// A region's focus is scene-specific context: once it is unavailable (scene switched away, option
-	// port gone) the navigator's usual "restore the intended control" must NOT bring focus back to it later.
-	if (focus_.intended()) {
-		const int intended = interactiveIndexOf(*focus_.intended());
-		if (intended >= 0 && !interactiveRegionAvailable(intended)) focus_.confirmFocus();
+	// A row's focus is scene-specific context. When the intended row stops rendering but its region
+	// still has rows (a mode with fewer controls), focus goes to the region's last row; when the whole
+	// region is gone the navigator's usual "restore the intended control" must NOT bring focus back later.
+	int region = 0, row = 0;
+	if (focus_.intended() && hudpresent::parameterRowForFocusId(*focus_.intended(), region, row)
+		&& !parameterRowAvailable(region, row)) {
+		if (!interactiveRegionAvailable(region)
+			|| !focus_.focusSlot(hudpresent::parameterRowFocusId(region, renderer_.interactiveRowCount(region) - 1))) {
+			focus_.confirmFocus();
+		}
+		renderer_.setFocusedControl(focus_.focused());
 	}
-	// No stale editing: scene without the region, region unavailable or focus moved away.
-	if (region_.active() && (!available || focusIndex != index)) region_.forceExit();
+	const bool onRow = focus_.focused() && hudpresent::parameterRowForFocusId(*focus_.focused(), region, row);
 	for (int i = 0; i < hudpresent::HudWireframeRenderer::kMaxInteractiveRegions; ++i) {
 		HudInteractionPhase phase = HudInteractionPhase::Passive;
 		if (renderer_.interactiveRegion(i)) phase = !interactiveRegionAvailable(i) ? HudInteractionPhase::Disabled
-			: (focusIndex == i && region_.active()) ? HudInteractionPhase::Active
-			: focusIndex == i ? HudInteractionPhase::Focused : HudInteractionPhase::Idle;
-		renderer_.setInteraction(phase, i == index ? region_.row() : 0, i);
+			: (onRow && region == i) ? HudInteractionPhase::Focused : HudInteractionPhase::Idle;
+		renderer_.setInteraction(phase, onRow && region == i ? row : 0, i);
 	}
-}
-
-bool HudCompositorBridge::enterInteractiveForFocus() {
-	const auto& f = focus_.focused();
-	const int index = f ? interactiveIndexOf(*f) : -1;
-	if (index < 0 || !focus_.activationTarget() || !interactiveRegionAvailable(index)) return false;
-	refreshInteraction(); // configure the rows of the focused region before entering
-	region_.enter();
-	refreshInteraction();
-	return region_.active();
 }
 
 void HudCompositorBridge::refreshFocus() {
@@ -73,7 +60,9 @@ void HudCompositorBridge::refreshFocus() {
 		if (isOrbitFocusId(regionId)) { // observations: focusable once their regions are laid out and the HUD is shown
 			return (hudpresent::kOrbitMetricSelectionEnabled && visible_ && renderer_.orbitObservationsPresent()) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
 		}
-		if (isInteractiveFocusId(regionId)) return interactiveRegionAvailable(interactiveIndexOf(regionId)) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
+		if (int region = 0, row = 0; hudpresent::parameterRowForFocusId(regionId, region, row)) {
+			return parameterRowAvailable(region, row) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
+		}
 		if (hudpresent::isSelectorRegionId(regionId) && !visible_) return HudControlAvailability::Hidden; // never edit unseen
 		const std::optional<bool> enabled = renderer_.controlEnabled(regionId);
 		if (!enabled) return HudControlAvailability::Hidden;
@@ -85,6 +74,7 @@ void HudCompositorBridge::refreshFocus() {
 bool HudCompositorBridge::stepFocus(int delta) {
 	const bool moved = focus_.step(delta);
 	renderer_.setFocusedControl(focus_.focused());
+	refreshInteraction(); // the row chevrons follow focus in this frame
 	return moved;
 }
 

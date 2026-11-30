@@ -1,7 +1,6 @@
 // Playable HUD Menu v0.1 — OF-free tests for ../src/HudFocusNavigator.
 
 #include "../src/HudFocusNavigator.h"
-#include "../src/HudRegionInteraction.h"
 #include "../src/SceneFxModel.h"
 #include "../src/RawRevealController.h"
 #include "../../../shared/src/hud-compositor/HudFocusEmphasis.h"
@@ -262,48 +261,42 @@ void test_whole_ring_hidden_then_restored() {
 
 } // namespace
 
-// ---- Generic interactive region: state machine + focus-stop integration ----
+// ---- Parameter rows: one focus stop per rendered row ----
 
-void test_region_interaction_state_machine() {
-	HudRegionInteraction r(2);
-	HUD_CHECK(!r.active() && r.row() == 0);
-	HUD_CHECK(!r.selectRow(+1) && r.row() == 0);          // not active: row keys do nothing
-	HUD_CHECK(r.enter() && r.active() && r.row() == 0);   // defaults to PIXELS
-	HUD_CHECK(!r.selectRow(-1) && r.row() == 0);          // Up on the first row: clamp
-	HUD_CHECK(r.selectRow(+1) && r.row() == 1);           // Down -> PALETTE
-	HUD_CHECK(!r.selectRow(+1) && r.row() == 1);          // Down on the last row: clamp
-	HUD_CHECK(r.exit() && !r.active() && r.row() == 1);   // exit keeps the row
-	HUD_CHECK(r.enter() && r.row() == 1);                 // re-entry resumes the prior row
-	r.forceExit();
-	HUD_CHECK(!r.active() && r.row() == 0);               // scene change / unavailable: no stale state
+void test_parameter_row_ids() {
+	using namespace hudpresent;
+	int region = -1, row = -1;
+	HUD_CHECK(parameterRowForFocusId(parameterRowFocusId(0, 2), region, row) && region == 0 && row == 2);
+	HUD_CHECK(parameterRowForFocusId(parameterRowFocusId(1, 0), region, row) && region == 1 && row == 0);
+	HUD_CHECK(parameterRowFocusId(0, 0) != parameterRowFocusId(1, 0));
+	for (const char* other : {"interactive.region", "interactive.region#9", "orbit.a", "universal.media_title", ""}) {
+		HUD_CHECK(!parameterRowForFocusId(other, region, row));
+	}
 }
 
-void test_region_interaction_encoder_never_traps() {
-	HudRegionInteraction r(2);
-	r.enter();
-	HUD_CHECK(!r.advanceRowOrExit() && r.active() && r.row() == 1); // click: PIXELS -> PALETTE
-	HUD_CHECK(r.advanceRowOrExit() && !r.active());                 // click: leaves
-	HUD_CHECK(!r.advanceRowOrExit());                               // idle click does nothing here
-}
-
-void test_interactive_focus_stop_is_single_and_hidden_when_unavailable() {
+void test_parameter_rows_are_stops_and_hide_when_not_rendered() {
 	using A = HudControlAvailability;
-	const std::string kStop = "interactive.region";
-	HudFocusNavigator nav({"controls.menu", kStop, "orbit.a"});
-	bool available = true;
-	auto avail = [&](const std::string& id) { return id == kStop ? (available ? A::Enabled : A::Hidden) : A::Enabled; };
+	using hudpresent::parameterRowFocusId;
+	const std::string motion = parameterRowFocusId(1, 0), a = parameterRowFocusId(0, 0), b = parameterRowFocusId(0, 1);
+	HudFocusNavigator nav({"controls.menu", motion, a, b, "orbit.a"});
+	int rows = 2;
+	auto avail = [&](const std::string& id) { return (id == b && rows < 2) || (id == a && rows < 1) ? A::Hidden : A::Enabled; };
 	nav.refresh(avail);
-	nav.step(+1); nav.step(+1); // engage, then next
-	HUD_CHECK(nav.focused() == kStop && nav.activationTarget() == kStop); // exactly one stop for the whole region
-	nav.step(+1);
-	HUD_CHECK(nav.focused() == std::string("orbit.a"));                  // rows are NOT separate outer stops
+	std::vector<std::string> seen;
+	for (int i = 0; i < 5; ++i) { nav.step(+1); seen.push_back(*nav.focused()); }
+	HUD_CHECK((seen == std::vector<std::string>{"controls.menu", motion, a, b, "orbit.a"})); // Up/Down walk every row
 	nav.step(-1);
-	HUD_CHECK(nav.focused() == kStop);
-	available = false;                                                    // option port gone / scene changed
+	HUD_CHECK(nav.focused() == b);
+	rows = 1;                                  // a mode with one control
 	nav.refresh(avail);
-	HUD_CHECK(nav.focused() != kStop);                                    // never a stale focus on an unavailable region
-	nav.step(+1); nav.step(+1); nav.step(+1);
-	HUD_CHECK(nav.focused() != kStop);                                    // absent from traversal
+	HUD_CHECK(nav.focused() != b);
+	HUD_CHECK(nav.focusSlot(a) && nav.focused() == a && !nav.restorationPending());
+	rows = 2;
+	nav.refresh(avail);
+	HUD_CHECK(nav.focused() == a);             // the choice stands: no jump back
+	rows = 0;
+	nav.refresh(avail);
+	HUD_CHECK(!nav.focusSlot(a) && !nav.focusSlot("nope"));
 }
 
 // ---- Shared Effects Gallery: descriptor / controller ----
@@ -405,33 +398,6 @@ void test_fx_motion_selector() {
 	c.followMotion(0, 8.6); HUD_CHECK(c.rawValue(0) == 9.0);                   // integral stays integral
 	c.followMotion(1, 1.8); HUD_CHECK(c.formattedValue(1) == "MONO");          // nearest choice
 	c.stepMotion(+1); c.resetAll(); HUD_CHECK(c.motion() == Motion::Off);
-}
-
-// ---- Parameter navigation (same state machine for CRT and the gallery) ----
-
-void checkNavigation(int rows) {
-	HudRegionInteraction r(rows);
-	HUD_CHECK(r.enter() && r.active() && r.row() == 0);
-	for (int i = 0; i < rows - 1; ++i) { HUD_CHECK(!r.moveDownOrExit() && r.active() && r.row() == i + 1); } // Down walks the rows
-	HUD_CHECK(r.row() == rows - 1);
-	for (int i = rows - 1; i > 0; --i) { HUD_CHECK(r.selectRow(-1) && r.row() == i - 1); }                    // Up walks back
-	HUD_CHECK(!r.selectRow(-1) && r.row() == 0 && r.active());                                                // Up on the first row stays
-	for (int i = 0; i < rows - 1; ++i) r.moveDownOrExit();
-	HUD_CHECK(r.moveDownOrExit() && !r.active());                                                             // Down on the LAST row exits
-}
-
-void test_navigation_two_rows_gallery_and_crt() { checkNavigation(2); }
-void test_navigation_one_row_gallery_and_crt() { checkNavigation(1); }
-
-void test_navigation_zero_rows_never_traps() {
-	HudRegionInteraction r(0);
-	HUD_CHECK(!r.enter() && !r.active());                    // nothing to edit -> cannot be entered
-	HudRegionInteraction g(2);
-	g.enter(); g.moveDownOrExit();                           // on row 1 of 2
-	g.configure(1);                                          // mode change: next effect has ONE control
-	HUD_CHECK(g.active() && g.row() == 0);                   // stale row index repaired, never kept against a one-item list
-	g.configure(0);                                          // next effect has NO controls
-	HUD_CHECK(!g.active() && g.row() == 0 && !g.enter());    // exits, no trap
 }
 
 // ---- HUD focus presentation ----
@@ -729,17 +695,13 @@ int main() {
 	test_activation_of_fallback_cancels_restoration();
 	test_absent_target_keeps_predictable_fallback();
 	test_whole_ring_hidden_then_restored();
-	test_region_interaction_state_machine();
-	test_region_interaction_encoder_never_traps();
-	test_interactive_focus_stop_is_single_and_hidden_when_unavailable();
+	test_parameter_row_ids();
+	test_parameter_rows_are_stops_and_hide_when_not_rendered();
 	test_fx_rejects_more_than_two_controls();
 	test_fx_numeric_and_enum_steps();
 	test_fx_enum_clamp_policy();
 	test_fx_mode_switching();
 	test_fx_motion_selector();
-	test_navigation_two_rows_gallery_and_crt();
-	test_navigation_one_row_gallery_and_crt();
-	test_navigation_zero_rows_never_traps();
 	test_focus_emphasis();
 	test_reveal_hidden_dwell_is_mask_free();
 	test_reveal_phases_repeat_and_geometry_bounds();

@@ -90,6 +90,24 @@ inline HudSelectorState mediaSelectorState(bool hasItem, int itemCount, bool can
 	return s;
 }
 
+// -- Parameter rows (a scene's interactive region) --------------------------------------------------
+// Each rendered row is its own focus stop with the same chevrons and focus frame as the selectors:
+// Up/Down move between rows, Left/Right step the focused row's value. There is no editing mode.
+inline constexpr int kParameterRegions = 2;  // declarations a scene profile may make
+inline constexpr int kParameterRows = 4;     // focus stops reserved per declaration
+// region = declaration index. IDs: "interactive.region#<row>", "interactive.region.2#<row>".
+inline std::string parameterRowFocusId(int region, int row) {
+	return std::string(region == 0 ? "interactive.region" : "interactive.region.2") + "#" + std::to_string(row);
+}
+inline bool parameterRowForFocusId(const std::string& id, int& region, int& row) {
+	for (int r = 0; r < kParameterRegions; ++r) {
+		for (int i = 0; i < kParameterRows; ++i) {
+			if (id == parameterRowFocusId(r, i)) { region = r; row = i; return true; }
+		}
+	}
+	return false;
+}
+
 // -- Geometry inside the region's own bounds (canonical pixels) -------------------------------
 
 // Column reserved at EACH end of a selector region (padding + one 8 px glyph + gap). Reserved

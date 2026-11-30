@@ -184,7 +184,6 @@ void ExperienceRuntime::openSettingsPage() {
 	clockResultFailed_ = false;
 	lastOkInputAt_ = steadySeconds(); // swallow the OK (and its key-repeat) that opened the page
 	hudCompositorBridge_.orbitEditorBack(); // OC-005: an open Orbit editor yields to the Settings page (restores)
-	hudCompositorBridge_.exitInteractive(); // an active interactive region yields to the Settings page
 	refreshSettingsContext(true);
 	settingsPage_.open(settingsPage_.context());
 	ofSetEscapeQuitsApp(false); // ESC returns to the experience while the page is open
@@ -1192,7 +1191,7 @@ void ExperienceRuntime::update(float dt) {
 	tickUploadScreen();
 	tickImportScreen();
 	if (settingsPage_.isOpen()) refreshSettingsContext(false);
-	else if (escapeQuitSuppressed_ && !catalog_.isOpen() && !hudCompositorBridge_.orbitEditorOpen() && !hudCompositorBridge_.interactiveActive()) { // restored one frame after closing: the closing ESC must not quit
+	else if (escapeQuitSuppressed_ && !catalog_.isOpen() && !hudCompositorBridge_.orbitEditorOpen()) { // restored one frame after closing: the closing ESC must not quit
 		ofSetEscapeQuitsApp(true);
 		escapeQuitSuppressed_ = false;
 	}
@@ -1654,16 +1653,6 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 		ofLogNotice("OrbitEditor") << (closed ? "done (committed)" : "selected") << ": A=" << hudpresent::orbitMetricText(oc.a.metric) << " B=" << hudpresent::orbitMetricText(oc.b.metric) << " (RAW)";
 		return;
 	}
-	// Interactive region (encoder path): rotation = step the selected row's value; click = next row,
-	// then leave (so a one-axis encoder is never trapped). Keyboard Enter is handled earlier in keyPressed().
-	if (hudCompositorBridge_.interactiveActive()) {
-		if (input.kind == HudFocusInput::Kind::Step) {
-			stepInteractiveOption(input.delta);
-		} else if (hudCompositorBridge_.interactiveAdvanceRowOrExit()) {
-			interactiveClosedAt_ = steadySeconds();
-		}
-		return;
-	}
 	if (input.kind == HudFocusInput::Kind::Step) {
 		hudCompositorBridge_.stepFocus(input.delta);
 		const auto& f = hudCompositorBridge_.focus().focused();
@@ -1676,8 +1665,6 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 	if (settingsClosedAt_ >= 0.0 && steadySeconds() - settingsClosedAt_ < 0.6) return;
 	// The Enter (or its key-repeat) that closed the Orbit editor must not re-open it.
 	if (orbitEditorClosedAt_ >= 0.0 && steadySeconds() - orbitEditorClosedAt_ < 0.6) return;
-	// The Enter that closed the interactive region must not re-enter it.
-	if (interactiveClosedAt_ >= 0.0 && steadySeconds() - interactiveClosedAt_ < 0.6) return;
 	// The Enter that closed the catalog must not re-open it.
 	if (catalogClosedAt_ >= 0.0 && steadySeconds() - catalogClosedAt_ < 0.6) return;
 	// HUD-007: selectors apply immediately on Left/Right; Enter opens that selector's visual catalog.
@@ -1692,6 +1679,11 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 		opened.refused = !opened.accepted;
 		hudCompositorBridge_.reportActivation(opened.accepted);
 		lastFocusActivation_ = opened;
+		return;
+	}
+	// Parameter rows likewise apply on Left/Right.
+	if (const auto& f = hudCompositorBridge_.focus().focused(); f && HudCompositorBridge::isInteractiveFocusId(*f)) {
+		hudCompositorBridge_.confirmFocus();
 		return;
 	}
 	// Activate: only an ENABLED focused control dispatches, and only through
@@ -1715,18 +1707,7 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 
 	// Control region -> existing command. Same meanings the HUD's availability
 	// sources use (HudRealFrameResolver control.* sources).
-	if (HudCompositorBridge::isInteractiveFocusId(*target)) {
-		// Generic interactive region: Enter captures the arrows (Up/Down = row, Left/Right = value).
-		// HUD presentation state only: no scene/media/runtime command until a value step.
-		const bool entered = hudCompositorBridge_.enterInteractiveForFocus();
-		if (entered) {
-			ofSetEscapeQuitsApp(false); // ESC leaves the region, never quits
-			escapeQuitSuppressed_ = true;
-		}
-		rec.command = "HudInteractive::Enter";
-		rec.accepted = entered;
-		ofLogNotice("HudInteractive") << (entered ? "active (Up/Down = row, Left/Right = value, Enter/Esc = done)" : "refused: region unavailable");
-	} else if (HudCompositorBridge::isOrbitFocusId(*target)) {
+	if (HudCompositorBridge::isOrbitFocusId(*target)) {
 		// OC-005: an Orbit observation opens its editor. HUD presentation state only: no scene/media/runtime command.
 		lastOkInputAt_ = steadySeconds();
 		const bool opened = hudCompositorBridge_.openOrbitEditorForFocus();
@@ -1778,7 +1759,18 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 bool ExperienceRuntime::handleSelectorInput(DpadInput input) {
 	if (input != DpadInput::Left && input != DpadInput::Right) return false;
 	// Modal consumers of the arrows keep precedence (Settings/upload/import are consumed earlier).
-	if (installation_.energyAdjusting() || hudCompositorBridge_.orbitEditorOpen() || hudCompositorBridge_.interactiveActive()) return false;
+	if (installation_.energyAdjusting() || hudCompositorBridge_.orbitEditorOpen()) return false;
+	// A focused parameter row steps its value directly; the scene wraps or clamps.
+	if (const std::optional<int> axis = hudCompositorBridge_.focusedParameterAxis()) {
+		FocusActivationRecord rec;
+		rec.serial = lastFocusActivation_.serial + 1;
+		rec.region = *hudCompositorBridge_.focus().focused();
+		rec.command = "HudInteractive::Step";
+		hudCompositorBridge_.confirmFocus();
+		rec.accepted = stepInteractiveOption(*axis, input == DpadInput::Left ? -1 : +1);
+		lastFocusActivation_ = rec;
+		return true;
+	}
 	const auto& focused = hudCompositorBridge_.focus().focused();
 	hudpresent::HudSelectorKind kind;
 	if (!focused || !hudpresent::selectorKindForRegion(*focused, kind)) return false;
@@ -1951,38 +1943,14 @@ void ExperienceRuntime::tickCatalog() {
 	}
 }
 
-void ExperienceRuntime::stepInteractiveOption(int delta) {
-	const int row = hudCompositorBridge_.interactiveOptionAxis(); // option axis of the selected row
-	const bool applied = regionOptionSink_ ? regionOptionSink_(row, delta) : false; // sole exit of a value step
-	ofLogNotice("HudInteractive") << "axis " << row << " step " << delta << (applied ? " applied" : " refused (no option port)");
-}
-
-// Active interactive region keys. Returns true when consumed. Up/Down select the row (clamped),
-// Left/Right step the selected row's value (the callee wraps), Enter/Esc leave (applied values stay).
-bool ExperienceRuntime::handleInteractiveKey(int key) {
-	switch (key) {
-		case OF_KEY_UP:    hudCompositorBridge_.interactiveSelectRow(-1); return true;
-		case OF_KEY_DOWN: // Down on the LAST row leaves editing (no dead end); the region stays focused
-			if (hudCompositorBridge_.interactiveDownOrExit()) {
-				interactiveClosedAt_ = steadySeconds();
-				ofLogNotice("HudInteractive") << "done (Down on the last row; applied values kept)";
-			}
-			return true;
-		case OF_KEY_LEFT:  stepInteractiveOption(-1); return true;
-		case OF_KEY_RIGHT: stepInteractiveOption(+1); return true;
-		case OF_KEY_RETURN:
-		case OF_KEY_ESC:
-			hudCompositorBridge_.exitInteractive();
-			interactiveClosedAt_ = steadySeconds();
-			ofLogNotice("HudInteractive") << "done (applied values kept)";
-			return true;
-		default: return false;
-	}
+bool ExperienceRuntime::stepInteractiveOption(int axis, int delta) {
+	const bool applied = regionOptionSink_ ? regionOptionSink_(axis, delta) : false;
+	ofLogNotice("HudInteractive") << "axis " << axis << " step " << delta << (applied ? " applied" : " refused");
+	return applied;
 }
 
 void ExperienceRuntime::enterImmersive() {
 	hudCompositorBridge_.orbitEditorBack(); // OC-005: the HUD is hidden while immersive; an open Orbit editor is cancelled
-	hudCompositorBridge_.exitInteractive();
 	immersive_ = true;
 	ofLogNotice("ExperienceRuntime") << "immersive: on (any key/press exits)";
 }
@@ -2072,12 +2040,8 @@ void ExperienceRuntime::keyPressed(int key) {
 		}
 	}
 
-	// Interactive region: while active it captures ONLY the arrows + Enter/Esc; every other key
-	// (media, scene, mode ...) still reaches its normal route below.
-	if (hudCompositorBridge_.interactiveActive() && handleInteractiveKey(key)) return;
-
-	// HUD-007: Left/Right belong to a focused selector; Up/Down (and every key on any other focus
-	// stop) fall through to focus navigation below.
+	// HUD-007: Left/Right belong to a focused selector or parameter row; Up/Down (and every key on any
+	// other focus stop) fall through to focus navigation below.
 	if (auto d = inputRouter_.translateToDpad(key); d && handleSelectorInput(*d)) return;
 
 	// -- Playable HUD Menu v0.1: focus navigation (arrows / Enter) -------

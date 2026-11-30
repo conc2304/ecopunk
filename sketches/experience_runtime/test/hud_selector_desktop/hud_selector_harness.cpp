@@ -139,6 +139,7 @@ private:
 		hiddenHud();
 		everyScene();
 		noModeScene();
+		parameterRows();
 		skins();
 	}
 
@@ -457,6 +458,84 @@ private:
 	}
 
 	// Every scheduled skin ('v'), each focus look on the selectors, a control and an observation.
+	// The scene's published option values (row text and position), keyed by metric id.
+	std::string optionValues() const {
+		std::string out;
+		if (!frame().scene.semantic) return out;
+		for (const auto& m : frame().scene.semantic->metrics) {
+			const std::string& id = m.metricId;
+			const bool option = id.find("_pos") != std::string::npos || id.find("_value") != std::string::npos
+				|| id == "scene.crt.metric.structure" || id == "scene.crt.metric.palette";
+			if (option) out += id + "=" + m.valueId.value_or("") + ";";
+		}
+		return out;
+	}
+
+	// Every parameter row of every scene that has them: focus by Up/Down, step with Left/Right, no Enter.
+	void parameterRows() {
+		for (const char* sceneId : {"crt-phosphor", "shared-effects-gallery", "phosphor-contours", "raw-video",
+				"shred-reconstruction", "mosaic-assembly", "optical-lens", "temporal-seismograph"}) {
+			const std::string id = sceneId;
+			act([this, id] { if (scene() != id) runtime_.sceneManagerForTesting().requestSceneById(id); });
+			step("scene " + id, nullptr, [this, id](double e) { return e > 1.2 && scene() == id && idle() && videoReady(); }, 40.0);
+			for (int region = 1; region >= 0; --region) {
+				for (int row = 0; row < hudpresent::kParameterRows; ++row) parameterRow(id, hudpresent::parameterRowFocusId(region, row));
+			}
+		}
+	}
+
+	void parameterRow(const std::string& sceneId, const std::string& rowId) {
+		// Walk the ring once; a row the scene does not render is simply never reached.
+		auto n = std::make_shared<int>(0);
+		auto found = std::make_shared<bool>(false);
+		step("find " + rowId, nullptr, [this, rowId, n, found](double) {
+			if (focused() == rowId) { *found = true; return true; }
+			if (++*n > 30) return true;
+			keys_.push_back(OF_KEY_DOWN);
+			return false;
+		}, 10.0);
+		wait(0.3);
+		auto before = std::make_shared<std::string>();
+		auto key = std::make_shared<int>(OF_KEY_RIGHT);
+		act([this, before, found, key] {
+			if (!*found) return;
+			*before = optionValues();
+			before_ = snap();
+			keys_.push_back(*key);
+		});
+		wait(0.4);
+		act([this, before, found, key] {
+			if (!*found || rec().accepted) return;
+			*key = OF_KEY_LEFT; // a clamped value at its upper bound: step the other way
+			before_ = snap();
+			keys_.push_back(*key);
+		});
+		wait(0.4);
+		act([this, sceneId, rowId, before, found, key] {
+			if (!*found) return;
+			check(rec().command == "HudInteractive::Step" && rec().region == rowId && rec().accepted,
+				sceneId + " " + rowId + ": arrow steps the focused row without Enter");
+			check(optionValues() != *before, sceneId + " " + rowId + ": the published value changed");
+			check(focused() == rowId && scene() == before_.scene && media() == before_.media, sceneId + " " + rowId + ": focus, scene and media unchanged");
+			shot_ = "row-" + sceneId + "-" + ofToString(rowId.back()) + (rowId.find(".2#") != std::string::npos ? "-upper" : "");
+			keys_.push_back(*key == OF_KEY_RIGHT ? OF_KEY_LEFT : OF_KEY_RIGHT);
+		});
+		wait(0.4);
+		auto serial = std::make_shared<uint64_t>(0);
+		act([this, found, serial] {
+			if (!*found) return;
+			*serial = rec().serial;
+			before_ = snap();
+			keys_.push_back(OF_KEY_RETURN);
+		});
+		wait(0.8);
+		act([this, sceneId, rowId, found, serial] {
+			if (!*found) return;
+			check(rec().serial == *serial && focused() == rowId && !runtime_.catalogForTesting().isOpen(),
+				sceneId + " " + rowId + ": Enter does nothing");
+		});
+	}
+
 	void skins() {
 		for (int i = 0; i < 3; ++i) {
 			key('v');

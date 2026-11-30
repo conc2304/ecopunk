@@ -180,40 +180,32 @@ void HudWireframeRenderer::refreshInteractionInputs() {
 			bool renders = false;
 			for (const auto& role : it->second.roles) renders = renders || role.shouldRender;
 			if (!renders) { it->second.selectorState = 0; continue; }
-			it->second.selectorState = interactionPhase_[i] == HudInteractionPhase::Active ? (row == interactionRow_[i] ? 2 : 1) : 0;
+			const HudInteractionPhase ph = interactionPhase_[i];
+			const bool shown = ph != HudInteractionPhase::Passive && ph != HudInteractionPhase::Disabled;
+			const bool onRow = (ph == HudInteractionPhase::Focused || ph == HudInteractionPhase::Active) && row == interactionRow_[i];
+			it->second.selectorState = shown ? (onRow ? 2 : 1) : 0;
 			++row;
 		}
 		interactiveRows_[i] = std::min(row, decl.rowCount); // declaration = maximum; fewer rows may render
 	}
 }
 
-// Generic interactive-region affordance, drawn inside the region's own bounds (the canonical
-// geometry and the skin's baked frames are untouched). State is conveyed by stroke weight,
-// frame vs ticks and the selected-row bar as well as colour.
+// Parameter rows: the selectors' slot chrome, one slot per rendered row (blurred, or focused on the
+// row holding focus), inside the region's own bounds — the canonical geometry and the skin's baked
+// frames are untouched. The chevrons are drawn by the row's widget.
 void HudWireframeRenderer::drawInteractionAffordance() const {
 	for (size_t i = 0; i < interactive_.size(); ++i) {
 		const HudInteractionPhase ph = interactionPhase_[i];
 		if (ph == HudInteractionPhase::Passive || ph == HudInteractionPhase::Disabled) continue; // hidden when unavailable
 		const ofRectangle b = pixelBoundsFor(interactive_[i].regionId);
-		if (b.width <= 0.0f || b.height <= 0.0f) continue;
-		if (ph == HudInteractionPhase::Active) { // slot-specific part: the selected row, under the shared frame
-			const auto g = HudInteractionStyle::geometry();
-			const float pulse = focusPulse(elapsedSeconds_);
-			auto col = [pulse](const HudRgba8& c) { return ofColor(c.r, c.g, c.b, scaleAlpha(c.a, pulse)); };
-			const int rows = std::max(1, interactiveRows_[i]);
-			const float rowH = b.height / float(rows);
-			const int sel = std::clamp(interactionRow_[i], 0, rows - 1);
-			ofPushStyle();
-			ofEnableAlphaBlending();
-			ofFill();
-			ofSetColor(col(interactionStyle_.rowFill)); // tint only: 8x13 text keeps its contrast
-			ofDrawRectangle(b.x + g.rowBarWidth, b.y + rowH * float(sel) + 1.0f, b.width - g.rowBarWidth - 1.0f, rowH - 2.0f);
-			ofSetColor(col(interactionStyle_.active));
-			ofDrawRectangle(b.x + 1.0f, b.y + rowH * float(sel) + 2.0f, g.rowBarWidth, rowH - 4.0f); // selected-row bar
-			ofPopStyle();
+		const int rows = interactiveRows_[i];
+		if (b.width <= 0.0f || b.height <= 0.0f || rows < 1) continue;
+		const float rowH = b.height / float(rows);
+		for (int row = 0; row < rows; ++row) {
+			const bool focused = focusedControl_ && *focusedControl_ == parameterRowFocusId(static_cast<int>(i), row);
+			drawSlotChrome(ofRectangle(b.x, b.y + rowH * float(row), b.width, rowH), interactionStyle_,
+				slotChromeState(true, true, focused), elapsedSeconds_);
 		}
-		drawSlotChrome(b, interactionStyle_, slotChromeState(true, true, ph == HudInteractionPhase::Focused,
-			ph == HudInteractionPhase::Active), elapsedSeconds_);
 	}
 }
 
