@@ -1361,6 +1361,8 @@ void ExperienceRuntime::draw() {
 	// Immutable CPU RAW snapshot; rebuilt only on a sample, gap, generation, state or media change.
 	// HudFrameData::sceneColor (the retired SceneFBO series) stays null.
 	currentHudFrameData_.sceneColorRaw = cpuRawPublisher_.publish(cpuRaw_.series(), steadySeconds(), cpuRawMediaId_, cpuRaw_.predominant());
+	currentHudFrameData_.sceneColorRawPalette = cpuRaw_.publishPalette(); // rebuilt only on a new sample or gap
+	currentHudFrameData_.sceneColorRawThumbnail = cpuRaw_.thumbnail(); // shared_ptr copy only
 	// OC-004: scene visual activity (scene.visual.activity). Null unless EXPERIENCE_RUNTIME_SCENE_VISUAL_ACTIVITY=1
 	// (production default OFF). Rebuilt only on a new observation / state / generation change.
 	currentHudFrameData_.sceneVisualActivity = sceneActivityProbe_.publishing()

@@ -5,8 +5,6 @@
 namespace hudpresent {
 
 namespace {
-constexpr float kPi = 3.14159265358979f;
-
 // Appends a point to a trace, opening a new gap-free segment when needed.
 void tracePush(OrbitTrace& t, bool& open, float x, float y) {
 	if (!open) {
@@ -60,24 +58,23 @@ void OrbitConsoleModel::rebuild(const OrbitSeriesView& fx, const OrbitLayout& L0
 	if (!(L.segmentWidthPx > 0.0f)) L.segmentWidthPx = kOrbitHistoryTuning.segmentWidthPx;
 	L.segmentGapPx = std::min(kOrbitMaxGapPx, std::max(0.0f, L.segmentGapPx));
 
-	// Section layout (identical for both sources): left column 84 px, radar/legend box 66 px,
-	// right group = the rest. Heights target a 72 px section.
-	const float pad = 4.0f, colW = 84.0f, radarW = 66.0f, mid = 6.0f;
+	// Section layout (identical for every row): left column 84 px, right group = the rest.
+	// Heights target a 72 px section.
+	const float pad = 4.0f, colW = 84.0f, mid = 6.0f;
 	sec_.swatch = {pad, 3.0f, colW, 13.0f};
 	sec_.bars = {pad, 19.0f, colW, 39.0f};     // three 13 px rows
-	sec_.lumaRow = {pad, 58.0f, colW, 13.0f};
-	sec_.radar = {pad + colW + mid, 3.0f, radarW, 66.0f};
-	const float gx = sec_.radar.x + radarW + mid;
+	const float gx = pad + colW + mid;
 	const float gw = std::max(1.0f, L.w - gx - pad);
 	sec_.ribbon = {gx, 2.0f, gw, 38.0f};
 	sec_.rgb = {gx, 42.0f, gw, 28.0f};
 	sec_.accent = {gx - 3.0f, 2.0f, 2.0f, 68.0f};
 
-	radarCenter_ = {sec_.radar.x + radarW * 0.5f, sec_.radar.y + 33.0f};
-	radarR_ = 22.0f;
-	for (int c = 0; c < 3; ++c) { // R at the top, G lower-left, B lower-right
-		const float a = (90.0f + 120.0f * c) * kPi / 180.0f;
-		axis_[c] = {radarCenter_.x + radarR_ * std::cos(a), radarCenter_.y - radarR_ * std::sin(a)};
+	// Widen the segments so the strip fills the whole width (the slot count is unchanged). The tiny
+	// shrink keeps float rounding from dropping a slot.
+	const size_t slots = historySlotCapacity(gw, L.segmentWidthPx, L.segmentGapPx);
+	if (slots > 0) {
+		const float fit = (gw - float(slots - 1) * L.segmentGapPx) / float(slots);
+		L.segmentWidthPx = std::max(L.segmentWidthPx, fit * 0.99999f);
 	}
 
 	for (OrbitSourceModel& m : src_) {
@@ -116,24 +113,18 @@ void OrbitConsoleModel::buildSource(OrbitSourceModel& m, const OrbitSeriesView& 
 	const uint32_t n = std::min<uint32_t>(s.count, kOrbitMaxSamples);
 	if (!s.samples || n == 0) return;
 
-	// Latest valid measurement: shared by swatch, bars, luminance readout and radar.
+	// Latest valid measurement: shared by swatch and bars.
 	for (uint32_t i = n; i > 0; --i) {
 		if (s.samples[i - 1].valid) { m.latest = s.samples[i - 1]; m.hasLatest = true; break; }
-	}
-	if (m.hasLatest) {
-		const float vals[3] = {m.latest.r, m.latest.g, m.latest.b};
-		for (int c = 0; c < 3; ++c) {
-			const float v = std::min(1.0f, std::max(0.0f, vals[c])); // same [0,1] scale on every axis
-			m.radarPt[c] = {radarCenter_.x + (axis_[c].x - radarCenter_.x) * v, radarCenter_.y + (axis_[c].y - radarCenter_.y) * v};
-		}
 	}
 
 	// ONE bin geometry per source feeds the ribbon, the luminance overlay and the R/G/B traces.
 	m.history.build(s.samples, n, L.windowSeconds, kOrbitPeriodSeconds, sec_.ribbon.x, sec_.ribbon.w, L.segmentWidthPx, L.segmentGapPx,
 		anchorT, haveAnchor);
+	m.history.interpolateInterior();
 
-	// Traces plot each Valid bin's aggregated value at the CENTRE of its slot; a Gap or Missing bin
-	// breaks the line (a stalled/missed sample leaves an empty slot, so lines never bridge it).
+	// Traces plot each Valid (measured or interpolated) bin's value at the CENTRE of its slot. Only the
+	// leading/trailing bins with no measurement stay non-Valid.
 	bool open[3] = {false, false, false}, lumaOpen = false;
 	for (size_t i = 0; i < m.history.count(); ++i) {
 		const HistorySegment& sg = m.history.seg(i);

@@ -71,7 +71,7 @@ bool HudCompositorBridge::enterInteractiveForFocus() {
 void HudCompositorBridge::refreshFocus() {
 	focus_.refresh([this](const std::string& regionId) {
 		if (isOrbitFocusId(regionId)) { // observations: focusable once their regions are laid out and the HUD is shown
-			return (visible_ && renderer_.orbitObservationsPresent()) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
+			return (hudpresent::kOrbitMetricSelectionEnabled && visible_ && renderer_.orbitObservationsPresent()) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
 		}
 		if (isInteractiveFocusId(regionId)) return interactiveRegionAvailable(interactiveIndexOf(regionId)) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
 		if (hudpresent::isSelectorRegionId(regionId) && !visible_) return HudControlAvailability::Hidden; // never edit unseen

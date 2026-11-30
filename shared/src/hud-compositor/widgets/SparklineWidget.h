@@ -26,6 +26,8 @@ public:
 
 private:
 	void drawOrbit(const ofRectangle& bounds, const HudWidgetColors& colors, const HudWidgetInput& input) const;
+	void drawOrbitRow(const ofRectangle& bounds, const HudWidgetColors& colors, const OrbitDrawData& d, OrbitMetric metric,
+		const ofColor& accent, bool showBars) const;
 	void drawOrbitEditor(const ofRectangle& bounds, const HudWidgetColors& colors, const OrbitDrawData& d, OrbitObs edited) const;
 	void drawVitals(const ofRectangle& bounds, const HudWidgetColors& colors, const HudWidgetInput& input) const;
 	mutable HudTextMetricsCache textCache_;

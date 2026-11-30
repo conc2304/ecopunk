@@ -247,7 +247,7 @@ PREDOMINANT_BIN = predominant_color_tests
 oc003f: $(CPU_RAW_BIN)
 	./$(CPU_RAW_BIN)
 
-$(CPU_RAW_BIN): cpu_raw_acquisition_tests.cpp ../src/CpuRawAcquisition.h ../src/RawVideoGate.h ../src/SceneColorSeries.h ../src/PredominantColor.h
+$(CPU_RAW_BIN): cpu_raw_acquisition_tests.cpp ../src/CpuRawAcquisition.h ../src/PaletteHistory.h ../../../shared/src/hud-runtime/RawThumbnailSnapshot.h ../src/RawVideoGate.h ../src/SceneColorSeries.h ../src/PredominantColor.h
 	$(CXX) $(OC003F_CXXFLAGS) cpu_raw_acquisition_tests.cpp -o $(CPU_RAW_BIN)
 
 raw-video: $(RAW_VIDEO_BIN)

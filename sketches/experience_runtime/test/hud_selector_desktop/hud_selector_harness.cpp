@@ -160,8 +160,10 @@ private:
 			info("Down ring on " + scene() + ": " + all);
 			auto at = [&ring](const std::string& id) { return std::find(ring.begin(), ring.end(), id) - ring.begin(); };
 			check(at(kScene) < long(ring.size()) && at(kMode) == at(kScene) + 1 && at(kMedia) == at(kMode) + 1, "scene, mode, media are three consecutive stops");
-			for (const char* c : {"controls.scene_previous", "controls.scene_next", "controls.mode", "controls.media_next", "controls.fullscreen", "controls.menu", "orbit.a", "orbit.b"})
+			for (const char* c : {"controls.scene_previous", "controls.scene_next", "controls.mode", "controls.media_next", "controls.fullscreen", "controls.menu"})
 				check(at(c) < long(ring.size()), std::string("existing stop still reachable: ") + c);
+			for (const char* c : {"orbit.a", "orbit.b"})
+				check((at(c) < long(ring.size())) == hudpresent::kOrbitMetricSelectionEnabled, std::string("Orbit stop present only while selection is enabled: ") + c);
 			check(scene() == before_.scene && mode() == before_.mode && media() == before_.media && rec().serial == before_.serial,
 				"Down traversal changed no scene/mode/media and dispatched nothing");
 			ring_ = ring;
@@ -306,6 +308,7 @@ private:
 	}
 
 	void orbitModal() {
+		if (!hudpresent::kOrbitMetricSelectionEnabled) return; // all Orbit rows are fixed: no editor to exercise
 		focusOn("orbit.a");
 		wait(0.3);
 		shot("focus-orbit");
@@ -462,8 +465,10 @@ private:
 			focusOn(kScene); settle(); shot(tag + "-scene");
 			focusOn(kMode); shot(tag + "-mode");
 			focusOn(kMedia); shot(tag + "-media");
-			focusOn("orbit.a"); shot(tag + "-orbit-a");
-			focusOn("orbit.b"); shot(tag + "-orbit-b");
+			if (hudpresent::kOrbitMetricSelectionEnabled) {
+				focusOn("orbit.a"); shot(tag + "-orbit-a");
+				focusOn("orbit.b"); shot(tag + "-orbit-b");
+			}
 			focusOn("controls.menu"); shot(tag + "-button");
 		}
 	}

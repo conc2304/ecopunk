@@ -169,6 +169,51 @@ int main() {
 		check(d.pct(0.5) >= 745 && d.pct(0.5) <= 885, "percentiles come from the bounded latest-256 ring");
 	}
 
+	// -- palette buckets, stable slots and history (PaletteHistory.h)
+	{
+		auto frame = [](int redPx, int greenPx) { // linear-light 100 px: red, green, rest blue
+			std::vector<float> px(400, 1.0f);
+			for (int i = 0; i < 100; ++i) { px[i * 4] = i < redPx ? 1.0f : 0.0f; px[i * 4 + 1] = (i >= redPx && i < redPx + greenPx) ? 1.0f : 0.0f; px[i * 4 + 2] = i >= redPx + greenPx ? 1.0f : 0.0f; }
+			return px;
+		};
+		predominant::Tracker t;
+		auto a = frame(60, 30); t.step(a.data(), 100, 4);
+		const auto ra = palette::extract(t.histogram(), false);
+		check(ra[0].used && near(ra[0].coverage, 0.6f) && ra[0].r > 0.99f && near(ra[1].coverage, 0.3f) && near(ra[2].coverage, 0.1f) && !ra[3].used, "buckets ranked by coverage, unused slot stays unused");
+		check(palette::extract(t.histogram(), true)[2].used, "saturated colours qualify as accents");
+		auto grey = std::vector<float>(400, 0.2f); t.step(grey.data(), 100, 4);
+		check(!palette::extract(t.histogram(), true)[0].used && near(palette::extract(t.histogram(), false)[0].coverage, 1.0f), "grey frame: dominant only, no accent");
+
+		palette::History h;
+		check(h.publish() == nullptr, "no palette snapshot before the first sample");
+		h.beginGeneration();
+		t.step(a.data(), 100, 4); h.push(1.0, 1, t.histogram());
+		auto b = frame(20, 70); t.step(b.data(), 100, 4); h.push(1.5, 1, t.histogram()); // ranks swap
+		auto s1 = h.publish();
+		check(s1 && s1->count == 2 && s1->history[1].dominant[0].r > 0.99f && near(s1->history[1].dominant[0].coverage, 0.2f) && near(s1->history[1].dominant[1].coverage, 0.7f), "a colour keeps its slot when ranks swap");
+		check(h.publish() == s1, "unchanged history: same snapshot object");
+		h.pushGap(2.0, 1); h.beginGeneration(); h.push(2.5, 2, t.histogram());
+		auto s2 = h.publish();
+		check(s2 != s1 && s2->count == 4 && !s2->history[2].valid && !s2->history[2].dominant[0].used && s2->generation == 2 && s2->history[3].dominant[0].g > 0.99f, "gap recorded; new generation keeps history and restarts slots by rank");
+		for (int i = 0; i < 200; ++i) h.push(3.0 + i * 0.5, 2, t.histogram());
+		auto s3 = h.publish();
+		check(s3->count == scenepalette::kCapacity && s3->history[119].t > s3->history[0].t, "history is bounded and chronological");
+
+		std::vector<uint8_t> r(960 * 540 * 3, 0);
+		for (std::size_t i = 0; i < r.size(); i += 3) r[i] = 255;
+		Sampler sm; sm.setPredominant(true); sm.beginGeneration(1, 0.0);
+		sm.onFrame(view(r, 960, 540, 3), 960, 540, 0.0, 0, 0); sm.recordGap(0.5);
+		auto sp = sm.publishPalette();
+		check(sp && sp->count == 2 && sp->history[0].valid && sp->history[0].t == 0.0 && near(sp->history[0].dominant[0].coverage, 1.0f) && !sp->history[1].valid, "sampler records one palette sample per colour sample, gaps included");
+		check(sm.thumbnail() == nullptr, "a gap clears the thumbnail");
+		sm.onFrame(view(r, 960, 540, 3), 960, 540, 1.0, 0, 0);
+		auto th = sm.thumbnail();
+		check(th && th->t == 1.0 && th->generation == 1 && th->sourceWidth == 960 && th->sourceHeight == 540 && th->rgb[0] == 255 && th->rgb[1] == 0 && th->rgb.back() == 0, "thumbnail is the encoded reduction of the sampled frame");
+		check(sm.onFrame(view(r, 960, 540, 3), 960, 540, 1.1, 0, 0) == Sampler::Outcome::NotDue && sm.thumbnail() == th, "unchanged between samples");
+		sm.beginGeneration(2, 2.0);
+		check(sm.thumbnail() == nullptr, "a new generation clears the thumbnail");
+	}
+
 	std::cout << (g_failures == 0 ? "ALL PASS" : "FAILURES") << " (" << (g_total - g_failures) << "/" << g_total << ")\n";
 	return g_failures == 0 ? 0 : 1;
 }

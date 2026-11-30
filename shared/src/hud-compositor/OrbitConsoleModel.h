@@ -9,17 +9,20 @@
 //   RAW VIDEO  = decoded source video BEFORE scene shaders/effects (no runtime source yet:
 //                an absent/empty view is "unavailable" and is NEVER filled from the FX series)
 // Each source has its own identity (generation, revision, state) and its own geometry:
-//   swatch + RGB bars + relative-luminance value (left column),
-//   one large segmented colour ribbon (actual average RGB per bin) with the relative-luminance
-//   polyline overlaid, and a compact R/G/B time series directly below it (right group),
-// and both sources share ONE three-axis R/G/B radar (values normalised to [0,1], same scale).
+//   swatch + RGB bars (left column),
+//   one wide colour ribbon (actual RGB per bin) with the relative-luminance polyline overlaid,
+//   and a compact R/G/B time series directly below it (right group).
+// The widget shows three of these rows at once, all RAW: Vibrant, Dominant and Average (bottom; swatch only,
+// no bars).
 //
 // Time axis: oldest on the LEFT, newest on the RIGHT, one projection for every chart of both
 // sources (SegmentedHistoryGeometry): the newest slot is anchored to the right edge, a slot holds
 // the bin floor((tAnchor - t + period/2) / binSeconds) and the visible slot count is derived from
-// the drawable width and the segment width/gap (kOrbitHistoryTuning). Samples that share a bin
-// are averaged (linear light), nothing is interpolated, an empty bin is Missing, an all-invalid
-// bin is a Gap. Both sources anchor on the FX series' newest timestamp (RAW anchors on its own
+// the drawable width and the segment width/gap (kOrbitHistoryTuning); segments are then widened so
+// the strip fills the whole width. Samples that share a bin are averaged (linear light). A Missing or
+// Gap run with a measured bin on BOTH sides is linearly interpolated for display (flagged
+// HistorySegment::interpolated); nothing is extrapolated before the first or after the last
+// measurement. Both sources anchor on the FX series' newest timestamp (RAW anchors on its own
 // newest only when FX has no samples), so equal timestamps sit at equal x. update() rebuilds only
 // when a source's (revision, generation), the presence of RAW, or the layout changes.
 // ============================================================================
@@ -99,8 +102,7 @@ enum class OrbitSourceId : uint8_t { Fx = 0,
 
 // Section-local rectangles; identical for both sources (FX in the upper section, RAW in the lower).
 struct OrbitSectionLayout {
-	OrbitRect swatch, bars, lumaRow; // left column
-	OrbitRect radar; // radar box (upper section) / legend box (lower section)
+	OrbitRect swatch, bars; // left column
 	OrbitRect ribbon, rgb; // right group: colour ribbon (+ luminance overlay) and R/G/B traces
 	OrbitRect accent; // thin source-accent stripe left of the group
 };
@@ -128,7 +130,6 @@ struct OrbitSourceModel {
 	SegmentedHistoryInstance ribbon { {}, HistoryProjection::Color };
 	OrbitTrace rgb[3]; // R, G, B traces (display-encoded 0..1)
 	OrbitTrace luma; // relative-luminance polyline over the ribbon (linear 0..1)
-	OrbitPt radarPt[3] {}; // radar vertices (R, G, B) in section-local px; valid iff hasLatest
 	uint64_t generation = 0, revision = 0;
 	bool provided = true; // OC-003: false for a DOM/VIB slot the runtime does not measure (NOT AVAILABLE)
 };
@@ -155,9 +156,6 @@ public:
 	const OrbitSourceModel & fx() const { return src_[0]; }
 	const OrbitSourceModel & raw() const { return src_[1]; }
 	const OrbitSectionLayout & section() const { return sec_; }
-	OrbitPt radarCenter() const { return radarCenter_; }
-	float radarRadius() const { return radarR_; }
-	OrbitPt radarAxisEnd(int ch) const { return axis_[ch]; } // unit-radius vertex of axis ch (R, G, B)
 
 	// Convenience for the FX source (historic accessors).
 	OrbitState state() const { return src_[0].state; }
@@ -181,9 +179,6 @@ private:
 	void buildSource(OrbitSourceModel & m, const OrbitSeriesView & s, const OrbitLayout & L, bool haveAnchor, double anchorT);
 
 	OrbitSectionLayout sec_;
-	OrbitPt radarCenter_ {};
-	float radarR_ = 0;
-	OrbitPt axis_[3] {};
 	std::array<OrbitSourceModel, kOrbitSlotCount> src_ {};
 	struct PredKey {
 		bool provided = false, has = false;

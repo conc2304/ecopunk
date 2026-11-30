@@ -18,7 +18,8 @@
 // about d / binSeconds slots to its left (anchored on the newest; at the default
 // density binSeconds == the 0.5 s period, so an exact 2 Hz series fills one slot each). Samples outside
 // the window are dropped. A slot with no sample (stall/missing) or an invalid
-// sample is NOT painted and never carries a zero value.
+// sample is NOT painted and never carries a zero value, unless the owner opts into
+// interpolateInterior() (display only).
 // ============================================================================
 
 #include <algorithm>
@@ -45,6 +46,7 @@ struct HistorySegment {
 	double t = 0.0;         // timestamp of the sample in this slot (0 if Missing)
 	SegKind kind = SegKind::Missing;
 	float r = 0, g = 0, b = 0, luma = 0; // meaningful only when kind == Valid
+	bool interpolated = false; // Valid but synthesised between two measured bins (display only)
 };
 
 // sRGB EOTF (display-encoded 0..1 -> linear): the inverse of srgbEncode, used to average colour in linear light.
@@ -121,6 +123,32 @@ public:
 			} else if (a.invalid > 0) {
 				g2.kind = SegKind::Gap; g2.t = a.t;
 			}
+		}
+	}
+
+	// Opt-in display fill: every Missing/Gap run bounded by measured bins on BOTH sides becomes Valid,
+	// colour interpolated in LINEAR light and luma linearly. Leading and trailing runs are left as is
+	// (nothing is extrapolated).
+	void interpolateInterior() {
+		size_t prev = count_; // count_ = no measured bin seen yet
+		for (size_t i = 0; i < count_; ++i) {
+			if (seg_[i].kind != SegKind::Valid) continue;
+			if (prev < count_ && i > prev + 1) {
+				const HistorySegment a = seg_[prev], b = seg_[i];
+				for (size_t k = prev + 1; k < i; ++k) {
+					const float u = float(k - prev) / float(i - prev);
+					auto mix = [u](float x, float y) { return x + (y - x) * u; };
+					HistorySegment& s = seg_[k];
+					s.kind = SegKind::Valid;
+					s.interpolated = true;
+					s.t = a.t + (b.t - a.t) * double(u);
+					s.r = srgbEncode(mix(srgbDecode(a.r), srgbDecode(b.r)));
+					s.g = srgbEncode(mix(srgbDecode(a.g), srgbDecode(b.g)));
+					s.b = srgbEncode(mix(srgbDecode(a.b), srgbDecode(b.b)));
+					s.luma = mix(a.luma, b.luma);
+				}
+			}
+			prev = i;
 		}
 	}
 

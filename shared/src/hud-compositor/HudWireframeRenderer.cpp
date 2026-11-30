@@ -224,6 +224,7 @@ void HudWireframeRenderer::drawSlotFocusChrome() const {
 		const bool focused = focusedControl_ && *focusedControl_ == id;
 		drawSlotChrome(pixelBoundsFor(id), interactionStyle_, slotChromeState(s.present, s.navigable(), focused), elapsedSeconds_);
 	}
+	if (!kOrbitMetricSelectionEnabled) return; // all Orbit rows are fixed: nothing to select
 	if (!orbitObservationsPresent() || orbitDraw_.ui.isOpen()) return; // the open editor draws its own frames
 	for (const bool upper : {true, false}) {
 		const bool focused = upper ? orbitDraw_.focusA : orbitDraw_.focusB;
@@ -301,7 +302,17 @@ ofRectangle HudWireframeRenderer::pixelBoundsFor(const std::string& regionId) co
 			y = it->second.second;
 		}
 	}
-	return ofRectangle(x, y, region->bounds.width * canvasWidth_, region->bounds.height * canvasHeight_);
+	float height = region->bounds.height * canvasHeight_;
+	if (kOrbitExpandedLayout) { // make room for the taller Orbit (see OrbitDraw.h)
+		const float unit = canvasHeight_ / 720.0f;
+		if (regionId == "flexible.primary") {
+			y += kOrbitVitalsShiftY * unit;
+			height = kOrbitVitalsHeight * unit;
+		} else if (regionId == "flexible.secondary_a" || regionId == "flexible.secondary_b") {
+			y += kOrbitInfoShiftY * unit;
+		}
+	}
+	return ofRectangle(x, y, region->bounds.width * canvasWidth_, height);
 }
 
 void HudWireframeRenderer::setPlacementOverrides(PlacementMap overrides) {
@@ -853,6 +864,7 @@ void HudWireframeRenderer::updateOrbit(const HudFrameData& frame) {
 	d.upperW = upper.width;
 	d.upperH = upper.height;
 	d.lowerH = lower.height;
+	d.rowGap = std::max(0.0f, lower.y - upper.getBottom());
 	// OC-003: DOM / VIB series for FX and RAW from the SAME snapshots as AVG (never from another slot). A snapshot
 	// that does not measure them (predominantProvided == false, or no snapshot) leaves the slot NOT AVAILABLE.
 	OrbitSeriesView predViews[kOrbitPredSlotCount]; // {FX-DOM, RAW-DOM, FX-VIB, RAW-VIB}
@@ -885,7 +897,19 @@ void HudWireframeRenderer::updateOrbit(const HudFrameData& frame) {
 		}
 	}
 	const bool rebuilt = d.model.update(view, layout, rawPtr, predViews);
-	if (!rebuilt && d.linesBuiltAtRebuild == d.model.rebuildCount()) return;
+	const scenepalette::PaletteHistorySnapshot* palette = orbitRawOverride_ ? nullptr : frame.sceneColorRawPalette.get();
+	const uint64_t paletteRevision = palette ? palette->revision : 0;
+	// Thumbnail upload: once per new image (2 Hz), here in the update path.
+	const scenethumb::RawThumbnailSnapshot* thumb = orbitRawOverride_ ? nullptr : frame.sceneColorRawThumbnail.get();
+	if (!thumb) d.thumbnailRevision = 0;
+	else if (thumb->revision != d.thumbnailRevision) {
+		if (!d.thumbnail.isAllocated()) d.thumbnail.allocate(scenethumb::kWidth, scenethumb::kHeight, GL_RGB);
+		d.thumbnail.loadData(thumb->rgb.data(), scenethumb::kWidth, scenethumb::kHeight, GL_RGB);
+		d.thumbnailAspect = (thumb->sourceWidth > 0 && thumb->sourceHeight > 0) ? float(thumb->sourceWidth) / float(thumb->sourceHeight) : 16.0f / 9.0f;
+		d.thumbnailRevision = thumb->revision;
+	}
+	d.now = (palette && thumb) ? orbitNow(*palette, thumb->t) : OrbitNow {};
+	if (!rebuilt && d.linesBuiltAtRebuild == d.model.rebuildCount() && paletteRevision == d.paletteRevision) return;
 	const OrbitConsoleModel& m = d.model;
 	auto buildLines = [](const OrbitTrace& t, std::vector<ofPolyline>& lines, std::vector<OrbitPt>& dots) {
 		lines.clear();
@@ -920,6 +944,46 @@ void HudWireframeRenderer::updateOrbit(const HudFrameData& frame) {
 			const HistorySegment& seg = sm.history.seg(i);
 			const HistoryFill cf = sm.ribbon.fill(seg);
 			if (cf.paint) quad(sd.ribbonMesh, sm.ribbon.cell(seg), cf);
+		}
+	}
+	// Palette stacks on the RAW AVG row's time axis. Dominant: slot 0 at the bottom, heights = coverage,
+	// the rest of the column is "Other". Vibrant: four equal cells, slot 0 on top; an unused cell is faint.
+	d.paletteRevision = paletteRevision;
+	d.dominantStack.clear();
+	d.vibrantStack.clear();
+	d.dominantStack.setMode(OF_PRIMITIVE_TRIANGLES);
+	d.vibrantStack.setMode(OF_PRIMITIVE_TRIANGLES);
+	d.palette.clear();
+	const SegmentedHistoryGeometry& axis = m.raw().history;
+	if (palette && axis.count() > 0) d.palette.build(*palette, axis);
+	const OrbitRect rb = m.section().ribbon;
+	const ofColor other(colors_.muted.r, colors_.muted.g, colors_.muted.b, 110);
+	const ofColor empty(colors_.muted.r, colors_.muted.g, colors_.muted.b, 45);
+	auto cell = [](ofMesh& mesh, float x0, float x1, float y0, float y1, const ofFloatColor& col) {
+		const unsigned base = static_cast<unsigned>(mesh.getNumVertices());
+		mesh.addVertex({x0, y0, 0}); mesh.addVertex({x1, y0, 0}); mesh.addVertex({x1, y1, 0}); mesh.addVertex({x0, y1, 0});
+		for (int i = 0; i < 4; ++i) mesh.addColor(col);
+		mesh.addIndex(base); mesh.addIndex(base + 1); mesh.addIndex(base + 2);
+		mesh.addIndex(base); mesh.addIndex(base + 2); mesh.addIndex(base + 3);
+	};
+	auto shown = [](const scenepalette::Entry& e) { return ofFloatColor(srgbEncode(e.r), srgbEncode(e.g), srgbEncode(e.b), 1.0f); };
+	for (size_t i = 0; i < d.palette.count(); ++i) {
+		const OrbitPaletteColumn& c = d.palette.column(i);
+		if (!c.valid) continue;
+		const float x0 = axis.seg(i).x0, x1 = axis.seg(i).x1;
+		float bottom = rb.y + rb.h;
+		for (const scenepalette::Entry& e : c.dominant) {
+			if (!e.used || e.coverage <= 0.0f) continue;
+			const float top = std::max(rb.y, bottom - rb.h * e.coverage);
+			cell(d.dominantStack, x0, x1, top, bottom, shown(e));
+			bottom = top;
+		}
+		if (bottom > rb.y) cell(d.dominantStack, x0, x1, rb.y, bottom, ofFloatColor(other));
+		const float h = rb.h / float(scenepalette::kSlots);
+		for (size_t j = 0; j < scenepalette::kSlots; ++j) {
+			const float top = rb.y + h * float(j);
+			const scenepalette::Entry& e = c.vibrant[j];
+			cell(d.vibrantStack, x0, x1, top, top + h, e.used ? shown(e) : ofFloatColor(empty));
 		}
 	}
 	d.linesBuiltAtRebuild = m.rebuildCount();

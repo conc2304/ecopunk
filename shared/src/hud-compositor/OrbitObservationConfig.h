@@ -77,6 +77,11 @@ inline bool orbitFromTokens(const char* source, const char* metric, OrbitObserva
 	return true;
 }
 
+// All metrics are now shown at once, so choosing a region's metric is switched off. The editor below is
+// kept; setting this true restores the two focus stops and the editor entry (the widget's fixed rows would
+// still need to read the configuration again).
+constexpr bool kOrbitMetricSelectionEnabled = false;
+
 // ---- editor ---------------------------------------------------------------------------------------
 // OC-006: metric-only. No source items exist.
 enum class OrbitEditItem : uint8_t { MetAvg = 0, MetDom, MetVib, Done };

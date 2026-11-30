@@ -70,6 +70,8 @@
 #include "InstallationStatus.h"
 #include "SystemVitalsSnapshot.h"
 #include "SceneColorSnapshot.h"
+#include "PaletteHistorySnapshot.h"
+#include "RawThumbnailSnapshot.h"
 #include "SceneVisualActivitySnapshot.h"
 
 #include <memory>
@@ -137,6 +139,15 @@ struct HudFrameData {
 	// Null = RAW sampling disabled (EXPERIENCE_RUNTIME_VIDEO_COLOR != 1) or nothing begun: the HUD shows
 	// NO RAW VIDEO. Source: runtime.scene_color.raw. Additive field.
 	std::shared_ptr<const scenecolor::SceneColorSnapshot> sceneColorRaw;
+
+	// Orbit palette stacks (approved 2026-11-30, docs/reviews/orbit-palette-stacks-contract-change-proposal.md):
+	// RAW video dominant and vibrant colour buckets over the same 60 s window as sceneColorRaw - see
+	// PaletteHistorySnapshot.h. Null = unavailable. Additive field.
+	std::shared_ptr<const scenepalette::PaletteHistorySnapshot> sceneColorRawPalette;
+
+	// Orbit thumbnail (approved 2026-11-30, docs/reviews/orbit-raw-thumbnail-contract-change-proposal.md): the
+	// reduced RAW frame behind the newest colour sample - see RawThumbnailSnapshot.h. Null = no current frame.
+	std::shared_ptr<const scenethumb::RawThumbnailSnapshot> sceneColorRawThumbnail;
 
 	// OC-004 (Architecture-confirmed baseline: oc-004-scene-visual-activity-probe.md section 6): runtime-owned,
 	// immutable 64x36 frame-difference visual-activity observation of the SceneFBO - see

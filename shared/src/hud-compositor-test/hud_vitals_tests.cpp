@@ -10,6 +10,7 @@
 #include "../hud-compositor/HudVitalsTrace.h"
 #include "../hud-compositor/HudVitalsDial.h"
 #include "../hud-compositor/HudWireframeRenderer.h"
+#include "../hud-compositor/OrbitDraw.h"
 #include "../hud-compositor/HudProfileCompiler.h"
 #include "../hud-compositor/HudRealFrameResolver.h"
 #include "../hud-compositor/HudPresentationProfile.h"
@@ -316,9 +317,10 @@ void testRendererSnapshotIntegration() {
 	const auto* cpu = r.vitalsDrawFor("universal.vitals.cpu");
 	const auto* gpu = r.vitalsDrawFor("universal.vitals.gpu_temp");
 	const auto* rss = r.vitalsDrawFor("universal.vitals.rss");
-	CHECK(fps && near(fps->slotWidth, 81.92f) && near(fps->slotHeight, 83.2f), "flexible.primary slot = 81.92 x 83.2 (5 dial columns of 409.6)");
-	CHECK(rss && near(rss->slotWidth, 81.92f) && near(rss->slotHeight, 83.2f), "all five vitals share the 81.92 px dial column");
-	CHECK(fps && fps->plotW > 60.0f && fps->plotH >= 70.0f, "plot area legible (" + std::to_string(fps ? fps->plotW : 0) + " x " + std::to_string(fps ? fps->plotH : 0) + ")");
+	const float dialH = kOrbitExpandedLayout ? kOrbitVitalsHeight : 83.2f; // shorter while the Orbit is expanded
+	CHECK(fps && near(fps->slotWidth, 81.92f) && near(fps->slotHeight, dialH), "flexible.primary slot = 81.92 wide, expected dial height (5 dial columns of 409.6)");
+	CHECK(rss && near(rss->slotWidth, 81.92f) && near(rss->slotHeight, dialH), "all five vitals share the 81.92 px dial column");
+	CHECK(fps && fps->plotW > 60.0f && fps->plotH >= dialH - 13.0f, "plot area legible (" + std::to_string(fps ? fps->plotW : 0) + " x " + std::to_string(fps ? fps->plotH : 0) + ")");
 	CHECK(rss && rss->trace.state() == State::Valid && std::strcmp(rss->trace.valueText(), "200 MiB") == 0, std::string("rss value: ") + (rss ? rss->trace.valueText() : "?"));
 	CHECK(cpu && cpu->trace.state() == State::Valid && std::strcmp(cpu->trace.valueText(), "25 %") == 0, std::string("cpu value: ") + (cpu ? cpu->trace.valueText() : "?"));
 	CHECK(gpu && std::strcmp(gpu->trace.valueText(), "47.0 C") == 0, std::string("gpu value: ") + (gpu ? gpu->trace.valueText() : "?"));

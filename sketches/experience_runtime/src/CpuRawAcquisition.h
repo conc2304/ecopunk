@@ -13,9 +13,11 @@
 // no pointer is retained.
 #pragma once
 
+#include "PaletteHistory.h"
 #include "PredominantColor.h"
 #include "RawVideoGate.h"
 #include "SceneColorSeries.h"
+#include "../../../shared/src/hud-runtime/RawThumbnailSnapshot.h"
 
 #include <algorithm>
 #include <array>
@@ -24,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <ctime>
+#include <memory>
 
 namespace cpuraw {
 
@@ -141,6 +144,8 @@ public:
 	void beginGeneration(uint64_t generation, double now) {
 		series_.beginGeneration(generation, now, /*keepHistory=*/true); // Orbit history accumulates across media changes
 		tracker_.reset(); // DOM/VIB history never crosses a generation (same rule as the GPU samplers)
+		palette_.beginGeneration();
+		thumbnail_.reset(); // never show the previous media's frame
 		haveGrid_ = false;
 	}
 	bool due(double now) const { return series_.due(now); }
@@ -182,7 +187,13 @@ public:
 		if (!s.valid) tracker_.reset(); // smoothing never bridges a gap
 		const double w2 = wallMs(), c2 = threadCpuMs();
 		if (!series_.push(s)) ++stats_.droppedGeneration;
+		else if (predominant_) {
+			if (s.valid) palette_.push(s.t, s.generation, tracker_.histogram()); // the histogram of this same frame
+			else palette_.pushGap(s.t, s.generation);
+		}
 		haveGrid_ = s.valid;
+		if (s.valid && predominant_) makeThumbnail(s.t, s.generation, view.w, view.h);
+		else thumbnail_.reset();
 		last_ = s;
 		if (s.valid) ++stats_.samples; else ++stats_.gaps;
 		stats_.accessWall.add(accessWallMs); if (accessCpuMs >= 0) stats_.accessCpu.add(accessCpuMs);
@@ -202,11 +213,16 @@ public:
 		s.t = now; s.generation = series_.generation(); s.valid = false;
 		tracker_.reset();
 		if (!series_.push(s)) ++stats_.droppedGeneration;
+		else if (predominant_) palette_.pushGap(s.t, s.generation);
+		thumbnail_.reset();
 		haveGrid_ = false; last_ = s; ++stats_.gaps; ++stats_.due;
 		return Outcome::Gap;
 	}
 
 	const Stats& stats() const { return stats_; }
+	std::shared_ptr<const scenepalette::PaletteHistorySnapshot> publishPalette() { return palette_.publish(); }
+	// The reduced frame of the newest sample; null after a gap or at the start of a generation.
+	std::shared_ptr<const scenethumb::RawThumbnailSnapshot> thumbnail() const { return thumbnail_; }
 	const scenecolorsampling::Series& series() const { return series_; }
 	const scenecolorsampling::Sample& last() const { return last_; }
 	bool haveGrid() const { return haveGrid_; }       // true only right after a Sampled outcome
@@ -214,8 +230,23 @@ public:
 	double lastTotalWallMs() const { return lastTotalWallMs_; }
 
 private:
+	void makeThumbnail(double t, uint64_t generation, int sourceW, int sourceH) {
+		static_assert(scenethumb::kWidth == kGridW && scenethumb::kHeight == kGridH, "thumbnail is the reduction grid");
+		auto img = std::make_shared<scenethumb::RawThumbnailSnapshot>();
+		img->revision = ++thumbnailRevision_;
+		img->generation = generation;
+		img->t = t;
+		img->sourceWidth = sourceW;
+		img->sourceHeight = sourceH;
+		for (std::size_t i = 0; i < static_cast<std::size_t>(kGridW) * kGridH; ++i)
+			for (std::size_t c = 0; c < 3; ++c) img->rgb[i * 3 + c] = static_cast<uint8_t>(predominant::encode(grid_[i * 4 + c]) * 255.0f + 0.5f);
+		thumbnail_ = std::move(img);
+	}
+	std::shared_ptr<const scenethumb::RawThumbnailSnapshot> thumbnail_;
+	uint64_t thumbnailRevision_ = 0;
 	scenecolorsampling::Series series_;
 	predominant::Tracker tracker_;
+	palette::History palette_;
 	std::array<float, static_cast<std::size_t>(kGridW) * kGridH * 4> grid_{};
 	scenecolorsampling::Sample last_;
 	Stats stats_;
