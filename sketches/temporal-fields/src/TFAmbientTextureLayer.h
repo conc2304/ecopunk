@@ -8,6 +8,7 @@
 // here need the complete type (0.12.1 includes it from ofImage.h).
 #include "ofPixels.h"
 #include "ofParameter.h"
+#include "ofRectangle.h"
 #include "ofShader.h"
 
 // One ambient background texture (leaf vein tracery, woodgrain, moss,
@@ -37,6 +38,9 @@ struct TFBackgroundTexture {
 	ofBlendMode blendMode = OF_BLENDMODE_ALPHA;
 
 	ofImage tint;
+	// The part of `tint` that holds picture. Several source images carry black
+	// side bars; this excludes them, keeping the image's aspect ratio.
+	ofRectangle content;
 	// Not yet composited -- reserved for a future per-pixel alpha-mask draw
 	// pass. Under Residency::Bounded it is not decoded at setup (nothing
 	// samples it); TFAmbientTextureLayer::ensureMaskLoaded() loads it from
@@ -132,6 +136,11 @@ class TFAmbientTextureLayer {
 		// (texture residency integrity checks, e.g. TemporalWarmHarness).
 		void drawAllLayersForTesting() const;
 
+		// Draws the piece of texture `index` that falls under `dest` (canvas
+		// coordinates) at an explicit opacity (0..1, not limited to kMaxOpacity)
+		// and blend mode. Leaves alpha blending enabled.
+		void drawFragment(size_t index, const ofRectangle& dest, float opacity, ofBlendMode blendMode) const;
+
 		// Mounted into TFParameterPanel's ofxGui panel by the caller --
 		// this class only builds the group, it doesn't know about ofxPanel.
 		ofParameterGroup& getParamGroup() { return group; }
@@ -139,6 +148,8 @@ class TFAmbientTextureLayer {
 	private:
 		void drawLayer(TFBackgroundTexture::Layer layer, bool allLayers) const;
 		void drawTexture(const TFBackgroundTexture& tex) const;
+		void drawRegion(const TFBackgroundTexture& tex, const ofRectangle& dest, float alpha, ofBlendMode blendMode) const;
+		void ensureBlendShader() const;
 		std::string selectedId(int index) const;
 
 		std::vector<int> underlayIndices_; // indices into textures, discovery order

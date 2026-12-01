@@ -46,6 +46,31 @@ size_t textureBytes(const ofImage& img, bool padRgbToRgba) {
 	if (padRgbToRgba && channels == 3) channels = 4;
 	return static_cast<size_t>(d.width) * static_cast<size_t>(d.height) * channels;
 }
+// The area of `px` inside any black columns at its left and right edges,
+// cropped top and bottom too so the aspect ratio is unchanged.
+ofRectangle pictureArea(const ofPixels& px) {
+	const int w = static_cast<int>(px.getWidth()), h = static_cast<int>(px.getHeight());
+	const int channels = static_cast<int>(px.getNumChannels());
+	const ofRectangle full(0, 0, w, h);
+	if (w <= 0 || h <= 0 || px.getData() == nullptr) return full;
+	auto dark = [&](int x) {
+		for (int y = 0; y < h; y += 4) {
+			const unsigned char* p = px.getData() + (static_cast<size_t>(y) * w + x) * channels;
+			for (int k = 0; k < std::min(channels, 3); k++)
+				if (p[k] > 8) return false;
+		}
+		return true;
+	};
+	int left = 0, right = 0;
+	while (left < w / 4 && dark(left)) left++;
+	while (right < w / 4 && dark(w - 1 - right)) right++;
+	const int bar = std::max(left, right);
+	if (bar == 0) return full;
+	const int inset = bar + 1; // clear of the filtered bar edge
+	const float cw = static_cast<float>(w - 2 * inset);
+	const float ch = cw * h / w;
+	return ofRectangle(inset, (h - ch) * 0.5f, cw, ch);
+}
 } // namespace
 
 size_t TFAmbientTextureLayer::tintPixelBytes() const {
@@ -179,6 +204,7 @@ void TFAmbientTextureLayer::setup(int canvasW_, int canvasH_, const std::string&
 			continue;
 		}
 		tex.maskPath = maskPath;
+		tex.content = pictureArea(tex.tint.getPixels()); // before the pixels are released
 		if (!bounded) {
 			bool maskOk;
 			{ maskOk = tex.mask.load(maskPath); }
@@ -311,13 +337,7 @@ void TFAmbientTextureLayer::selectForCycle(uint64_t generation, int cycleSeed) {
 }
 
 void TFAmbientTextureLayer::drawLayer(TFBackgroundTexture::Layer layer, bool allLayers) const {
-	if (!blendFadeShaderLoaded) {
-		blendFadeShaderLoaded = true;
-		if (!blendFadeShader.load("shaders/textureBlendFade.vert", "shaders/textureBlendFade.frag")) {
-			ofLogError("TFAmbientTextureLayer") << "failed to load textureBlendFade shader "
-				<< "-- SCREEN/MULTIPLY textures will fall back to plain alpha blending";
-		}
-	}
+	ensureBlendShader();
 
 	int draws = 0;
 	ofEnableAlphaBlending();
@@ -339,13 +359,41 @@ void TFAmbientTextureLayer::drawLayer(TFBackgroundTexture::Layer layer, bool all
 	(layer == TFBackgroundTexture::Layer::OVERLAY ? lastOverlayDraws_ : lastUnderlayDraws_) = draws;
 }
 
-void TFAmbientTextureLayer::drawTexture(const TFBackgroundTexture& tex) const {
-	float alpha = ofClamp(tex.opacity.get(), 0.0f, kMaxOpacity);
+void TFAmbientTextureLayer::ensureBlendShader() const {
+	if (blendFadeShaderLoaded) return;
+	blendFadeShaderLoaded = true;
+	if (!blendFadeShader.load("shaders/textureBlendFade.vert", "shaders/textureBlendFade.frag")) {
+		ofLogError("TFAmbientTextureLayer") << "failed to load textureBlendFade shader "
+			<< "-- SCREEN/MULTIPLY textures will fall back to plain alpha blending";
+	}
+}
 
-	bool useShader = (tex.blendMode == OF_BLENDMODE_SCREEN || tex.blendMode == OF_BLENDMODE_MULTIPLY)
+void TFAmbientTextureLayer::drawTexture(const TFBackgroundTexture& tex) const {
+	drawRegion(tex, ofRectangle(0, 0, canvasW, canvasH),
+		ofClamp(tex.opacity.get(), 0.0f, kMaxOpacity), tex.blendMode);
+}
+
+void TFAmbientTextureLayer::drawFragment(size_t index, const ofRectangle& dest, float opacity, ofBlendMode blendMode) const {
+	if (index >= textures.size() || canvasW <= 0 || canvasH <= 0) return;
+	ensureBlendShader();
+	ofEnableAlphaBlending();
+	drawRegion(textures[index], dest, ofClamp(opacity, 0.0f, 1.0f), blendMode);
+	ofSetColor(255);
+}
+
+void TFAmbientTextureLayer::drawRegion(const TFBackgroundTexture& tex, const ofRectangle& dest, float alpha, ofBlendMode blendMode) const {
+	// Canvas coordinates map onto the picture area, so a fragment shows what the
+	// full-canvas draw would show at the same place.
+	const float kx = tex.content.width / canvasW, ky = tex.content.height / canvasH;
+	auto drawPicture = [&]() {
+		tex.tint.drawSubsection(dest.x, dest.y, dest.width, dest.height,
+			tex.content.x + dest.x * kx, tex.content.y + dest.y * ky, dest.width * kx, dest.height * ky);
+	};
+
+	bool useShader = (blendMode == OF_BLENDMODE_SCREEN || blendMode == OF_BLENDMODE_MULTIPLY)
 		&& blendFadeShader.isLoaded();
 
-	ofEnableBlendMode(tex.blendMode);
+	ofEnableBlendMode(blendMode);
 	if (useShader) {
 		// oF's built-in SCREEN/MULTIPLY glBlendFunc combos don't
 		// reference source alpha the way ALPHA blending does (SCREEN
@@ -355,7 +403,7 @@ void TFAmbientTextureLayer::drawTexture(const TFBackgroundTexture& tex) const {
 		// pre-tints the source color toward that blend mode's identity
 		// color (black for screen, white for multiply) by `opacity`,
 		// which does fade smoothly to "no effect" at opacity 0.
-		ofFloatColor identity = (tex.blendMode == OF_BLENDMODE_MULTIPLY)
+		ofFloatColor identity = (blendMode == OF_BLENDMODE_MULTIPLY)
 			? ofFloatColor(1.0f, 1.0f, 1.0f)
 			: ofFloatColor(0.0f, 0.0f, 0.0f);
 		blendFadeShader.begin();
@@ -363,13 +411,13 @@ void TFAmbientTextureLayer::drawTexture(const TFBackgroundTexture& tex) const {
 		blendFadeShader.setUniform1f("opacity", alpha);
 		// Component form: oF 0.12.0 has no setUniform3f(ofFloatColor).
 		blendFadeShader.setUniform3f("identityColor", identity.r, identity.g, identity.b);
-		tex.tint.draw(0, 0, canvasW, canvasH);
+		drawPicture();
 		blendFadeShader.end();
 	} else {
 		// OF_BLENDMODE_ALPHA (or the shader failed to load) -- opacity
 		// via vertex-color alpha works correctly for this blend func.
 		ofSetColor(255, 255, 255, alpha * 255.0f);
-		tex.tint.draw(0, 0, canvasW, canvasH);
+		drawPicture();
 	}
 	// Reset before the next texture/draw call -- leaving a non-alpha
 	// blend mode active would corrupt whatever draws after this (the
