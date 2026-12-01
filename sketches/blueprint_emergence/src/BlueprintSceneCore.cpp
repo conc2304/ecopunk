@@ -70,6 +70,20 @@ void BlueprintSceneCore::setup(VideoPlaybackService* video, const Config& config
 	section_g_.setup(cw, ch, CODE_FONT_PATH, 13);
 	for (BEGrammar * g : { static_cast<BEGrammar *>(&strata_g_), static_cast<BEGrammar *>(&contact_g_), static_cast<BEGrammar *>(&exploded_g_), static_cast<BEGrammar *>(&section_g_) })
 		g->setShaderLibrary(&shaderLib_);
+	// ── Texture fragments for each mode's empty space ───────────────────
+	BETexturePlates::Style plates;
+	plates.lightOpacity = TEXTURE_PLATE_LIGHT_OPACITY;
+	plates.darkOpacity = TEXTURE_PLATE_DARK_OPACITY;
+	plates.sizes = { { 360, 500 }, { 300, 420 }, { 420, 260 }, { 280, 200 } };
+	plates.maxCovered = 0.35f; // video fragments may land partly over a plate
+	ghostPlates_.setup(&backgroundTextures_, cw, ch, plates);
+	plates.maxCovered = 0.08f;
+	plates.sizes = { { 640, 140 }, { 420, 160 }, { 280, 260 }, { 240, 180 }, { 180, 140 } };
+	collage_.setTextures(&backgroundTextures_, plates);
+	plates.margin = 24.0f;
+	plates.sizes = { { 240, 320 }, { 220, 220 }, { 160, 360 }, { 320, 140 }, { 150, 240 }, { 200, 96 } };
+	exploded_g_.setTextures(&backgroundTextures_, plates);
+
 	composition_.setDissolveGate([this]() { return !editorialCollage_ || collage_.dissolveFinished(); });
 
 	composition_.setupBE(&grid_, video_, cw, ch);
@@ -106,6 +120,7 @@ void BlueprintSceneCore::setup(VideoPlaybackService* video, const Config& config
 				+ static_cast<uint32_t>(cycleStartCount_) * 40503u);
 		}
 		annotations_.reset();
+		ghostPlates_.reset(static_cast<uint32_t>(composition_.getCycleSeed()) * 2246822519u + static_cast<uint32_t>(cycleStartCount_));
 		erosionFBO_.clear();
 		gridPulseBoost_ = 0.0f;
 		for (int i = 0; i < static_cast<int>(BELFOLane::COUNT); i++) {
@@ -274,6 +289,7 @@ void BlueprintSceneCore::update(float dt) {
 		return;
 	}
 	annotations_.update(dt);
+	updateGhostPlates(dt);
 
 	triggerBus_.setConditionActive(static_cast<int>(BETrigger::MEASUREMENT_HUB),
 		annotations_.getMaxConnectionCount() >= TRIGGER_HUB_MIN_CONNECTIONS);
@@ -302,6 +318,29 @@ void BlueprintSceneCore::update(float dt) {
 		float targetOpacity = phaseFactor * ofMap(activity, 0.0f, 1.0f, MOTION_OPACITY_MIN, MOTION_OPACITY_MAX, true);
 		motionOverlayOpacity_ += (targetOpacity - motionOverlayOpacity_) * ofClamp(dt / MOTION_OPACITY_SMOOTH_SECONDS, 0.0f, 1.0f);
 	}
+}
+
+// Occupied: video fragments, HUD widgets, and the divider (a plate stays on one
+// ground, so it can take that side's blend mode).
+void BlueprintSceneCore::updateGhostPlates(float dt) {
+	std::vector<ofRectangle> used = grid_.getOccupiedRects();
+	for (const auto& fragment : composition_.getFragments()) used.push_back(fragment->getBounds());
+	if (hud::HudWidget* widget = composition_.getActiveHudWidget()) used.push_back(widget->getBounds().rect());
+	if (hud::HudWidget* scanner = composition_.getCircleScannerWidget()) used.push_back(scanner->getBounds().rect());
+
+	const bool horizontal = composition_.isDividerHorizontal();
+	const float split = horizontal ? composition_.getDividerY() : grid_.getDividerX();
+	if (horizontal) used.emplace_back(0.0f, split - 2.0f, config_.canvasW, 4.0f);
+	else used.emplace_back(split - 2.0f, 0.0f, 4.0f, config_.canvasH);
+
+	const bool zoneALight = composition_.isZoneALight();
+	using Phase = CompositionBase::CyclePhase;
+	const Phase phase = composition_.getPhase();
+	ghostPlates_.update(dt, used, phase == Phase::PLACEMENT || phase == Phase::DENSITY,
+		[horizontal, split, zoneALight](const ofRectangle& r) {
+			const bool inZoneA = horizontal ? r.getCenter().y < split : r.getCenter().x < split;
+			return inZoneA && zoneALight;
+		});
 }
 
 void BlueprintSceneCore::draw() {
@@ -402,6 +441,8 @@ void BlueprintSceneCore::drawScene() {
 		ofSetColor(255, 255, 255, static_cast<int>(255 * motionOverlayOpacity_));
 		motionEx_.getMotionTexture().draw(0, 0, cw, ch);
 	}
+
+	ghostPlates_.draw(1.0f, RULE_WHITE);
 
 	for (const auto& fragment : composition_.getFragments()) {
 		fragment->draw();

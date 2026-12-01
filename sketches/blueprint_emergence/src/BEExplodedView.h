@@ -18,6 +18,7 @@
 // ============================================================================
 
 #include "BEGrammar.h"
+#include "BETexturePlates.h"
 #include "hud/graphics/GraphicPrimitives.h"
 #include "ofRectangle.h"
 #include "ofTexture.h"
@@ -27,12 +28,15 @@
 #include <cstdint>
 #include <random>
 #include <string>
+#include <vector>
 
 class BEExplodedView : public BEGrammar {
 public:
 	static constexpr int MAX_PARTS = 6;
 
 	void setup(int canvasW, int canvasH, const std::string & fontPath, int fontSize);
+	// Texture "material reference" plates for the sheet's empty areas.
+	void setTextures(const TFAmbientTextureLayer * textures, const BETexturePlates::Style & style) { plates_.setup(textures, canvasW_, canvasH_, style); }
 	void beginLayout(uint32_t seed) override;
 	void reset() override { built_ = false; }
 	void update(float dt) override;
@@ -69,7 +73,10 @@ private:
 	ofRectangle sourceRect(const ofTexture * v, const Crop & c, const ofRectangle & hero) const;
 	ofRectangle partSource(const ofTexture * v, const Crop & c, const ofRectangle & hero, int i) const;
 	ofRectangle partBase(int i, const ofRectangle & hero) const;
-	glm::vec2 partOffset(int i) const;
+	glm::vec2 partOffset(int i) const { return partOffset(i, expl_, pull_[i]); }
+	glm::vec2 partOffset(int i, float explosion, float pull) const;
+	// Areas the sheet uses in the current layout, fully exploded.
+	std::vector<ofRectangle> usedAreas() const;
 	bool isGrid() const { return lay_.kind == Kind::Grid22 || lay_.kind == Kind::Grid23; }
 	int gridRows() const { return lay_.kind == Kind::Grid22 ? 2 : 3; }
 	bool partOnLeft(int i) const; // which side its callout sits on
@@ -95,6 +102,7 @@ private:
 	int assy_ = 1;
 	int eventCount_ = 0;
 
+	BETexturePlates plates_;
 	mutable ofTrueTypeFont font_;
 	bool fontLoaded_ = false;
 };

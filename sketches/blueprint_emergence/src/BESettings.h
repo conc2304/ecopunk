@@ -271,6 +271,11 @@ constexpr int GRID_ROWS = 8;
 // Multiplies each ambient background texture's manifest opacity.
 constexpr float BACKGROUND_TEXTURE_OPACITY_SCALE = 0.6f;
 
+// Opacity of the framed texture fragments placed in empty space (BETexturePlates):
+// multiply on light grounds, screen on dark ones.
+constexpr float TEXTURE_PLATE_LIGHT_OPACITY = 0.55f;
+constexpr float TEXTURE_PLATE_DARK_OPACITY = 0.7f;
+
 constexpr float DIVIDER_X_FRACTION = 0.40f; // orange divider position, fraction of canvas width
 
 // Cycle timing (seconds)

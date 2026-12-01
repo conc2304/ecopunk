@@ -29,6 +29,7 @@
 #include "BEGrammar.h"
 #include "BESectionCut.h"
 #include "BEStrata.h"
+#include "BETexturePlates.h"
 #include "BEComposition.h"
 #include "ErosionFBO.h"
 #include "GridState.h"
@@ -163,6 +164,8 @@ private:
 	MotionExtraction motionEx_;
 	// Temporal Fields' ambient textures, drawn faintly on the classic ground.
 	TFAmbientTextureLayer backgroundTextures_;
+	BETexturePlates ghostPlates_; // GHOST LAYERS' empty-space fragments
+	void updateGhostPlates(float dt);
 
 	float gridPulseBoost_ = 0.0f;
 	float motionOverlayOpacity_ = 0.0f;

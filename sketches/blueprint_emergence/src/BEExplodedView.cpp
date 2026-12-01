@@ -147,25 +147,78 @@ ofRectangle BEExplodedView::partSource(const ofTexture * v, const Crop & c, cons
 		b.width / hero.width * src.width, b.height / hero.height * src.height);
 }
 
-glm::vec2 BEExplodedView::partOffset(int i) const {
-	const float e = expl_;
+glm::vec2 BEExplodedView::partOffset(int i, float e, float pull) const {
 	if (isGrid()) {
 		const int rows = gridRows();
 		const int c = i % 2, r = i / 2;
 		const float rk = r - (rows - 1) * 0.5f;
 		const float sx = (c == 0 ? -1.0f : 1.0f);
-		return glm::vec2(sx * GRID_SPREAD_X * e + rk * SHEAR * 0.8f * shearSign_ * e + sx * pull_[i] * PULL_PX,
+		return glm::vec2(sx * GRID_SPREAD_X * e + rk * SHEAR * 0.8f * shearSign_ * e + sx * pull * PULL_PX,
 			rk * GRID_SPREAD_Y * 2.0f * e);
 	}
 	const float k = i - (lay_.n - 1) * 0.5f;
 	if (lay_.kind == Kind::Rows)
-		return glm::vec2(k * SHEAR * shearSign_ * e + pull_[i] * PULL_PX, k * GAP * e);
-	return glm::vec2(k * GAP * 1.35f * e, k * SHEAR * 0.7f * shearSign_ * e + pull_[i] * PULL_PX * 0.7f);
+		return glm::vec2(k * SHEAR * shearSign_ * e + pull * PULL_PX, k * GAP * e);
+	return glm::vec2(k * GAP * 1.35f * e, k * SHEAR * 0.7f * shearSign_ * e + pull * PULL_PX * 0.7f);
 }
 
 bool BEExplodedView::partOnLeft(int i) const {
 	if (lay_.bothSides) return (i % 2) == 0;
 	return lay_.labelsLeft;
+}
+
+// Mirrors the geometry in draw(). Parts include their pull-out travel, so a
+// plate is not placed where a part will visit.
+std::vector<ofRectangle> BEExplodedView::usedAreas() const {
+	std::vector<ofRectangle> used;
+	const ofRectangle hero = heroRect();
+	const int n = lay_.n;
+	std::array<ofRectangle, MAX_PARTS> rect;
+	for (int i = 0; i < n; i++) {
+		const ofRectangle b = partBase(i, hero);
+		const glm::vec2 o = partOffset(i, 1.0f, 0.0f);
+		rect[i] = ofRectangle(b.x + o.x, b.y + o.y, b.width, b.height);
+		const bool cols = lay_.kind == Kind::Cols;
+		const float px = cols ? 0.0f : PULL_PX, py = cols ? PULL_PX * 0.7f : 0.0f;
+		used.emplace_back(rect[i].x - px, rect[i].y - py, rect[i].width + 2.0f * px, rect[i].height + 2.0f * py);
+	}
+
+	// Callouts: bubble, name and bar. Leader lines are thin and may cross a plate.
+	const float top = canvasH_ * 0.28f, bottom = canvasH_ * 0.86f;
+	for (int sideIsLeft = 0; sideIsLeft < 2; sideIsLeft++) {
+		const bool left = (sideIsLeft == 1);
+		std::array<int, MAX_PARTS> idx;
+		int m = 0;
+		for (int i = 0; i < n; i++)
+			if (partOnLeft(i) == left) idx[m++] = i;
+		std::sort(idx.begin(), idx.begin() + m, [&](int a, int b) { return rect[a].getCenter().y < rect[b].getCenter().y; });
+		const float bx = left ? canvasW_ * 0.20f - 12.0f : canvasW_ * 0.80f + 12.0f;
+		for (int k = 0; k < m; k++) {
+			const int i = idx[k];
+			const float cy = top + (bottom - top) * (m == 1 ? 0.5f : static_cast<float>(k) / (m - 1));
+			used.emplace_back(left ? bx - 150.0f : bx - 16.0f, cy - 18.0f, 166.0f, 36.0f);
+		}
+	}
+
+	// Dimension bracket (single-sided labels only).
+	if (!lay_.bothSides) {
+		float y0 = 1e9f, y1 = -1e9f, xmin = 1e9f, xmax = -1e9f;
+		for (int i = 0; i < n; i++) {
+			y0 = std::min(y0, rect[i].y);
+			y1 = std::max(y1, rect[i].getBottom());
+			xmin = std::min(xmin, rect[i].x);
+			xmax = std::max(xmax, rect[i].getRight());
+		}
+		const float x = lay_.labelsLeft ? std::min(canvasW_ - 60.0f, xmax + 34.0f) : std::max(60.0f, xmin - 34.0f);
+		used.emplace_back(x - 48.0f, y0, 96.0f, y1 - y0);
+	}
+
+	// Title strip and the assembled reference thumbnail with its caption.
+	used.emplace_back(0.0f, 0.0f, canvasW_, 46.0f);
+	const float tw = std::min(170.0f, 110.0f * hero.width / hero.height);
+	const float tx = (lay_.labelsLeft && !lay_.bothSides) ? 28.0f : canvasW_ - 28.0f - tw;
+	used.emplace_back(tx, 56.0f, std::max(tw, 150.0f), tw * hero.height / hero.width + 22.0f);
+	return used;
 }
 
 void BEExplodedView::beginLayout(uint32_t seed) {
@@ -180,6 +233,7 @@ void BEExplodedView::beginLayout(uint32_t seed) {
 		phase_ = Phase::Assembled;
 		timer_ = 2.0f;
 		haveLayout_ = false;
+		plates_.reset(seed);
 		pickLayout();
 		shearSign_ = rnd(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f;
 		cur_ = prev_ = newCrop();
@@ -271,6 +325,9 @@ void BEExplodedView::update(float dt) {
 		pull_[i] += (pullTarget_[i] - pull_[i]) * std::min(1.0f, dt * 3.0f);
 		flash_[i] = std::max(0.0f, flash_[i] - dt / 1.4f);
 	}
+	// Plates stay while the sheet is laid out and clear before it changes.
+	const bool light = pal_.background.getBrightness() > 127.0f;
+	plates_.update(dt, usedAreas(), phase_ != Phase::Collapsing, [light](const ofRectangle &) { return light; });
 	// Shared shader effects on the parts (at most two at a time).
 	stepFxSlots(fx_, lay_.n, dt, rng_, shaderLib_, 2);
 }
@@ -297,6 +354,8 @@ void BEExplodedView::draw(const ofTexture * video) const {
 	const ofRectangle hero = heroRect();
 	const int n = lay_.n;
 	char buf[80];
+
+	plates_.draw(1.0f, col(PaletteToken::Dark));
 
 	// Title strip.
 	hud::TickRailStyle rail;

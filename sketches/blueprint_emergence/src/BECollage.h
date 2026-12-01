@@ -25,6 +25,7 @@
 
 #include "BECollageTransform.h"
 #include "BECollageTuning.h"
+#include "BETexturePlates.h"
 #include "hud/graphics/GraphicPrimitives.h"
 #include "ofRectangle.h"
 #include "ofTexture.h"
@@ -249,6 +250,8 @@ public:
 	static constexpr float DISSOLVE_TOTAL_SECONDS = 4.5f;
 
 	void setup(int canvasW, int canvasH, const std::string & fontPath, int fontSize);
+	// Texture fragments for the plate's empty areas. Without this call there are none.
+	void setTextures(const TFAmbientTextureLayer * textures, const BETexturePlates::Style & style) { plates_.setup(textures, W_, H_, style); }
 
 	// Pure + deterministic: same (seed, template) -> same layout.
 	static CollageLayout generateLayout(uint32_t seed, int canvasW, int canvasH, int forcedTemplate = -1);
@@ -353,6 +356,7 @@ private:
 	// director
 	void directorUpdate(float dt);
 	void updateActivity(float dt);
+	void updatePlates(float dt);
 	bool fireTier(bool micro);
 	bool runWeighted(bool micro);
 	bool runEvent(CollageEvent e, uint32_t target, int param);
@@ -401,6 +405,7 @@ private:
 	mutable ofMesh mesh_;
 	mutable std::vector<const CollageElement *> drawOrder_;
 
+	BETexturePlates plates_;
 	CollageLayout layout_;
 	bool hasLayout_ = false;
 	hud::HudCollagePalette activePal_, fromPal_;

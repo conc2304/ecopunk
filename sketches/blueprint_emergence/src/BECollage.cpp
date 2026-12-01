@@ -711,6 +711,7 @@ void BECollage::beginLayout(uint32_t seed, bool force) {
 		scheduleTimers();
 		spawnFromLayout(layout_, 0.0f, 9.0f, nullptr, 1.0f);
 		pickAnchors();
+		plates_.reset(seed);
 		return;
 	}
 
@@ -1212,6 +1213,20 @@ void BECollage::update(float dt) {
 						[](const CollageElement & e) { return e.state == ElemState::Exiting && e.stateT >= e.exitDur; }),
 		elements_.end());
 	if (anchorId_ && !find(anchorId_)) pickAnchors();
+	updatePlates(dt);
+}
+
+// Everything but the background grids counts as occupied, including pieces still
+// on their way in, so a plate never sits where one is about to land.
+void BECollage::updatePlates(float dt) {
+	std::vector<ofRectangle> used;
+	for (const auto & e : elements_) {
+		if (e.state == ElemState::Exiting || (!e.video && e.type == CollageBlockType::GRID_BLOCK)) continue;
+		used.push_back(e.finalRect());
+		if (e.video && e.showLabel) used.emplace_back(e.finalRect().x, e.finalRect().getBottom(), 112.0f, 22.0f);
+	}
+	const bool light = activePal_.background.getBrightness() > 127.0f;
+	plates_.update(dt, used, !dissolving_, [light](const ofRectangle &) { return light; });
 }
 
 void BECollage::directorUpdate(float dt) {
@@ -2305,6 +2320,7 @@ void BECollage::draw(const ofTexture * video) const {
 	// 2-3. color blocks, grids
 	graphicsPass(0);
 	graphicsPass(1);
+	plates_.draw(1.0f, activePal_.dark);
 
 	// 4. video fragments (one quad each; prior crop stays underneath a wipe swap)
 	drawOrder_.clear();
