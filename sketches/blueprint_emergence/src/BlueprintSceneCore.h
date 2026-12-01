@@ -36,6 +36,7 @@
 #include "LFOBank.h"
 #include "MotionExtraction.h"
 #include "ShaderLibrary.h"
+#include "TFAmbientTextureLayer.h"
 #include "TriggerBus.h"
 
 #include <string>
@@ -160,6 +161,8 @@ private:
 	ShaderLibrary shaderLib_;
 	ErosionFBO erosionFBO_;
 	MotionExtraction motionEx_;
+	// Temporal Fields' ambient textures, drawn faintly on the classic ground.
+	TFAmbientTextureLayer backgroundTextures_;
 
 	float gridPulseBoost_ = 0.0f;
 	float motionOverlayOpacity_ = 0.0f;

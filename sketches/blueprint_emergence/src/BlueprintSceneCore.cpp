@@ -25,6 +25,14 @@ void BlueprintSceneCore::setup(VideoPlaybackService* video, const Config& config
 
 	Fragment::loadFragmentShader("shaders/fragmentEffects.vert", "shaders/fragmentEffects.frag");
 
+	backgroundTextures_.setup(cw, ch, "backgrounds");
+	// Scale each texture's authored (manifest) opacity down for this scene.
+	ofParameterGroup& textureOpacities = backgroundTextures_.getParamGroup();
+	for (std::size_t i = 0; i < textureOpacities.size(); i++) {
+		ofParameter<float>& opacity = textureOpacities.getFloat(i);
+		opacity = opacity.get() * BACKGROUND_TEXTURE_OPACITY_SCALE;
+	}
+
 	// ── Vitality systems (LFOBank / TriggerBus / GridState / ErosionFBO) ──
 	shaderLib_.setup();
 	gridState_.setup(GRID_COLS, GRID_ROWS, GRIDSTATE_DECAY_RATE);
@@ -381,6 +389,12 @@ void BlueprintSceneCore::drawScene() {
 		ofSetColor(GROUND_DARK);
 		ofDrawRectangle(dividerX, 0, cw - dividerX, ch);
 	}
+
+	// Ambient textures: one underlay + one overlay per composition cycle, both
+	// drawn here so they stay on the ground, beneath all other content.
+	backgroundTextures_.selectForCycle(static_cast<uint64_t>(cycleStartCount_), composition_.getCycleSeed());
+	backgroundTextures_.drawUnderlay();
+	backgroundTextures_.drawOverlay();
 
 	// Motion overlay sits behind the grid/fragments — a soft glow of recent
 	// motion in the source video, intensity tracking composition activity.

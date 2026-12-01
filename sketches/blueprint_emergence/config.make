@@ -179,3 +179,11 @@ Release Debug: sync-video-effect-assets
 .PHONY: sync-video-effect-assets
 sync-video-effect-assets:
 	@python3 ../../scripts/sync-video-effect-assets.py $(CURDIR)
+
+# Ambient background textures, shared with temporal-fields (the .cpp is
+# symlinked into src/, as experience_runtime does).
+PROJECT_CFLAGS = -I../temporal-fields/src
+Release Debug: sync-blueprint-runtime-assets
+.PHONY: sync-blueprint-runtime-assets
+sync-blueprint-runtime-assets:
+	@python3 ../../scripts/sync-blueprint-runtime-assets.py $(CURDIR)

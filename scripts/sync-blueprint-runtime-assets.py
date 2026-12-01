@@ -8,6 +8,9 @@ scene-local files BlueprintSceneCore loads by relative bin/data path:
     codefragments.txt                 (AnnotationRenderer code-text lines)
     fonts/MadawaskaRiver.otf    (BESettings.h CODE_FONT_PATH)
 
+plus the ambient background textures and their blend shader, which are
+authored in sketches/temporal-fields/data/ and only copied from there.
+
 Shared shaders (fragmentEffects, erosion, motion_*, effects/) are NOT owned
 here — they belong to shared/src/shaders, shared/assets/video-effects and
 scripts/sync-video-effect-assets.py.
@@ -37,6 +40,12 @@ MANAGED_FILES = [
     "fonts/MadawaskaRiver.otf",
 ]
 
+# Owned by temporal-fields; the classic Blueprint ground draws them too.
+TEMPORAL_ROOT = REPO_ROOT / "sketches" / "temporal-fields" / "data"
+TEMPORAL_FILES = ["shaders/textureBlendFade.vert", "shaders/textureBlendFade.frag"] + sorted(
+    f"backgrounds/{p.name}" for p in (TEMPORAL_ROOT / "backgrounds").iterdir() if p.is_file()
+)
+
 DEFAULT_SKETCHES = [
     REPO_ROOT / "sketches" / "blueprint_emergence",
     REPO_ROOT / "sketches" / "experience_runtime",
@@ -46,8 +55,9 @@ DEFAULT_SKETCHES = [
 def sync_sketch(sketch_dir: Path, check: bool, report: list) -> bool:
     ok = True
     before = len(report)
-    for rel in MANAGED_FILES:
-        src = CANON_ROOT / rel
+    sources = [(CANON_ROOT, rel) for rel in MANAGED_FILES] + [(TEMPORAL_ROOT, rel) for rel in TEMPORAL_FILES]
+    for root, rel in sources:
+        src = root / rel
         dst = sketch_dir / "bin" / "data" / rel
         if not src.exists():
             report.append(f"[{sketch_dir.name}] ERROR: canonical asset missing: {src}")
