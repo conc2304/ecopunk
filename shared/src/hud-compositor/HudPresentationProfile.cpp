@@ -115,15 +115,6 @@ ScenePresentationProfile buildUniversalProfile() {
 		b.addSource({"status", "effects.health", false});
 		p.bindings.push_back(b);
 	}
-	{
-		auto b = makeBinding("universal.timing.value", "flexible.secondary_a",
-			HudWidgetType::NumericValue, HudMissingPolicy::RetainLastValid, HudFormatKind::Duration,
-			std::string("slot.scene.timing.label"));
-		b.variantId = "inline"; // "ACTIVE TIME    3:42" on one line
-		b.addSource({"value", "scene.time.active", true});
-		p.bindings.push_back(b);
-	}
-
 	// -- HUD Clock v0.1 (Architecture-approved): runtime-owned local wall
 	// clock in the frozen flexible.secondary_b region (NumericValue is an
 	// accepted widget there). value = local time of day -> "14:32"; the
@@ -158,8 +149,8 @@ ScenePresentationProfile buildUniversalProfile() {
 	addVital("universal.vitals.gpu_temp", "flexible.primary", "runtime.vitals.gpu_temp", "slot.runtime.vitals.gpu_temp.label");
 	addVital("universal.vitals.rss", "flexible.primary", "runtime.vitals.rss", "slot.runtime.vitals.rss.label");
 
-	// -- Orbit Console v0.1: one coordinated instrument over the two trace
-	// regions. Both bindings key off runtime.scene_color (the series itself is
+	// -- Orbit Console v0.1: one coordinated instrument in the frame metrics
+	// region. The binding keys off runtime.scene_color (the series itself is
 	// read by the renderer's orbit cache, like the vitals traces); the widget
 	// draws an honest NO DATA / STALE state, never zeros.
 	auto addOrbit = [&](const char* bindingId, const char* regionId, const char* variant) {
@@ -168,8 +159,7 @@ ScenePresentationProfile buildUniversalProfile() {
 		b.addSource({"value", "runtime.scene_color", true});
 		p.bindings.push_back(b);
 	};
-	addOrbit("universal.orbit.upper", "universal.activity_trace", "orbit.upper");
-	addOrbit("universal.orbit.lower", "universal.secondary_trace", "orbit.lower");
+	addOrbit("universal.orbit", "universal.activity_trace", "orbit");
 
 	// -- Controls (nonfunctional visual states only — see this task's
 	// frozen constraints; "enabled" governs dim/nonfunctional rendering,
@@ -181,22 +171,12 @@ ScenePresentationProfile buildUniversalProfile() {
 		b.variantId = "button"; // label centred in its control
 		p.bindings.push_back(b);
 	};
-	addControl("controls.scene_previous.label", "controls.scene_previous",
-		"control.scene.previous.label", "control.scene.previous.available");
-	addControl("controls.scene_next.label", "controls.scene_next",
-		"control.scene.next.label", "control.scene.next.available");
-	addControl("controls.media_previous.label", "controls.media_previous",
-		"control.media.previous.label", "control.media.previous.available");
-	addControl("controls.media_next.label", "controls.media_next",
-		"control.media.next.label", "control.media.next.available");
 	// HUD-006 v2: controls.reseed is retired (IMMERSIVE is keyboard 'i';
 	// SceneCommand::Regenerate stays on key '2'). MODE (SceneCommand::NextMode, scene-advertised) and
 	// FULLSCREEN, which enters IMMERSIVE: the scene fills the OF window
 	// viewport (HUD-006 v2 decision D1 option (b)). Native window fullscreen
 	// stays on key 'f'. Static caption — the HUD is hidden while immersive,
 	// so there is no "on" state to show.
-	addControl("controls.mode.label", "controls.mode",
-		"control.scene.next_mode.label", "control.scene.next_mode.available");
 	{
 		auto b = makeBinding("controls.fullscreen.label", "controls.fullscreen", HudWidgetType::Label, HudMissingPolicy::Hide,
 			HudFormatKind::VocabularyValue, std::string("control.runtime.fullscreen.label"));

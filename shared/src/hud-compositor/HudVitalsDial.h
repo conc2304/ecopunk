@@ -30,7 +30,7 @@ struct VitalsDialSpec {
 inline const VitalsDialSpec& vitalsDialSpec(sysvitals::Metric m) {
 	using sysvitals::Metric;
 	static const VitalsDialSpec kFps    {0.0f, 60.0f, true, 28.0f, 20.0f};   // 30 FPS is the runtime target
-	static const VitalsDialSpec kFrame  {0.0f, 66.7f, false, 33.3f, 50.0f};  // 33.3 ms = the existing 30 FPS reference
+	static const VitalsDialSpec kFrame  {0.0f, 66.7f, false, 34.0f, 50.0f};  // 30 FPS frames are 33.3 ms; the margin keeps normal jitter quiet
 	static const VitalsDialSpec kCpu    {0.0f, 100.0f, false, 70.0f, 90.0f};
 	static const VitalsDialSpec kGpu    {30.0f, 90.0f, false, 65.0f, 80.0f}; // degrees C
 	static const VitalsDialSpec kRss    {0.0f, 1024.0f, false, 600.0f, 850.0f}; // MiB

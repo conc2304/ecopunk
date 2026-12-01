@@ -116,8 +116,8 @@ void HudCompositorBridge::configureSkins(const HudAssetPaths& paths,
 	config.pressedSpriteWidth = static_cast<uint32_t>(sprite.width);
 	config.pressedSpriteHeight = static_cast<uint32_t>(sprite.height);
 	// Shared button faces: control region + 4 px bleed per side. Every
-	// navigation control is the same square, so one size serves all six.
-	const ofRectangle ctl = renderer_.pixelBoundsFor("controls.scene_previous");
+	// utility control is the same square, so one size serves both.
+	const ofRectangle ctl = renderer_.pixelBoundsFor("controls.fullscreen");
 	const auto face = hudpresent::reactive::buttonFaceRect(ctl.x, ctl.y, ctl.width, ctl.height);
 	config.buttonFaceWidth = static_cast<uint32_t>(face.width);
 	config.buttonFaceHeight = static_cast<uint32_t>(face.height);

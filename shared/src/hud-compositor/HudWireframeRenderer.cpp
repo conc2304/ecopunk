@@ -61,7 +61,6 @@ const std::string& effectDisplayLabel(const HudFrameData& frame, const std::stri
 const std::unordered_set<std::string>& originalSliceRegions() {
 	static const std::unordered_set<std::string> regions = {
 		"universal.scene_title", "universal.media_title", "universal.primary_state", "universal.activity",
-		"controls.scene_previous", "controls.scene_next", "controls.media_previous", "controls.media_next",
 		// controls.reseed retired in HUD-006 v2 (this historical part is now 12).
 		"flexible.primary",
 		"overlay.health", "overlay.transition",
@@ -89,14 +88,10 @@ const std::unordered_set<std::string>& clockRegions() {
 	return regions;
 }
 
-// Part 4: Scene & Pattern Navigation (17 regions in total) —
-// flexible.secondary_a (active scene's mode + the NEXT MODE focus target;
-// Hide when the scene has no mode model).
-// HUD-006 v2 adds the MODE and FULLSCREEN controls here (18 regions in total);
-// flexible.secondary_a stays as the informational mode panel (no focus).
+// Part 4: the global utility controls.
 const std::unordered_set<std::string>& navigationRegions() {
 	static const std::unordered_set<std::string> regions = {
-		"flexible.secondary_a", "controls.mode", "controls.fullscreen", "controls.menu",
+		"controls.fullscreen", "controls.menu",
 	};
 	return regions;
 }
@@ -107,7 +102,7 @@ const std::unordered_set<std::string>& navigationRegions() {
 // HUD-006-Canonical-Blueprint-Identity-v1); bounds and IDs are untouched.
 const std::unordered_set<std::string>& systemTelemetryRegions() {
 	static const std::unordered_set<std::string> regions = {
-		"universal.activity_trace", "universal.secondary_trace",
+		"universal.activity_trace",
 	};
 	return regions;
 }
@@ -223,9 +218,17 @@ void HudWireframeRenderer::drawSlotFocusChrome() const {
 	for (const bool upper : {true, false}) {
 		const bool focused = upper ? orbitDraw_.focusA : orbitDraw_.focusB;
 		// A focused observation shows its "ENTER=EDIT" tag where the marker dot would sit.
-		drawSlotChrome(pixelBoundsFor(upper ? "universal.activity_trace" : "universal.secondary_trace"), interactionStyle_,
+		drawSlotChrome(orbitObservationBounds(upper), interactionStyle_,
 			slotChromeState(true, true, focused), elapsedSeconds_, !focused);
 	}
+}
+
+// Observation A is the first of the region's three rows; B is the two below it.
+ofRectangle HudWireframeRenderer::orbitObservationBounds(bool upper) const {
+	const ofRectangle r = pixelBoundsFor("universal.activity_trace");
+	const float rowH = r.height * (72.0f / 230.4f), gap = r.height * (7.2f / 230.4f);
+	if (upper) return {r.x, r.y, r.width, rowH};
+	return {r.x, r.y + rowH + gap, r.width, std::max(0.0f, r.height - rowH - gap)};
 }
 
 void HudWireframeRenderer::setup(float canvasWidth, float canvasHeight) {
@@ -296,17 +299,7 @@ ofRectangle HudWireframeRenderer::pixelBoundsFor(const std::string& regionId) co
 			y = it->second.second;
 		}
 	}
-	float height = region->bounds.height * canvasHeight_;
-	if (kOrbitExpandedLayout) { // make room for the taller Orbit (see OrbitDraw.h)
-		const float unit = canvasHeight_ / 720.0f;
-		if (regionId == "flexible.primary") {
-			y += kOrbitVitalsShiftY * unit;
-			height = kOrbitVitalsHeight * unit;
-		} else if (regionId == "flexible.secondary_a" || regionId == "flexible.secondary_b") {
-			y += kOrbitInfoShiftY * unit;
-		}
-	}
-	return ofRectangle(x, y, region->bounds.width * canvasWidth_, height);
+	return ofRectangle(x, y, region->bounds.width * canvasWidth_, region->bounds.height * canvasHeight_);
 }
 
 void HudWireframeRenderer::setPlacementOverrides(PlacementMap overrides) {
@@ -652,7 +645,7 @@ void HudWireframeRenderer::resolveBindingReal(const HudCompiledBinding& compiled
 		resolveVitalsTrace(compiled, frame, input);
 	}
 
-	if (binding.widgetType == HudWidgetType::Sparkline && binding.variantId.compare(0, 6, "orbit.") == 0) {
+	if (binding.widgetType == HudWidgetType::Sparkline && binding.variantId == "orbit") {
 		input.orbit = &orbitDraw_;
 	}
 
@@ -843,8 +836,9 @@ void HudWireframeRenderer::updateOrbit(const HudFrameData& frame) {
 		rawView.count = orbitRawBufCount_;
 		rawPtr = &rawView;
 	}
-	const ofRectangle upper = pixelBoundsFor("universal.activity_trace");
-	const ofRectangle lower = pixelBoundsFor("universal.secondary_trace");
+	const ofRectangle region = pixelBoundsFor("universal.activity_trace");
+	const ofRectangle upper = orbitObservationBounds(true);
+	const ofRectangle lower = orbitObservationBounds(false);
 	OrbitLayout layout;
 	// Verification-only override of the in-code tuning (kOrbitHistoryTuning); read once, off by default.
 	static const float segW = [] { const char* v = std::getenv("EXPERIENCE_RUNTIME_ORBIT_SEG_WIDTH_PX"); return v ? float(std::atof(v)) : kOrbitHistoryTuning.segmentWidthPx; }();
@@ -858,6 +852,7 @@ void HudWireframeRenderer::updateOrbit(const HudFrameData& frame) {
 	d.upperW = upper.width;
 	d.upperH = upper.height;
 	d.lowerH = lower.height;
+	d.regionH = region.height;
 	d.rowGap = std::max(0.0f, lower.y - upper.getBottom());
 	// OC-003: DOM / VIB series for FX and RAW from the SAME snapshots as AVG (never from another slot). A snapshot
 	// that does not measure them (predominantProvided == false, or no snapshot) leaves the slot NOT AVAILABLE.

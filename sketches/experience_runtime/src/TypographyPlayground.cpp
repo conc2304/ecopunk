@@ -98,7 +98,7 @@ void TypographyPlayground::load(const std::string& directory) {
 		}
 	}
 	if (targets_.empty()) {
-		targets_ = {"controls.scene_previous", "controls.scene_next", "controls.media_previous", "controls.media_next", "controls.reseed"};
+		targets_ = {"controls.fullscreen", "controls.menu"};
 	}
 
 	// Preset (optional): font by registry name (or file), size, spacing, colour, glow.
@@ -382,7 +382,8 @@ TypographyPlayground::Style TypographyPlayground::effective(const std::string& r
 	Style s = styles_[g];
 	s.color = resolveColor(s);
 	if (g == 2) {
-		auto it = overrides_.find(regionId);
+		// The media title and counter are styled like their panel (the colour is set where they are drawn).
+		auto it = overrides_.find(takesSceneTitleColor(regionId) ? "universal.primary_state" : regionId);
 		if (it != overrides_.end()) {
 			if (it->second.size > 0) s.size = it->second.size;
 			if (it->second.spacing > 0.0f) s.spacing = it->second.spacing;
@@ -398,6 +399,22 @@ void TypographyPlayground::preloadAll() {
 	for (const auto& [region, o] : overrides_) ensureLoaded(styles_[2].font, o.size > 0 ? o.size : styles_[2].size);
 }
 
+ofColor TypographyPlayground::resolvedColor(const std::string& regionId, const Style& s, const ofColor& color) const {
+	// The media title and its sample counter take the scene title's colour, like the "[EXP X/Y]" counter.
+	if (takesSceneTitleColor(regionId)) {
+		const Style title = effective("universal.scene_title");
+		return colors_[std::clamp(title.color, 0, int(colors_.size()) - 1)].color;
+	}
+	const int i = std::clamp(s.color, 0, int(colors_.size()) - 1);
+	return colors_[i].hudDefault ? color : colors_[i].color;
+}
+
+unsigned char TypographyPlayground::textAlpha(const std::string& regionId, const ofColor& color) {
+	// The title is fully opaque like the scene title's label (the widget's translucent bold double pass would
+	// leave a thin font visibly dimmer); the counter keeps the caption alpha, like the scene counter.
+	return regionId == kMediaTitleRegion ? 255 : color.a;
+}
+
 int TypographyPlayground::groupOf(const std::string& regionId) {
 	if (regionId.rfind("controls.", 0) == 0) return 0;
 	if (regionId == "universal.scene_title") return 1;
@@ -407,7 +424,8 @@ int TypographyPlayground::groupOf(const std::string& regionId) {
 namespace {
 // The mode line (universal.media_title), the media file label (universal.primary_state) and its playback time have a wide panel to themselves, so their size is not capped to the bitmap layout width.
 bool growsPastLayout(const std::string& regionId) {
-	return regionId == "universal.media_title" || regionId == "universal.primary_state" || regionId == "universal.primary_state.time";
+	return regionId == "universal.media_title" || regionId == "universal.primary_state" || regionId == "universal.primary_state.time"
+		|| regionId == "universal.primary_state.title" || regionId == "universal.primary_state.counter";
 }
 
 // Drop-shadow colour for text of colour `c`: white under dark text, black under light text.
@@ -493,8 +511,8 @@ bool TypographyPlayground::drawLabel(const std::string& regionId, const ofRectan
 
 ofColor TypographyPlayground::textColor(const std::string& regionId, const ofColor& color) const {
 	const Style s = effective(regionId);
-	ofColor c = colors_[std::clamp(s.color, 0, int(colors_.size()) - 1)].hudDefault ? color : colors_[s.color].color;
-	c.a = color.a;
+	ofColor c = resolvedColor(regionId, s, color);
+	c.a = textAlpha(regionId, color);
 	return c;
 }
 
@@ -515,8 +533,8 @@ bool TypographyPlayground::drawText(const std::string& regionId, const std::stri
 		auto it = cache_.find({fonts_[s.font].path, s.size});
 		if (it != cache_.end()) font = it->second.get();
 	}
-	ofColor c = colors_[std::clamp(s.color, 0, int(colors_.size()) - 1)].hudDefault ? color : colors_[s.color].color;
-	c.a = color.a;
+	ofColor c = resolvedColor(regionId, s, color);
+	c.a = textAlpha(regionId, color);
 	ofPushStyle();
 	if (font == nullptr) {
 		if (s.size == 15) { ofPopStyle(); return false; } // native bitmap, unchanged

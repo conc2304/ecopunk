@@ -28,13 +28,15 @@ HudRegionDescriptor makeRegion(
 HudRegionCatalog::HudRegionCatalog() {
 	using W = HudWidgetType;
 
-	// -- Universal regions (task §3 list, in the same order) -----------
-	// Content map (HUD content relocation, 2026-10-23; geometry unchanged):
+	// -- Blueprint ecopunk-hud-blueprint / 3 ("hud-layout-balanced-observatory"). Geometry authority:
+	// docs/hud-art/blueprint-v5-reference/regions.json (checked by hud_layout_profile_tests); bounds are
+	// 1280x720 px / canvas size. Right rail: scene block (title, mode), then the media block (title,
+	// media title, activity, Color Observatory, runtime metrics). Bottom strip under the viewport: date/time
+	// (centred on the viewport), FULLSCREEN, MENU.
 	//   scene_title    scene title + [EXP x/y]        media_title   "Mode: <name>   x/y"
-	//   primary_state  media title + progress           activity      primary-state badge
-	//   effect_summary activity bar                     timing        active effects (+health)
-	//   flexible.secondary_a  active time               overlay.health      transition (+scene health)
-	//   overlay.transition    recent activity log
+	//   primary_state  media title + progress           timing        measured visual activity
+	//   activity       scene primary-state badge        effect_summary scene status / effects / rows
+	//   overlay.health      transition (+scene health)  overlay.transition  recent activity log
 	// The accepted widget sets below were widened to allow exactly that.
 	regions_.push_back(makeRegion("universal.scene_title", HudRegionRole::Universal,
 		{0.66f, 0.03f, 0.32f, 0.06f}, {W::Label}, 1, false));
@@ -43,10 +45,10 @@ HudRegionCatalog::HudRegionCatalog() {
 		{0.66f, 0.10f, 0.32f, 0.05f}, {W::Label}, 1, false));
 
 	regions_.push_back(makeRegion("universal.primary_state", HudRegionRole::Universal,
-		{0.66f, 0.16f, 0.32f, 0.06f}, {W::Label, W::StatusBadge}, 1, false));
+		{844.8f / 1280.0f, 230.4f / 720.0f, 409.6f / 1280.0f, 43.2f / 720.0f}, {W::Label, W::StatusBadge}, 1, false));
 
 	regions_.push_back(makeRegion("universal.activity", HudRegionRole::Universal,
-		{0.66f, 0.23f, 0.32f, 0.06f}, {W::NumericValue, W::ProgressBar, W::StatusBadge, W::SceneTelemetry, W::Label}, 1, false));
+		{844.8f / 1280.0f, 115.2f / 720.0f, 409.6f / 1280.0f, 43.2f / 720.0f}, {W::NumericValue, W::ProgressBar, W::StatusBadge, W::SceneTelemetry, W::Label}, 1, false));
 	// Label: a scene may replace the badge with one interactive selector row here (Shared Effects Gallery MOTION).
 	// Region #4 (scene_primary_state): SceneTelemetry added to the accepted widgets (Blueprint v3
 	// reference: this region is the scene-primary state/telemetry slot). Geometry, ID and
@@ -61,7 +63,7 @@ HudRegionCatalog::HudRegionCatalog() {
 	// reused here rather than inventing new geometry, per the closure
 	// plan's "preserve canonical wireframe geometry" instruction.
 	regions_.push_back(makeRegion("universal.effect_summary", HudRegionRole::Universal,
-		{0.66f, 0.30f, 0.32f, 0.06f}, {W::EffectChips, W::StatusBadge, W::ProgressBar, W::NumericValue, W::ChannelStrip, W::Label}, 4, false));
+		{844.8f / 1280.0f, 165.6f / 720.0f, 409.6f / 1280.0f, 43.2f / 720.0f}, {W::EffectChips, W::StatusBadge, W::ProgressBar, W::NumericValue, W::ChannelStrip, W::Label}, 4, false));
 	// maxBindings 3 -> 4 (CRT Phosphor three-selector rows): the universal effect-chips binding
 	// always occupies one of the region's slots (hidden when a scene has no effects producer, so
 	// it reserves no slice - see HudWireframeRenderer's visibilityAwareRegions), so a scene's
@@ -69,37 +71,17 @@ HudRegionCatalog::HudRegionCatalog() {
 	// unchanged. HUD Runtime review item.
 
 	regions_.push_back(makeRegion("universal.timing", HudRegionRole::Universal,
-		{0.66f, 0.37f, 0.32f, 0.05f}, {W::NumericValue, W::Label, W::EffectChips, W::ProgressBar}, 1, false));
+		{844.8f / 1280.0f, 280.8f / 720.0f, 409.6f / 1280.0f, 36.0f / 720.0f}, {W::NumericValue, W::Label, W::EffectChips, W::ProgressBar}, 1, false));
 
-	// Orbit Console v0.1: the two trace regions are one coordinated instrument,
-	// activity_trace = orbit / swatch / RGB bars / RGB chart, secondary_trace =
-	// luminance history + colour ribbon (one Sparkline "orbit.*" binding each).
-	// System Telemetry v1's five vitals moved to flexible.primary (5 stacked
-	// slots); scene-specific status moved to universal.effect_summary. IDs,
-	// numbering and bounds are untouched.
+	// Color Observatory (Orbit): one region for all frame metrics, three 72 px rows 7.2 px apart
+	// (Vibrant, Dominant, Average with the frame thumbnail and "Now" breakdown).
 	regions_.push_back(makeRegion("universal.activity_trace", HudRegionRole::Universal,
-		{0.66f, 0.43f, 0.32f, 0.10f}, {W::Sparkline}, 1, true));
+		{844.8f / 1280.0f, 324.0f / 720.0f, 409.6f / 1280.0f, 230.4f / 720.0f}, {W::Sparkline}, 1, true));
 
-	regions_.push_back(makeRegion("universal.secondary_trace", HudRegionRole::Universal,
-		{0.66f, 0.54f, 0.32f, 0.10f}, {W::Sparkline}, 1, true));
-
-	// -- Controls regions (HUD-006 v2: six 72x72 squares) -------------------
-	// Row y = 633.6..705.6 (0.88 + 0.10); gaps 12.8 px in a group, 32 px
-	// between groups: [PREV SCENE][NEXT SCENE][MODE] [PREV MEDIA][NEXT MEDIA]
-	// [FULLSCREEN]. controls.reseed (v1) is retired. Normalized against the
-	// 1280x720 canvas: x / 1280, y and h / 720, w = 72 / 1280 = 0.05625.
-	regions_.push_back(makeRegion("controls.scene_previous", HudRegionRole::Controls,
-		{0.02f, 0.88f, 0.05625f, 0.10f}, {W::Label}, 1, false));
-	regions_.push_back(makeRegion("controls.scene_next", HudRegionRole::Controls,
-		{0.08625f, 0.88f, 0.05625f, 0.10f}, {W::Label}, 1, false));
-	regions_.push_back(makeRegion("controls.mode", HudRegionRole::Controls,
-		{0.1525f, 0.88f, 0.05625f, 0.10f}, {W::Label}, 1, false));
-	regions_.push_back(makeRegion("controls.media_previous", HudRegionRole::Controls,
-		{0.23375f, 0.88f, 0.05625f, 0.10f}, {W::Label}, 1, false));
-	regions_.push_back(makeRegion("controls.media_next", HudRegionRole::Controls,
-		{0.30f, 0.88f, 0.05625f, 0.10f}, {W::Label}, 1, false));
+	// -- Controls: the two global utility buttons at the right end of the bottom strip. Scene, mode and
+	// media are stepped on their own right-rail selectors.
 	regions_.push_back(makeRegion("controls.fullscreen", HudRegionRole::Controls,
-		{0.38125f, 0.88f, 0.05625f, 0.10f}, {W::Label}, 1, false));
+		{641.6f / 1280.0f, 633.6f / 720.0f, 72.0f / 1280.0f, 72.0f / 720.0f}, {W::Label}, 1, false));
 
 	// -- Flexible scene-specific regions ---------------------------------
 	// flexible.primary accepts the broadest set — it is where each scene's
@@ -108,17 +90,12 @@ HudRegionCatalog::HudRegionCatalog() {
 	// rule HudProfileCompiler's "mutually exclusive flexible-region
 	// occupancy" check enforces.
 	regions_.push_back(makeRegion("flexible.primary", HudRegionRole::Flexible,
-		{0.66f, 0.64f, 0.32f, 83.2f / 720.0f},
+		{844.8f / 1280.0f, 561.6f / 720.0f, 409.6f / 1280.0f, 57.6f / 720.0f},
 		{W::MetadataCard, W::ChannelStrip, W::EffectChips, W::ProgressRing, W::Sparkline, W::Timeline, W::AmbientField},
 		5, true));
 
-	regions_.push_back(makeRegion("flexible.secondary_a", HudRegionRole::Flexible,
-		{0.66f, 551.2f / 720.0f, 0.15f, 0.06f},
-		{W::NumericValue, W::ProgressBar, W::ProgressRing, W::StatusBadge, W::Sparkline, W::AmbientField},
-		1, true));
-
 	regions_.push_back(makeRegion("flexible.secondary_b", HudRegionRole::Flexible,
-		{0.83f, 551.2f / 720.0f, 0.15f, 0.06f},
+		{313.6f / 1280.0f, 648.0f / 720.0f, 192.0f / 1280.0f, 43.2f / 720.0f},
 		{W::NumericValue, W::ProgressBar, W::ProgressRing, W::StatusBadge, W::Sparkline, W::AmbientField},
 		1, true));
 
@@ -148,17 +125,9 @@ HudRegionCatalog::HudRegionCatalog() {
 	regions_.push_back(makeRegion("overlay.transition", HudRegionRole::Overlay,
 		{0.02f, 0.10f, 0.20f, 0.08f}, {W::ProgressBar, W::Label}, 3, false));
 
-	// -- Seventh navigation control (operator-directed narrow exception to the
-	// HUD-006 v2 six-button row): MENU opens the Experience Settings page.
-	// APPENDED (existing regions keep their numbering); same 72x72 square and
-	// row y as the six. Placement derived from canonical coordinates: the
-	// bottom navigation panel's inner right edge is x = 723 px in every shipped
-	// skin shell (last panel pixel 722), and the existing NEXT MEDIA -> FULLSCREEN
-	// edge gap is 456 -> 488 = 32 px, so MENU.right = 723 - 32 = 691 and
-	// MENU.x = 691 - 72 = 619 px (619 / 1280 = 0.48359375). It clears FULLSCREEN
-	// (right edge 560) by 59 px.
+	// MENU opens the Experience Settings page.
 	regions_.push_back(makeRegion("controls.menu", HudRegionRole::Controls,
-		{0.48359375f, 0.88f, 0.05625f, 0.10f}, {W::Label}, 1, false));
+		{721.6f / 1280.0f, 633.6f / 720.0f, 72.0f / 1280.0f, 72.0f / 720.0f}, {W::Label}, 1, false));
 
 	// Every region in this catalog is also a legal home for the
 	// tooling-only BindingPlaceholder widget (Validation Studio's

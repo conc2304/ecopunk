@@ -299,7 +299,8 @@ LAYOUT_BIN = hud_layout_profile_tests
 LAYOUT_SRC = hud_layout_profile_tests.cpp $(HUD_SRC_DIR)/HudLayoutProfile.cpp $(HUD_SRC_DIR)/HudRegionCatalog.cpp
 $(LAYOUT_BIN): $(LAYOUT_SRC) $(HUD_SRC_DIR)/HudLayoutProfile.h
 	$(CXX) -std=c++17 -Wall -Wextra -I$(HUD_SRC_DIR) -I$(OF_ROOT_REAL)/libs/json/include \
-		-DLAYOUT_PROFILES_DIR='"$(abspath ../../../assets/hud/layout-profiles)"' $(LAYOUT_SRC) -o $(LAYOUT_BIN)
+		-DLAYOUT_PROFILES_DIR='"$(abspath ../../../assets/hud/layout-profiles)"' \
+		-DBLUEPRINT_REGIONS_PATH='"$(abspath ../../../docs/hud-art/blueprint-v5-reference/regions.json)"' $(LAYOUT_SRC) -o $(LAYOUT_BIN)
 test-layout: $(LAYOUT_BIN)
 	./$(LAYOUT_BIN)
 

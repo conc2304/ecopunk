@@ -14,11 +14,11 @@
 
 namespace hudpresent {
 
-// System Performance "vitals" variant: one semicircular arc dial per metric
-// (label top, arc middle, value + unit bottom). Fill length = the normalised
-// measurement; fill colour = metric health (HudVitalsDial.h). Reads only the
-// renderer-cached HudVitalsTrace state/text — no history reads or allocation
-// beyond a reused arc mesh.
+// System Performance "vitals" variant, "quiet dials": a small thin arc per metric (label top, arc, value +
+// unit below). Everything is grey while the reading is healthy; colour appears only when the metric's health
+// is OK (amber) or BAD (red), or the reading is stale. Fill length = the normalised measurement (HudVitalsDial.h).
+// Reads only the renderer-cached HudVitalsTrace state/text — no history reads or allocation beyond a reused
+// arc mesh.
 void SparklineWidget::drawVitals(const ofRectangle& bounds, const HudWidgetColors& colors, const HudWidgetInput& input) const {
 	const HudVitalsDrawData& d = *input.vitals;
 	const auto state = d.trace.state();
@@ -29,25 +29,21 @@ void SparklineWidget::drawVitals(const ofRectangle& bounds, const HudWidgetColor
 	ofPushStyle();
 	ofEnableAlphaBlending();
 
+	constexpr float kRadius = 17.0f, kThickness = 2.0f;
 	const float cx = bounds.x + bounds.width * 0.5f;
-	// Compact vertical stack: label, dial, value. The dial is centred in the
-	// space between the two text lines.
-	const bool tight = bounds.height < 70.0f; // short slots keep the dial size by trimming the padding
-	const float labelBaseline = bounds.y + (tight ? 2.0f : 9.0f) + kBitmapCapHeight;
-	const float valueBaseline = bounds.getBottom() - (tight ? 2.0f : 6.0f);
-	const float arcTop = labelBaseline + (tight ? 4.0f : 7.0f);
-	const float arcBottom = valueBaseline - kBitmapCapHeight - (tight ? 3.0f : 9.0f);
-	// Label (top, centred, caption colour).
-	ofSetColor(colors.caption);
+	const float labelBaseline = bounds.y + kBitmapCapHeight;
+	const float arcTop = labelBaseline + 6.0f;
+	const float r = std::max(8.0f, std::min(kRadius, bounds.width * 0.5f - 8.0f));
+	const float cy = arcTop + r;
+	const float valueBaseline = cy + kBitmapCapHeight + 4.0f;
+	// Label (top, centred, dimmed caption colour).
+	ofSetColor(scaledAlpha(colors.caption, 0.7f));
 	if (!input.captionText.empty()) {
 		const auto& caption = textCache_.truncateToWidth(input.captionText, bounds.width - 2.0f * kVitalsPad);
 		drawText(caption.text, cx - caption.widthLocal * 0.5f, labelBaseline);
 	}
 
 	// Arc (top half, 180 -> 360 degrees).
-	const float r = std::max(8.0f, std::min(bounds.width * 0.5f - 8.0f, arcBottom - arcTop));
-	const float thick = std::max(3.0f, r * 0.2f);
-	const float cy = (arcTop + arcBottom + r) * 0.5f;
 	constexpr int kSeg = 36;
 	static ofMesh mesh;
 	auto strip = [&](float frac, const ofColor& c) {
@@ -58,35 +54,33 @@ void SparklineWidget::drawVitals(const ofRectangle& bounds, const HudWidgetColor
 			const float a = PI + PI * frac * (static_cast<float>(i) / static_cast<float>(n));
 			const float ca = std::cos(a), sa = std::sin(a);
 			mesh.addVertex({cx + ca * r, cy + sa * r, 0.0f});
-			mesh.addVertex({cx + ca * (r - thick), cy + sa * (r - thick), 0.0f});
+			mesh.addVertex({cx + ca * (r - kThickness), cy + sa * (r - kThickness), 0.0f});
 			mesh.addColor(c);
 			mesh.addColor(c);
 		}
 		mesh.draw();
 	};
-	strip(1.0f, scaledAlpha(colors.muted, 0.6f)); // track
+	strip(1.0f, scaledAlpha(colors.muted, 0.35f)); // track
 	ofColor valueColor = colors.muted;
 	if ((valid || stale) && dial) {
 		const float v = d.trace.latestValue();
 		const float frac = vitalsDialFraction(*dial, v);
-		static const ofColor kGood(0x9B, 0xCD, 0xAA), kOk(0xE5, 0xB9, 0x6D), kBad(0xDF, 0x77, 0x6B);
+		static const ofColor kOk(0xE5, 0xB9, 0x6D), kBad(0xDF, 0x77, 0x6B);
 		const VitalsHealth h = vitalsDialHealth(*dial, v);
-		ofColor c = h == VitalsHealth::Good ? kGood : h == VitalsHealth::Ok ? kOk : kBad;
-		if (stale) c = colors.muted; // stale never looks live
-		if (frac > 0.0f) strip(frac, c);
-		valueColor = stale ? colors.muted : colors.primary;
+		const bool alert = !stale && h != VitalsHealth::Good;
+		const ofColor warn = h == VitalsHealth::Ok ? kOk : kBad;
+		const ofColor arc = stale ? colors.muted : alert ? warn : scaledAlpha(colors.caption, 0.65f);
+		if (frac > 0.0f) strip(frac, arc);
+		valueColor = stale ? colors.muted : alert ? warn : scaledAlpha(colors.caption, 0.9f);
 	}
 
-	// Value + unit (bottom, centred); honest placeholders when there is no live reading.
+	// Value + unit (below the arc); honest placeholders when there is no live reading.
 	const char* text = d.trace.valueText();
-	if (state == sysvitals::State::Unavailable) text = "NO DATA";
+	if (state == sysvitals::State::Unavailable) text = "--";
+	if (stale) { text = "STALE"; valueColor = colors.warning; }
 	const float tw = 8.0f * static_cast<float>(std::strlen(text));
 	ofSetColor(valueColor);
 	drawText(text, cx - tw * 0.5f, valueBaseline);
-	if (stale) {
-		ofSetColor(colors.warning);
-		drawText("STALE", cx - 20.0f, cy - r * 0.3f);
-	}
 	ofPopStyle();
 }
 
@@ -98,8 +92,7 @@ ofColor measured(float r, float g, float b, float a = 1.0f) {
 }
 } // namespace
 
-// Orbit Console: three fixed RAW colour rows, all visible. "orbit.upper" (universal.activity_trace) draws
-// Vibrant; "orbit.lower" (universal.secondary_trace) draws Dominant and, directly below its region, Average.
+// Orbit Console: three fixed RAW colour rows in universal.activity_trace: Vibrant, Dominant, Average.
 // Strokes pre-built geometry from OrbitDrawData (rebuilt in the renderer's update path by series
 // revision/generation/layout) — no history reads, no geometry building, no GPU readback here.
 // Unavailable draws an honest "NO DATA"; Stale dims every reading and says so.
@@ -315,20 +308,21 @@ void SparklineWidget::drawOrbitRow(const ofRectangle& bounds, const HudWidgetCol
 
 void SparklineWidget::drawOrbit(const ofRectangle& bounds, const HudWidgetColors& colors, const HudWidgetInput& input) const {
 	const OrbitDrawData& d = *input.orbit;
-	const bool upper = input.variantId == "orbit.upper"; // upper region = observation A, lower = observation B
-	const OrbitObs obs = upper ? OrbitObs::A : OrbitObs::B;
-	const float sectionH = upper ? d.upperH : d.lowerH;
-	if (std::fabs(bounds.width - d.upperW) > 0.5f || std::fabs(bounds.height - sectionH) > 0.5f) return; // layout not yet built for this size
+	if (std::fabs(bounds.width - d.upperW) > 0.5f || std::fabs(bounds.height - d.regionH) > 0.5f) return; // layout not yet built for this size
 
-	// The other observation's region hosts the editor overlay while one observation is edited
+	// While one observation is edited the editor replaces the other's rows
 	// (unreachable while kOrbitMetricSelectionEnabled is false).
-	if (d.ui.isOpen() && d.ui.overlayRegion() == obs) { drawOrbitEditor(bounds, colors, d, d.ui.target()); return; }
+	const float lowerY = d.upperH + d.rowGap;
+	const ofRectangle upperRect(bounds.x, bounds.y, bounds.width, d.upperH), lowerRect(bounds.x, bounds.y + lowerY, bounds.width, d.lowerH);
+	const bool editorUp = d.ui.isOpen() && d.ui.overlayRegion() == OrbitObs::A;
+	const bool editorLow = d.ui.isOpen() && d.ui.overlayRegion() == OrbitObs::B;
 
-	if (upper) {
-		drawOrbitRow(bounds, colors, d, OrbitMetric::Vib, colors.dataA, true);
-	} else {
-		drawOrbitRow(bounds, colors, d, OrbitMetric::Dom, colors.dataB, true);
-		drawOrbitRow(ofRectangle(bounds.x, bounds.getBottom() + d.rowGap, bounds.width, bounds.height), colors, d, OrbitMetric::Avg,
+	if (editorUp) drawOrbitEditor(upperRect, colors, d, d.ui.target());
+	else drawOrbitRow(upperRect, colors, d, OrbitMetric::Vib, colors.dataA, true);
+	if (editorLow) drawOrbitEditor(lowerRect, colors, d, d.ui.target());
+	else {
+		drawOrbitRow(ofRectangle(bounds.x, lowerRect.y, bounds.width, d.upperH), colors, d, OrbitMetric::Dom, colors.dataB, true);
+		drawOrbitRow(ofRectangle(bounds.x, lowerRect.y + d.upperH + d.rowGap, bounds.width, d.upperH), colors, d, OrbitMetric::Avg,
 			colors.secondary, false);
 	}
 
@@ -336,26 +330,27 @@ void SparklineWidget::drawOrbit(const ofRectangle& bounds, const HudWidgetColors
 	ofEnableAlphaBlending();
 	ofPushMatrix();
 	ofTranslate(bounds.x, bounds.y);
-	// -- OC-005 focus / edit indication: a frame around the whole observation region + a short tag. The
+	// -- OC-005 focus / edit indication: a frame around the observation's rows + a short tag. The
 	// observation stays fully visible; the frame is HUD focus, not data.
-	{
+	for (const bool upper : {true, false}) {
+		const OrbitObs obs = upper ? OrbitObs::A : OrbitObs::B;
 		const bool focused = upper ? d.focusA : d.focusB;
 		const bool editing = d.ui.isOpen() && d.ui.target() == obs;
-		if (focused || editing) {
-			if (editing) { // the focused frame is the renderer's shared slot chrome (HudSlotChrome.h)
-				ofNoFill();
-				ofSetLineWidth(2.0f);
-				ofSetColor(colors.warning);
-				ofDrawRectangle(0.5f, 0.5f, bounds.width - 1.0f, bounds.height - 1.0f);
-			}
-			ofSetLineWidth(1.0f);
-			const char* tag = editing ? "EDITING" : "ENTER=EDIT";
-			ofFill();
-			ofSetColor(0, 0, 0, 170);
-			ofDrawRectangle(bounds.width - 8.0f * float(std::strlen(tag)) - 8.0f, 0.0f, 8.0f * float(std::strlen(tag)) + 8.0f, 13.0f);
-			ofSetColor(editing ? colors.warning : colors.accent);
-			drawText(tag, bounds.width - 8.0f * float(std::strlen(tag)) - 4.0f, 10.5f);
+		if (!focused && !editing) continue;
+		const float top = upper ? 0.0f : lowerY, height = upper ? d.upperH : d.lowerH;
+		if (editing) { // the focused frame is the renderer's shared slot chrome (HudSlotChrome.h)
+			ofNoFill();
+			ofSetLineWidth(2.0f);
+			ofSetColor(colors.warning);
+			ofDrawRectangle(0.5f, top + 0.5f, bounds.width - 1.0f, height - 1.0f);
 		}
+		ofSetLineWidth(1.0f);
+		const char* tag = editing ? "EDITING" : "ENTER=EDIT";
+		ofFill();
+		ofSetColor(0, 0, 0, 170);
+		ofDrawRectangle(bounds.width - 8.0f * float(std::strlen(tag)) - 8.0f, top, 8.0f * float(std::strlen(tag)) + 8.0f, 13.0f);
+		ofSetColor(editing ? colors.warning : colors.accent);
+		drawText(tag, bounds.width - 8.0f * float(std::strlen(tag)) - 4.0f, top + 10.5f);
 	}
 
 	ofPopMatrix();

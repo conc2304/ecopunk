@@ -75,7 +75,7 @@ constexpr OrbitHistoryTuning kOrbitHistoryTuning = { 1.62f, 0.0f };
 constexpr float kOrbitMaxGapPx = 8.0f;
 
 struct OrbitLayout {
-	// Two coordinated sections (universal.activity_trace above = FX, universal.secondary_trace
+	// Two coordinated sections (the upper rows of universal.activity_trace = FX, the lower rows
 	// below = RAW), each in its own slot-local pixel space.
 	float w = 409.6f, upperH = 72.0f, lowerH = 72.0f;
 	double windowSeconds = 60.0;

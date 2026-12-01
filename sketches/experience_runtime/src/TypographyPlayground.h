@@ -124,6 +124,11 @@ private:
 	Style styles_[3];
 	int group_ = 0;
 	static int groupOf(const std::string& regionId);
+	static constexpr const char* kMediaTitleRegion = "universal.primary_state.title";
+	static constexpr const char* kMediaCounterRegion = "universal.primary_state.counter";
+	static bool takesSceneTitleColor(const std::string& regionId) { return regionId == kMediaTitleRegion || regionId == kMediaCounterRegion; }
+	ofColor resolvedColor(const std::string& regionId, const Style& s, const ofColor& color) const;
+	static unsigned char textAlpha(const std::string& regionId, const ofColor& color);
 	// Per-panel overrides inside the info/meta group (size / spacing only;
 	// font, colour and glow stay group-wide). -1 = inherit the group value.
 	struct PanelOverride { int size = -1; float spacing = -1.0f; };

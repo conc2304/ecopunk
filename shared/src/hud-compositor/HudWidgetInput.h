@@ -120,7 +120,7 @@ struct HudWidgetInput {
 	// null for every other widget. The widget only strokes it.
 	const HudVitalsDrawData* vitals = nullptr;
 
-	// Orbit Console v0.1 (variantId "orbit.upper" / "orbit.lower" on a Sparkline):
+	// Orbit Console v0.1 (variantId "orbit" on a Sparkline):
 	// the renderer's one cached, already-built orbit draw data. Non-owning; the
 	// widget only strokes it.
 	const OrbitDrawData* orbit = nullptr;

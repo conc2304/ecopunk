@@ -160,9 +160,18 @@ private:
 			for (const auto& f : ring) all += f + " | ";
 			info("Down ring on " + scene() + ": " + all);
 			auto at = [&ring](const std::string& id) { return std::find(ring.begin(), ring.end(), id) - ring.begin(); };
-			check(at(kScene) < long(ring.size()) && at(kMode) == at(kScene) + 1 && at(kMedia) == at(kMode) + 1, "scene, mode, media are three consecutive stops");
-			for (const char* c : {"controls.scene_previous", "controls.scene_next", "controls.mode", "controls.media_next", "controls.fullscreen", "controls.menu"})
-				check(at(c) < long(ring.size()), std::string("existing stop still reachable: ") + c);
+			check(at(kScene) < long(ring.size()) && at(kMode) == at(kScene) + 1 && at(kMedia) < long(ring.size()) && at(kMedia) > at(kMode),
+				"scene then mode, media further down");
+			bool rowsOnly = true;
+			for (long i = at(kMode) + 1; i < at(kMedia) && i < long(ring.size()); ++i) rowsOnly = rowsOnly && ring[size_t(i)].rfind("interactive.region", 0) == 0;
+			check(rowsOnly, "only parameter rows sit between the mode and media selectors (scene block above media block)");
+			check(at("controls.fullscreen") == at(kMedia) + 1, "FULLSCREEN follows the media selector");
+			for (const char* c : {"controls.fullscreen", "controls.menu"})
+				check(at(c) < long(ring.size()), std::string("utility stop reachable: ") + c);
+			check(at(kScene) == 0 && at("controls.menu") == at("controls.fullscreen") + 1 && at("controls.menu") == long(ring.size()) - 1,
+				"blueprint 3 ring: starts on the scene selector, ends FULLSCREEN then MENU");
+			for (const char* c : {"controls.scene_previous", "controls.scene_next", "controls.mode", "controls.media_previous", "controls.media_next"})
+				check(at(c) == long(ring.size()), std::string("removed control is not a stop: ") + c);
 			for (const char* c : {"orbit.a", "orbit.b"})
 				check((at(c) < long(ring.size())) == hudpresent::kOrbitMetricSelectionEnabled, std::string("Orbit stop present only while selection is enabled: ") + c);
 			check(scene() == before_.scene && mode() == before_.mode && media() == before_.media && rec().serial == before_.serial,
@@ -171,7 +180,11 @@ private:
 		});
 		focusOn(kMedia);
 		key(OF_KEY_UP);
-		act([this] { check(focused() == kMode, "Up: media -> mode"); });
+		act([this] {
+			const auto it = std::find(ring_.begin(), ring_.end(), std::string(kMedia));
+			check(it != ring_.begin() && it != ring_.end() && focused() == *(it - 1), "Up from media: the stop above it (" + focused() + ")");
+		});
+		focusOn(kMode);
 		key(OF_KEY_UP);
 		act([this] { check(focused() == kScene, "Up: mode -> scene"); });
 		key(OF_KEY_UP);
@@ -280,9 +293,9 @@ private:
 		mark();
 		key(OF_KEY_RIGHT);
 		act([this] { check(focused() == kScene && rec().serial == before_.serial, "non-selector keeps old behaviour: Right on controls.menu steps focus"); });
-		focusOn("controls.scene_next");
+		focusOn("controls.menu");
 		key(OF_KEY_LEFT);
-		act([this] { check(focused() == "controls.scene_previous" && rec().serial == before_.serial && scene() == before_.scene, "Left on a control steps focus, no command"); });
+		act([this] { check(focused() == "controls.fullscreen" && rec().serial == before_.serial && scene() == before_.scene, "Left on a control steps focus, no command"); });
 		focusOn(kMedia);
 		key('\t');
 		act([this] { check(focused() != kMedia && rec().serial == before_.serial, "Tab still steps focus off a selector"); });
@@ -436,7 +449,7 @@ private:
 		act([this] { check(!state(HudSelectorKind::Mode).present, "raw-video: mode selector unsupported -> hidden"); });
 		focusOn(kMedia);
 		key(OF_KEY_UP);
-		act([this] { check(focused() == kScene, "raw-video: Up from media skips the hidden mode stop"); });
+		act([this] { check(focused().rfind("interactive.region", 0) == 0, "raw-video: Up from media reaches its last parameter row (" + focused() + ")"); });
 		shot("raw-video-no-mode");
 		// Focus on mode, then change scene underneath it with the keyboard shortcut.
 		key(']');

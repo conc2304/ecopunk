@@ -10,7 +10,6 @@
 #include "../hud-compositor/HudVitalsTrace.h"
 #include "../hud-compositor/HudVitalsDial.h"
 #include "../hud-compositor/HudWireframeRenderer.h"
-#include "../hud-compositor/OrbitDraw.h"
 #include "../hud-compositor/HudProfileCompiler.h"
 #include "../hud-compositor/HudRealFrameResolver.h"
 #include "../hud-compositor/HudPresentationProfile.h"
@@ -254,7 +253,7 @@ void testProfileAndRegions() {
 	for (const char* scene : scenes) {
 		auto compiled = compiler.compile(scene, registry);
 		CHECK(!compiled.hasErrors(), std::string("no compile errors for ") + scene);
-		int vitals = 0, inPrimary = 0, orbitUpper = 0, orbitLower = 0, flexiblePrimary = 0, statusInSummary = 0;
+		int vitals = 0, inPrimary = 0, orbit = 0, flexiblePrimary = 0, statusInSummary = 0;
 		for (const auto& b : compiled.bindings) {
 			if (b.binding.variantId == "vitals") {
 				vitals++;
@@ -264,33 +263,30 @@ void testProfileAndRegions() {
 				inPrimary += b.binding.regionId == "flexible.primary";
 			}
 			// Orbit Console v0.1 reallocation: Orbit owns #7/#8, vitals own flexible.primary (#15).
-			orbitUpper += b.binding.variantId == "orbit.upper" && b.binding.regionId == "universal.activity_trace" && b.valid;
-			orbitLower += b.binding.variantId == "orbit.lower" && b.binding.regionId == "universal.secondary_trace" && b.valid;
+			orbit += b.binding.variantId == "orbit" && b.binding.regionId == "universal.activity_trace" && b.valid;
 			flexiblePrimary += b.binding.regionId == "flexible.primary" && b.valid;
 			// compact scene status + (optional) effect chips share universal.effect_summary
 			statusInSummary += b.binding.regionId == "universal.effect_summary" && b.valid;
 		}
 		CHECK(vitals == 5 && inPrimary == 5 && flexiblePrimary == 5, std::string("all five vitals in flexible.primary for ") + scene);
-		CHECK(orbitUpper == 1 && orbitLower == 1, std::string("one Orbit binding per trace region in ") + scene);
+		CHECK(orbit == 1, std::string("one Orbit binding in the frame metrics region in ") + scene);
 		const bool twoLine = false; // no scene keeps two status lines in effect_summary any more
 		// Temporal's, Blob's, Blueprint's and Fragment's scene telemetry moved to region #4 (SceneTelemetry), so #5 keeps only the chips.
 		const bool primaryTelemetry = std::string(scene) == "temporal-fields" || std::string(scene) == "blob-region-prototype" || std::string(scene) == "blueprint_emergence" || std::string(scene) == "fragment-trail" || std::string(scene) == "quadrant-crosshair";
 		CHECK(statusInSummary == (twoLine ? 3 : primaryTelemetry ? 1 : 2), std::string("effect_summary hosts chips + scene status binding(s) in ") + scene);
 	}
-	// Canonical geometry and numbering untouched (1280x720).
+	// Blueprint 3 geometry (1280x720).
 	const auto* r7 = catalog.find("universal.activity_trace");
-	const auto* r8 = catalog.find("universal.secondary_trace");
-	CHECK(r7 && near(r7->bounds.x * 1280, 844.8f) && near(r7->bounds.y * 720, 309.6f) && near(r7->bounds.width * 1280, 409.6f) && near(r7->bounds.height * 720, 72.0f), "#7 bounds unchanged");
-	CHECK(r8 && near(r8->bounds.x * 1280, 844.8f) && near(r8->bounds.y * 720, 388.8f) && near(r8->bounds.width * 1280, 409.6f) && near(r8->bounds.height * 720, 72.0f), "#8 bounds unchanged");
-	CHECK(catalog.all().size() == 21, "catalog is the 20 v2 regions + controls.menu");
-	CHECK(HudWireframeRenderer::regionInMinimalSlice("universal.activity_trace") && HudWireframeRenderer::regionInMinimalSlice("universal.secondary_trace"), "both trace regions are in the production set");
+	CHECK(r7 && near(r7->bounds.x * 1280, 844.8f) && near(r7->bounds.y * 720, 324.0f) && near(r7->bounds.width * 1280, 409.6f) && near(r7->bounds.height * 720, 230.4f), "frame metrics blueprint 3 bounds (three Orbit rows)");
+	CHECK(catalog.all().size() == 14, "blueprint 3 has 14 regions");
+	CHECK(HudWireframeRenderer::regionInMinimalSlice("universal.activity_trace") && !catalog.find("universal.secondary_trace"), "one frame metrics region, in the production set");
 	CHECK(std::string(HudWireframeRenderer::productionProvenance("universal.activity_trace")) == "system_telemetry", "provenance system_telemetry");
 	CHECK(HudWireframeRenderer::regionInMinimalSlice("flexible.primary") && HudWireframeRenderer::regionInMinimalSlice("universal.timing") && HudWireframeRenderer::regionInMinimalSlice("universal.effect_summary"), "#4-#6 and #15 remain in the production set");
 	// No overlap with the regions above/below them.
 	const auto* timing = catalog.find("universal.timing");
 	const auto* primary = catalog.find("flexible.primary");
 	CHECK(timing && r7->bounds.y >= timing->bounds.y + timing->bounds.height - 1e-6f, "#7 clear of universal.timing");
-	CHECK(r7->bounds.y + r7->bounds.height <= r8->bounds.y + 1e-6f && r8->bounds.y + r8->bounds.height <= primary->bounds.y + 1e-6f, "#7/#8/flexible.primary stack without overlap");
+	CHECK(r7->bounds.y + r7->bounds.height <= primary->bounds.y + 1e-6f, "frame metrics/flexible.primary stack without overlap");
 }
 
 void testRendererSnapshotIntegration() {
@@ -313,14 +309,16 @@ void testRendererSnapshotIntegration() {
 	auto frame = frameFor("blob-region-prototype", vitals.published());
 	r.update(1.0f / 60.0f, frame);
 	for (const char* id : kVitalIds) CHECK(r.vitalsDrawFor(id) != nullptr, std::string("vitals draw cache exists for ") + id);
+	const auto* orbitInput = r.widgetInputFor("universal.orbit");
+	CHECK(orbitInput && orbitInput->orbit == &r.orbitDraw() && r.orbitObservationsPresent(), "the frame metrics binding is given the Orbit draw data (the panel draws)");
 	const auto* fps = r.vitalsDrawFor("universal.vitals.fps");
 	const auto* cpu = r.vitalsDrawFor("universal.vitals.cpu");
 	const auto* gpu = r.vitalsDrawFor("universal.vitals.gpu_temp");
 	const auto* rss = r.vitalsDrawFor("universal.vitals.rss");
-	const float dialH = kOrbitExpandedLayout ? kOrbitVitalsHeight : 83.2f; // shorter while the Orbit is expanded
+	const float dialH = 57.6f; // blueprint 3: quiet dials under the frame metrics
 	CHECK(fps && near(fps->slotWidth, 81.92f) && near(fps->slotHeight, dialH), "flexible.primary slot = 81.92 wide, expected dial height (5 dial columns of 409.6)");
 	CHECK(rss && near(rss->slotWidth, 81.92f) && near(rss->slotHeight, dialH), "all five vitals share the 81.92 px dial column");
-	CHECK(fps && fps->plotW > 60.0f && fps->plotH >= dialH - 13.0f, "plot area legible (" + std::to_string(fps ? fps->plotW : 0) + " x " + std::to_string(fps ? fps->plotH : 0) + ")");
+	CHECK(fps && fps->plotW > 60.0f && fps->plotH >= 50.0f, "plot area legible (" + std::to_string(fps ? fps->plotW : 0) + " x " + std::to_string(fps ? fps->plotH : 0) + ")");
 	CHECK(rss && rss->trace.state() == State::Valid && std::strcmp(rss->trace.valueText(), "200 MiB") == 0, std::string("rss value: ") + (rss ? rss->trace.valueText() : "?"));
 	CHECK(cpu && cpu->trace.state() == State::Valid && std::strcmp(cpu->trace.valueText(), "25 %") == 0, std::string("cpu value: ") + (cpu ? cpu->trace.valueText() : "?"));
 	CHECK(gpu && std::strcmp(gpu->trace.valueText(), "47.0 C") == 0, std::string("gpu value: ") + (gpu ? gpu->trace.valueText() : "?"));
@@ -582,7 +580,7 @@ void testVisibilityAwareEffectSummary() {
 	// Untouched regions keep their allocation in every case.
 	for (const auto* f : {&blob2, &quad, &loading}) {
 		CHECK(slots("x", *f, "flexible.primary") == 5, "#15 still five vitals slots");
-		CHECK(slots("x", *f, "universal.activity_trace") == 1 && slots("x", *f, "universal.secondary_trace") == 1, "#7/#8 Orbit slots unchanged");
+		CHECK(slots("x", *f, "universal.activity_trace") == 1, "Orbit slot unchanged");
 		CHECK(slots("x", *f, "universal.timing") == 1, "#6 activity gauge slot unchanged");
 	}
 }

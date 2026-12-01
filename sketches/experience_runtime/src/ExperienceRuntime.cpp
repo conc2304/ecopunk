@@ -784,7 +784,7 @@ void ExperienceRuntime::setup() {
 		hudPaths.skinsRoot = ofToDataPath("../../../../assets/hud/skins", true);
 		hudskin::SkinManifestValidationPolicy expected;
 		expected.expectedBlueprintId = "ecopunk-hud-blueprint";
-		expected.expectedBlueprintVersion = 2u; // HUD-006 v2: v1 skins are rejected (SKIN_BLUEPRINT_VERSION_MISMATCH)
+		expected.expectedBlueprintVersion = 3u; // blueprint 3: older skins are rejected (SKIN_BLUEPRINT_VERSION_MISMATCH)
 		hudCompositorBridge_.configureSkins(hudPaths, expected);
 
 		// Shell palettes must be loaded before the first applySkin() below.
@@ -1732,18 +1732,6 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 		openSettingsPage();
 		rec.command = "Runtime::OpenSettings";
 		rec.accepted = settingsPage_.isOpen();
-	} else if (*target == "controls.mode") {
-		rec.command = "SceneCommand::NextMode";
-		rec.accepted = sceneManager_.dispatchSceneCommand(SceneCommand::NextMode);
-	} else if (*target == "controls.media_previous" || *target == "controls.media_next") {
-		const SceneCommand cmd = *target == "controls.media_previous" ? SceneCommand::PreviousMedia : SceneCommand::NextMedia;
-		rec.command = cmd == SceneCommand::PreviousMedia ? "SceneCommand::PreviousMedia" : "SceneCommand::NextMedia";
-		rec.accepted = sceneManager_.dispatchSceneCommand(cmd);
-	} else if (*target == "controls.scene_previous" || *target == "controls.scene_next") {
-		const RuntimeCommand cmd = *target == "controls.scene_previous" ? RuntimeCommand::PreviousScene : RuntimeCommand::NextScene;
-		rec.command = cmd == RuntimeCommand::PreviousScene ? "RuntimeCommand::PreviousScene" : "RuntimeCommand::NextScene";
-		handleRuntimeCommand(cmd); // existing path; it reports no accept/reject result
-		rec.accepted = true;
 	} else {
 		rec.refused = true; // unknown control: never guess a command
 	}

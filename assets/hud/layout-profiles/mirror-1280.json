@@ -24,81 +24,46 @@
     {
       "regionId": "universal.primary_state",
       "x": 25.6,
-      "y": 115.2
-    },
-    {
-      "regionId": "universal.activity",
-      "x": 25.6,
-      "y": 165.6
-    },
-    {
-      "regionId": "universal.effect_summary",
-      "x": 25.6,
-      "y": 216.0
+      "y": 230.4
     },
     {
       "regionId": "universal.timing",
       "x": 25.6,
-      "y": 266.4
+      "y": 280.8
+    },
+    {
+      "regionId": "universal.activity",
+      "x": 25.6,
+      "y": 115.2
+    },
+    {
+      "regionId": "universal.effect_summary",
+      "x": 25.6,
+      "y": 165.6
     },
     {
       "regionId": "universal.activity_trace",
       "x": 25.6,
-      "y": 309.6
-    },
-    {
-      "regionId": "universal.secondary_trace",
-      "x": 25.6,
-      "y": 388.8
+      "y": 324.0
     },
     {
       "regionId": "flexible.primary",
       "x": 25.6,
-      "y": 460.8
-    },
-    {
-      "regionId": "flexible.secondary_a",
-      "x": 25.6,
-      "y": 551.2
+      "y": 561.6
     },
     {
       "regionId": "flexible.secondary_b",
-      "x": 243.2,
-      "y": 551.2
-    },
-    {
-      "regionId": "controls.scene_previous",
-      "x": 486.4,
-      "y": 633.6
-    },
-    {
-      "regionId": "controls.scene_next",
-      "x": 571.2,
-      "y": 633.6
-    },
-    {
-      "regionId": "controls.mode",
-      "x": 656.0,
-      "y": 633.6
-    },
-    {
-      "regionId": "controls.media_previous",
-      "x": 760.0,
-      "y": 633.6
-    },
-    {
-      "regionId": "controls.media_next",
-      "x": 844.8,
-      "y": 633.6
+      "x": 774.4,
+      "y": 648.0
     },
     {
       "regionId": "controls.fullscreen",
-      "x": 948.8,
+      "x": 566.4,
       "y": 633.6
     },
     {
       "regionId": "controls.menu",
-      "x": 1079.8,
+      "x": 486.4,
       "y": 633.6
     },
     {

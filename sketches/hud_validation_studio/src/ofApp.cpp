@@ -810,7 +810,7 @@ void ofApp::keyPressed(int key) {
 // written back to the renderer or catalog.
 // ---------------------------------------------------------------------------
 void ofApp::buildComposer() {
-	// Source of truth: the HUD-006 v4 blueprint reference (regions.json). The catalog is only a
+	// Source of truth: the HUD-006 v5 blueprint reference (regions.json). The catalog is only a
 	// cross-check and a fallback if the file cannot be found/parsed.
 	namespace fs = std::filesystem;
 	std::string path;
@@ -819,7 +819,7 @@ void ofApp::buildComposer() {
 		std::error_code ec;
 		fs::path p = fs::absolute(ofFilePath::getCurrentExeDir(), ec);
 		for (int i = 0; i < 12 && !p.empty(); ++i) {
-			fs::path c = p / "docs" / "hud-art" / "blueprint-v4-reference" / "regions.json";
+			fs::path c = p / "docs" / "hud-art" / "blueprint-v5-reference" / "regions.json";
 			if (fs::is_regular_file(c, ec)) { path = c.string(); break; }
 			if (p == p.parent_path()) break;
 			p = p.parent_path();
@@ -831,7 +831,7 @@ void ofApp::buildComposer() {
 		std::stringstream ss;
 		ss << in.rdbuf();
 		bp = hudlayout::parseBlueprintRegions(ss.str());
-		for (const auto& e : bp.errors) ofLogError("hud_validation_studio") << "blueprint v4 regions.json: " << e;
+		for (const auto& e : bp.errors) ofLogError("hud_validation_studio") << "blueprint v5 regions.json: " << e;
 	}
 	if (bp.ok) {
 		// cross-check against the compiled catalog; report (never silently remap) any disagreement
@@ -840,16 +840,16 @@ void ofApp::buildComposer() {
 			const auto* r = renderer_.regionCatalog().find(f.id);
 			const ofRectangle b = r ? renderer_.pixelBoundsFor(f.id) : ofRectangle();
 			if (!r || std::fabs(b.x - f.canonX) > 0.01 || std::fabs(b.y - f.canonY) > 0.01 || std::fabs(b.width - f.w) > 0.01 || std::fabs(b.height - f.h) > 0.01) {
-				ofLogWarning("hud_validation_studio") << "Composer: v4 region " << f.id << " differs from HudRegionCatalog";
+				ofLogWarning("hud_validation_studio") << "Composer: v5 region " << f.id << " differs from HudRegionCatalog";
 				++mismatches;
 			}
 		}
-		if (renderer_.regionCatalog().all().size() != bp.footprints.size()) { ofLogWarning("hud_validation_studio") << "Composer: v4 has " << bp.footprints.size() << " regions, catalog has " << renderer_.regionCatalog().all().size(); ++mismatches; }
+		if (renderer_.regionCatalog().all().size() != bp.footprints.size()) { ofLogWarning("hud_validation_studio") << "Composer: v5 has " << bp.footprints.size() << " regions, catalog has " << renderer_.regionCatalog().all().size(); ++mismatches; }
 		for (auto& f : bp.footprints) {
 			if (f.kind == hudlayout::Kind::Viewport) f.note = "Translation only: W/H and cover-fit aspect unchanged, video is never stretched.";
 			else if (f.kind == hudlayout::Kind::Control) f.note = "Control: overlaps/clipping flagged critical (hit target).";
 		}
-		composer_.setup(std::move(bp.footprints), "blueprint v4 regions.json" + std::string(mismatches ? " (catalog MISMATCH, see log)" : ""));
+		composer_.setup(std::move(bp.footprints), "blueprint v5 regions.json" + std::string(mismatches ? " (catalog MISMATCH, see log)" : ""));
 		composer_.setCatalog(&renderer_.regionCatalog());
 		return;
 	}
@@ -890,16 +890,14 @@ void applyPortraitStackExample(hudlayout::LayoutModel& m) {
 	put("media_viewport", 156, 200);
 	double y = 744;
 	const char* column[] = {"universal.scene_title", "universal.media_title", "universal.primary_state", "universal.activity",
-		"universal.effect_summary", "universal.timing", "universal.activity_trace", "universal.secondary_trace", "flexible.primary"};
+		"universal.effect_summary", "universal.timing", "universal.activity_trace", "flexible.primary"};
 	for (const char* id : column) {
 		put(id, id == std::string("universal.timing") ? 900 : 335.2, y); // deliberate: timing overflows the right edge
 		y += m.rectOf(id).h + 8;
 	}
-	put("flexible.secondary_a", 335.2, y);
-	put("flexible.secondary_b", 335.2 + 192 + 8, y);
-	const char* nav[] = {"controls.scene_previous", "controls.scene_next", "controls.mode", "controls.media_previous",
-		"controls.media_next", "controls.fullscreen", "controls.menu"};
-	for (int i = 0; i < 7; ++i) put(nav[i], 40 + i * 80, 1700);
+	put("flexible.secondary_b", 335.2, y);
+	const char* nav[] = {"controls.fullscreen", "controls.menu"};
+	for (int i = 0; i < 2; ++i) put(nav[i], 40 + i * 80, 1700);
 }
 
 } // namespace
@@ -926,7 +924,7 @@ void ofApp::drawComposerFrame() {
 	}
 	if (composerProofStage_ == 1) {
 		applyPortraitStackExample(composer_.model());
-		composer_.select("controls.mode");
+		composer_.select("controls.menu");
 		composer_.fitView();
 		const std::string before = composer_.model().toJson();
 		const bool saved = composer_.saveCurrent();

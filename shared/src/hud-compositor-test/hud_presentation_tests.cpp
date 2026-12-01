@@ -323,8 +323,8 @@ void test_invalid_widget_for_region() {
 	HudVocabularyResolver vocab;
 	HudProfileCompiler compiler(regions, vocab);
 
-	// controls.scene_previous only accepts Label/BindingPlaceholder.
-	auto b = makeSimpleBinding("test.bad_widget", "controls.scene_previous", HudWidgetType::Sparkline);
+	// controls.menu only accepts Label/BindingPlaceholder.
+	auto b = makeSimpleBinding("test.bad_widget", "controls.menu", HudWidgetType::Sparkline);
 	b.addSource({"value", "scene.activity.overall", true});
 
 	auto compiled = compiler.compileBindings("blob-region-prototype", {b});
@@ -365,9 +365,9 @@ void test_flexible_region_occupancy_conflict() {
 	HudProfileCompiler compiler(regions, vocab);
 
 	// flexible.primary now hosts five System Performance bindings (Orbit Console v0.1
-	// reallocation); flexible.secondary_a is a maxBindings = 1 flexible region.
-	auto first = makeSimpleBinding("test.occ_first", "flexible.secondary_a", HudWidgetType::AmbientField);
-	auto second = makeSimpleBinding("test.occ_second", "flexible.secondary_a", HudWidgetType::AmbientField);
+	// reallocation); flexible.secondary_b is a maxBindings = 1 flexible region.
+	auto first = makeSimpleBinding("test.occ_first", "flexible.secondary_b", HudWidgetType::AmbientField);
+	auto second = makeSimpleBinding("test.occ_second", "flexible.secondary_b", HudWidgetType::AmbientField);
 
 	auto compiled = compiler.compileBindings("blob-region-prototype", {first, second});
 	HUD_CHECK(compiled.hasErrors());
@@ -976,12 +976,11 @@ void test_content_relocation_bindings() {
 		HUD_CHECK(c.valid);
 	}
 	HUD_CHECK(regionOf("universal.effect_summary.chips") == "universal.effect_summary");
-	HUD_CHECK(regionOf("universal.orbit.upper") == "universal.activity_trace");
-	HUD_CHECK(regionOf("universal.orbit.lower") == "universal.secondary_trace");
+	HUD_CHECK(regionOf("universal.orbit") == "universal.activity_trace");
 	HUD_CHECK(regionOf("universal.vitals.fps") == "flexible.primary");
 	HUD_CHECK(regionOf("universal.vitals.rss") == "flexible.primary");
 	HUD_CHECK(regionOf("blob.primary.field") == "universal.activity"); // Blob scene-primary telemetry (region #4)
-	HUD_CHECK(regionOf("universal.timing.value") == "flexible.secondary_a");
+	HUD_CHECK(regionOf("universal.timing.value") == "(absent)"); // blueprint 3: Active Time removed
 	HUD_CHECK(regionOf("universal.clock.value") == "flexible.secondary_b");
 	HUD_CHECK(regionOf("overlay.transition.bar") == "overlay.health");
 	HUD_CHECK(regionOf("overlay.transition.phase_label") == "overlay.health");
@@ -1002,57 +1001,31 @@ void test_content_relocation_bindings() {
 	for (const auto& issue : compiled.issues) HUD_CHECK(issue.severity != HudProfileIssueSeverity::Error);
 }
 
-// Final Narrow Closure Patch, Task 5 — flexible.secondary_a/b's own exact
-// bounds/adjacency, tested by name (not just swept generically by the
-// same-role check above): confirms their documented pixel bounds
-// (hud-wireframe-bounds-v1.md §1), confirms they do NOT overlap each
-// other, and confirms neither overlaps flexible.primary — the three
-// Flexible-role regions must partition space cleanly, per this task's
-// "no adjacent-region overlap" requirement.
+// Blueprint 3 bottom strip: the Flexible regions' exact bounds, and neither overlaps the other.
+// flexible.secondary_a (Active Time) no longer exists.
 void test_flexible_secondary_regions_exact_bounds_and_no_overlap() {
 	constexpr float kCanvasW = 1280.0f;
 	constexpr float kCanvasH = 720.0f;
 
 	HudRegionCatalog catalog;
-	const auto* secondaryA = catalog.find("flexible.secondary_a");
-	const auto* secondaryB = catalog.find("flexible.secondary_b");
+	const auto* date = catalog.find("flexible.secondary_b");
 	const auto* primary = catalog.find("flexible.primary");
-	HUD_CHECK(secondaryA != nullptr);
-	HUD_CHECK(secondaryB != nullptr);
+	HUD_CHECK(catalog.find("flexible.secondary_a") == nullptr);
+	HUD_CHECK(date != nullptr);
 	HUD_CHECK(primary != nullptr);
-	if (!secondaryA || !secondaryB || !primary) return;
+	if (!date || !primary) return;
 
-	// Exact documented bounds (hud-wireframe-bounds-v1.md §1).
 	auto approxEq = [](float a, float b) { return std::abs(a - b) < 0.01f; };
-	HUD_CHECK(approxEq(secondaryA->bounds.x * kCanvasW, 844.8f));
-	HUD_CHECK(approxEq(secondaryA->bounds.y * kCanvasH, 551.2f));
-	HUD_CHECK(approxEq(secondaryA->bounds.width * kCanvasW, 192.0f));
-	HUD_CHECK(approxEq(secondaryA->bounds.height * kCanvasH, 43.2f));
-	HUD_CHECK(approxEq(secondaryB->bounds.x * kCanvasW, 1062.4f));
-	HUD_CHECK(approxEq(secondaryB->bounds.y * kCanvasH, 551.2f));
-	HUD_CHECK(approxEq(secondaryB->bounds.width * kCanvasW, 192.0f));
-	HUD_CHECK(approxEq(secondaryB->bounds.height * kCanvasH, 43.2f));
-
-	struct PixelRect {
-		float x, y, w, h;
-		bool overlaps(const PixelRect& o) const {
-			return x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h;
-		}
-	};
-	PixelRect rA{secondaryA->bounds.x * kCanvasW, secondaryA->bounds.y * kCanvasH,
-		secondaryA->bounds.width * kCanvasW, secondaryA->bounds.height * kCanvasH};
-	PixelRect rB{secondaryB->bounds.x * kCanvasW, secondaryB->bounds.y * kCanvasH,
-		secondaryB->bounds.width * kCanvasW, secondaryB->bounds.height * kCanvasH};
-	PixelRect rPrimary{primary->bounds.x * kCanvasW, primary->bounds.y * kCanvasH,
-		primary->bounds.width * kCanvasW, primary->bounds.height * kCanvasH};
-
-	HUD_CHECK(!rA.overlaps(rB));
-	HUD_CHECK(!rA.overlaps(rPrimary));
-	HUD_CHECK(!rB.overlaps(rPrimary));
-
-	// Both stay fully within the canvas.
-	HUD_CHECK(rA.x >= 0.0f && rA.y >= 0.0f && (rA.x + rA.w) <= kCanvasW && (rA.y + rA.h) <= kCanvasH);
-	HUD_CHECK(rB.x >= 0.0f && rB.y >= 0.0f && (rB.x + rB.w) <= kCanvasW && (rB.y + rB.h) <= kCanvasH);
+	HUD_CHECK(approxEq(primary->bounds.x * kCanvasW, 844.8f));
+	HUD_CHECK(approxEq(primary->bounds.y * kCanvasH, 561.6f));
+	HUD_CHECK(approxEq(primary->bounds.width * kCanvasW, 409.6f));
+	HUD_CHECK(approxEq(primary->bounds.height * kCanvasH, 57.6f));
+	HUD_CHECK(approxEq(date->bounds.x * kCanvasW, 313.6f));
+	HUD_CHECK(approxEq(date->bounds.y * kCanvasH, 648.0f));
+	HUD_CHECK(approxEq(date->bounds.width * kCanvasW, 192.0f));
+	HUD_CHECK(approxEq(date->bounds.height * kCanvasH, 43.2f));
+	const auto* viewport = catalog.find("media_viewport"); // date/time is centred under it
+	HUD_CHECK(viewport && approxEq((date->bounds.x + date->bounds.width * 0.5f) * kCanvasW, (viewport->bounds.x + viewport->bounds.width * 0.5f) * kCanvasW));
 }
 
 // HudTextMetricsCache::truncateToWidth()'s own core invariant, fuzzed

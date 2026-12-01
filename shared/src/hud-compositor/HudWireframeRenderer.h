@@ -347,6 +347,7 @@ public:
 	// artwork, the media viewport and every runtime/harness consumer, so drawn and navigated
 	// positions can never disagree.
 	ofRectangle pixelBoundsFor(const std::string& regionId) const;
+	ofRectangle orbitObservationBounds(bool upper) const;
 
 	// HUD Layout Profiles Stage 1: optional per-region TRANSLATION overrides (top-left px on the
 	// canonical canvas). Sizes, IDs, draw order and bindings stay catalog-owned. The whole map is

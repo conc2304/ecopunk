@@ -22,14 +22,13 @@ W, H = 1280, 720
 REGIONS = [
     ("universal.scene_title",     "scene",     None),
     ("universal.media_title",     "scene",     None),
-    ("universal.primary_state",   "media",     (844.8, 129.6, 409.6, 43.2)),
-    ("universal.timing",          "media",     (844.8, 180.0, 409.6, 36.0)),
-    ("universal.activity",        "media",     (844.8, 223.2, 409.6, 43.2)),
-    ("universal.effect_summary",  "media",     (844.8, 273.6, 409.6, 43.2)),
-    ("universal.activity_trace",  "media",     (844.8, 324.0, 409.6, 72.0)),
-    ("universal.secondary_trace", "media",     (844.8, 403.2, 409.6, 151.2)),
-    ("flexible.primary",          "telemetry", (25.6, 633.6, 409.6, 72.0)),
-    ("flexible.secondary_b",      "telemetry", (443.2, 648.0, 192.0, 43.2)),
+    ("universal.activity",        "scene",     (844.8, 115.2, 409.6, 43.2)),
+    ("universal.effect_summary",  "scene",     (844.8, 165.6, 409.6, 43.2)),
+    ("universal.primary_state",   "media",     (844.8, 230.4, 409.6, 43.2)),
+    ("universal.timing",          "media",     (844.8, 280.8, 409.6, 36.0)),
+    ("universal.activity_trace",  "media",     (844.8, 324.0, 409.6, 230.4)),
+    ("flexible.primary",          "telemetry", (844.8, 561.6, 409.6, 57.6)),
+    ("flexible.secondary_b",      "telemetry", (313.6, 648.0, 192.0, 43.2)),
     ("controls.fullscreen",       "utility",   (641.6, 633.6, 72.0, 72.0)),
     ("controls.menu",             "utility",   (721.6, 633.6, 72.0, 72.0)),
     ("overlay.health",            "top_bar",   None),
@@ -41,9 +40,10 @@ DECOR = [
     ("decor.name_plaque",      (294.4, 21.6, 537.6, 81.6),  "application / experience name plaque"),
     ("decor.vent_column",      (804.8, 115.2, 28.8, 504.0), "vent details between viewport and right rail"),
     ("decor.vent_foot",        (804.8, 633.6, 28.8, 72.0),  "small vent / corner accent"),
-    ("decor.specimen_chamber", (844.8, 568.8, 409.6, 136.8), "specimen chamber / ornamental tray"),
+    ("decor.specimen_chamber", (844.8, 626.4, 409.6, 79.2), "specimen chamber / ornamental tray"),
 ]
 REMOVED = {
+    "universal.secondary_trace": "merged into universal.activity_trace (one frame metrics region)",
     "flexible.secondary_a": "Active Time removed from this layout",
     "controls.scene_previous": "replaced by the in-place scene selector",
     "controls.scene_next": "replaced by the in-place scene selector",
@@ -54,9 +54,9 @@ REMOVED = {
 NOTES = {
     "universal.primary_state": "media title, sample counter, playback progress",
     "universal.timing": "visual activity bar, directly below the media title",
-    "universal.secondary_trace": "taller: holds two stacked Color Observatory rows",
-    "flexible.primary": "five dials side by side: FPS, FRAME MAX, CPU, GPU TEMP, RSS",
-    "flexible.secondary_b": "clock and date",
+    "universal.activity_trace": "frame metrics: three stacked Color Observatory rows",
+    "flexible.primary": "five quiet dials under the frame metrics: FPS, FRAME MAX, CPU, GPU TEMP, RSS",
+    "flexible.secondary_b": "clock and date, centred under the media viewport",
 }
 COLORS = {"scene": "#2a9d8f", "media": "#c9893b", "telemetry": "#4c86c6", "utility": "#d6c34a",
           "top_bar": "#a85aa8", "viewport": "#6b7686"}
@@ -82,8 +82,10 @@ def build():
             r["normalized"] = [px[0] / W, px[1] / H, px[2] / W, px[3] / H]
         if rid == "universal.primary_state":
             r["alias"] = "media_title"
+        if rid == "universal.activity_trace":
+            r["alias"] = "frame_metrics"
         r["note"] = NOTES.get(rid, "")
-        r["scope"] = "proposed (" + group + ")"
+        r["scope"] = "production (" + group + ")"
         regions.append(r)
     faces = {}
     for r in regions:
@@ -92,10 +94,10 @@ def build():
             faces[r["id"]] = [round(x - 4), round(y - 4), 80, 80]
     doc = {
         "layoutId": LAYOUT_ID,
-        "status": "PROPOSED - not implemented by the runtime; requires Architecture approval",
+        "status": "IMPLEMENTED as the runtime default (owner-authorized 2026-11-30); Architecture record pending",
         "blueprintId": v4["blueprintId"],
         "blueprintVersion": 3,
-        "blueprintVersionStatus": "proposed (production is 2)",
+        "blueprintVersionStatus": "runtime default; supersedes 2",
         "source": "tools/hud-schematic/make_layout_reference.py, compared with blueprint-v4-reference",
         "canvas": v4["canvas"],
         "mediaViewportMesh": v4["mediaViewportMesh"],
@@ -117,11 +119,11 @@ def verify(v4, old, doc):
 
     new = {r["id"]: r for r in doc["regions"]}
     same = lambda i: all(math.isclose(a, b, abs_tol=0.01) for a, b in zip(new[i]["px"], old[i]["px"]))
-    check("15 regions, each a v4 ID, none duplicated", len(new) == 15 == len(doc["regions"]) and set(new) <= set(old))
+    check("14 regions, each a v4 ID, none duplicated", len(new) == 14 == len(doc["regions"]) and set(new) <= set(old))
     check("kept + removed = every v4 region", set(new) | set(REMOVED) == set(old) and not set(new) & set(REMOVED))
     check("top bar identical to v4", same("overlay.health") and same("overlay.transition"))
     check("media viewport identical to v4 (rectangle and mesh)", same("media_viewport") and doc["mediaViewportMesh"] == v4["mediaViewportMesh"])
-    check("scene block identical to v4", same("universal.scene_title") and same("universal.media_title"))
+    check("scene title and mode identical to v4", same("universal.scene_title") and same("universal.media_title"))
     check("Active Time has no region", "flexible.secondary_a" not in new)
     rects = [(i, r["px"]) for i, r in new.items()]
     check("every region inside 1280x720", all(p[0] >= 0 and p[1] >= 0 and p[0] + p[2] <= W + 0.01 and p[1] + p[3] <= H + 0.01 for _, p in rects))
@@ -134,10 +136,14 @@ def verify(v4, old, doc):
     check("right rail reads top to bottom in index order", all(b[0] >= a[1] for a, b in zip(ys, ys[1:])))
     t, a = new["universal.primary_state"]["px"], new["universal.timing"]["px"]
     check("media title directly above activity", math.isclose(a[1] - (t[1] + t[3]), 7.2, abs_tol=0.01) and t[0] == a[0])
-    sm = new["universal.media_title"]["px"]
+    sm = new["universal.effect_summary"]["px"]
     check("wider gap separates scene and media blocks", t[1] - (sm[1] + sm[3]) > 7.2 + 1)
     vp = new["media_viewport"]["px"]
-    strip = [r["px"] for r in doc["regions"] if r["group"] in ("telemetry", "utility")]
+    strip = [r["px"] for r in doc["regions"] if r["group"] == "utility" or r["id"] == "flexible.secondary_b"]
+    fm, rm = new["universal.activity_trace"]["px"], new["flexible.primary"]["px"]
+    check("runtime metrics directly under the frame metrics, ending level with the viewport", math.isclose(rm[1] - (fm[1] + fm[3]), 7.2, abs_tol=0.01) and rm[0] == fm[0] and math.isclose(rm[1] + rm[3], new["media_viewport"]["px"][1] + new["media_viewport"]["px"][3], abs_tol=0.01))
+    d = new["flexible.secondary_b"]["px"]
+    check("date/time centred under the media viewport", math.isclose(d[0] + d[2] / 2, new["media_viewport"]["px"][0] + new["media_viewport"]["px"][2] / 2, abs_tol=0.01))
     check("bottom strip is below and within the viewport width", all(p[1] >= vp[1] + vp[3] and p[0] >= vp[0] - 0.01 and p[0] + p[2] <= vp[0] + vp[2] + 0.01 for p in strip))
     check("telemetry keeps the v4 dial column width (81.92 px)", math.isclose(new["flexible.primary"]["px"][2] / 5, 81.92, abs_tol=0.01))
     f = list(doc["buttonFace"]["rectsPx"].values())
@@ -185,7 +191,7 @@ def draw(doc, name, style):
         for r in doc["regions"]:
             p = r["px"]
             if r["id"] == "media_viewport":
-                text(40, 170, f"{doc['layoutId']}  (blueprint 3, PROPOSED)", size=15)
+                text(40, 170, f"{doc['layoutId']}  (blueprint 3)", size=15)
                 for n, q in enumerate(doc["regions"]):
                     b = q["px"]
                     text(40, 196 + 17 * n, f"{q['index']:<4}{q['id']:<27} {b[0]:6.1f},{b[1]:5.1f} {b[2]:5.1f}x{b[3]:5.1f}  {q.get('alias', q['displayName'])}")
@@ -196,7 +202,7 @@ def draw(doc, name, style):
                 text(p[0] + 5, p[1] + 14, label)
                 if r["role"] == "Controls":
                     text(p[0] + 5, p[1] + 44, r["id"].split(".")[1], size=10)
-        text(844.8 + 330, 124, "media block", "#c9893b", 10)
+        text(844.8 + 330, 224, "media block", "#c9893b", 10)
     cmd.append(str(OUT / name))
     subprocess.run(cmd, check=True)
 

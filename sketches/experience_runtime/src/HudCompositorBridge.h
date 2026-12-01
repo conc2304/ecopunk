@@ -208,22 +208,18 @@ private:
 	void refreshFocus();
 	void refreshInteraction();
 
-	// Traversal order = the HUD-006 controls row, left to right, then the
-	// mode panel (flexible.secondary_a: Enter -> NEXT MODE). Hidden stops
-	// (no "enabled" source this frame) are skipped like any other control.
-	// HUD-006 v2: the six-button row, left to right (the mode panel is
-	// informational and no longer a focus stop).
-	HudFocusNavigator focus_{{"controls.scene_previous", "controls.scene_next", "controls.mode",
-		"controls.media_previous", "controls.media_next", "controls.fullscreen", "controls.menu",
-		// HUD-007: the right column's selectors, top to bottom (after the controls row, so first
-		// engagement is unchanged).
-		hudpresent::kSceneSelectorRegionId, hudpresent::kModeSelectorRegionId, hudpresent::kMediaSelectorRegionId,
+	// Traversal order (blueprint 3): the right rail top to bottom (scene and mode selectors, the scene's
+	// parameter rows, the media selector), then the bottom strip's FULLSCREEN and MENU. Hidden stops are skipped. The
+	// two Orbit stops stay listed but hidden while metric selection is off.
+	HudFocusNavigator focus_{{hudpresent::kSceneSelectorRegionId, hudpresent::kModeSelectorRegionId,
 		// Parameter rows, top to bottom. The second declaration (above the first on screen where used)
 		// comes first; a row a scene does not render never shows its stop.
 		hudpresent::parameterRowFocusId(1, 0), hudpresent::parameterRowFocusId(1, 1),
 		hudpresent::parameterRowFocusId(1, 2), hudpresent::parameterRowFocusId(1, 3),
 		hudpresent::parameterRowFocusId(0, 0), hudpresent::parameterRowFocusId(0, 1),
 		hudpresent::parameterRowFocusId(0, 2), hudpresent::parameterRowFocusId(0, 3),
+		hudpresent::kMediaSelectorRegionId,
+		"controls.fullscreen", "controls.menu",
 		hudpresent::HudWireframeRenderer::kOrbitFocusA, hudpresent::HudWireframeRenderer::kOrbitFocusB}};
 
 	hudpresent::HudWireframeRenderer renderer_;

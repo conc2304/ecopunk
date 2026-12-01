@@ -1,8 +1,8 @@
-PASS 15 regions, each a v4 ID, none duplicated
+PASS 14 regions, each a v4 ID, none duplicated
 PASS kept + removed = every v4 region
 PASS top bar identical to v4
 PASS media viewport identical to v4 (rectangle and mesh)
-PASS scene block identical to v4
+PASS scene title and mode identical to v4
 PASS Active Time has no region
 PASS every region inside 1280x720
 PASS no region overlap except the canonical log/viewport one
@@ -10,7 +10,9 @@ PASS decorative zones clear of every region
 PASS right rail reads top to bottom in index order
 PASS media title directly above activity
 PASS wider gap separates scene and media blocks
+PASS runtime metrics directly under the frame metrics, ending level with the viewport
+PASS date/time centred under the media viewport
 PASS bottom strip is below and within the viewport width
 PASS telemetry keeps the v4 dial column width (81.92 px)
 PASS only fullscreen and menu remain; faces do not overlap
-RESULT: 15 passed, 0 failed
+RESULT: 17 passed, 0 failed

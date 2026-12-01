@@ -235,7 +235,7 @@ static void testBlueprint() {
 	std::ifstream in(BLUEPRINT_V3_PATH);
 	std::stringstream ss; ss << in.rdbuf();
 	BlueprintLoad real = parseBlueprintRegions(ss.str());
-	CHECK(real.ok && real.footprints.size() == 21);
+	CHECK(real.ok && real.footprints.size() == 14);
 	int cond = 0; for (auto& f : real.footprints) cond += f.conditional;
 	CHECK(cond == 0);
 #endif

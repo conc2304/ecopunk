@@ -121,9 +121,13 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 		if (const auto* sampleRole = input.findRole("sample")) {
 			if (twoLines && sampleRole->shouldRender && !sampleRole->formattedText.empty()) {
 				const auto& t = textCache_.truncateToWidth(sampleRole->formattedText, (right - left) * 0.4f / kSampleScale);
+				// Its own typography entry, so it matches the scene title's "[EXP X/Y]" counter.
+				const std::string panelRegion = devTextRegion();
+				devTextRegion() = panelRegion + ".counter";
 				ofSetColor(scaledAlpha(colors.caption, opacity));
 				const float sampleW = hudTextWidth(t.text, t.widthLocal, kSampleScale);
 				drawTextScaled(t.text, right - sampleW, titleDrawBaseline, kSampleScale);
+				devTextRegion() = panelRegion;
 				sampleReserve = sampleW + 12.0f;
 			}
 		}
@@ -133,10 +137,15 @@ void LabelWidget::draw(const ofRectangle& boundsIn, const HudWidgetColors& color
 			// One line: the title gets at most ~45% of the line, the bar the rest.
 			const float budget = twoLines ? std::max(0.0f, right - left - sampleReserve) : std::max(0.0f, std::min((right - left) * 0.45f, barRight - left - 12.0f));
 			const auto& title = textCache_.truncateToWidth(textRole->formattedText, budget);
-			// The media file label is left-aligned and bold, like the mode name above it.
+			// The media file label is left-aligned and bold, like the mode name above it. It has its own
+			// typography entry ("<region>.title") so it can take the scene title's colour; the time
+			// and bar keep theirs.
 			const float titleX = left;
+			const std::string panelRegion = devTextRegion();
+			devTextRegion() = panelRegion + ".title";
 			drawBoldText(title.text, titleX, titleDrawBaseline, scaledAlpha(colors.primary, opacity));
 			if (!twoLines) barLeft = left + hudTextWidth(title.text, title.widthLocal) + 12.0f;
+			devTextRegion() = panelRegion;
 		}
 
 		if (progressRole->shouldRender && !progressRole->useAmbientFallback && progressRole->value.present

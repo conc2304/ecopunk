@@ -5,8 +5,8 @@
 //
 // OF-free (standard library only). HUD-OWNED PRESENTATION STATE, deliberately separate from the
 // telemetry snapshots: it only says WHICH measurement each of the two Orbit regions shows
-//   Observation A = universal.activity_trace  (region #7, upper)
-//   Observation B = universal.secondary_trace (region #8, lower)
+//   Observation A = universal.activity_trace  (first row)
+//   Observation B = the two rows below it
 // and never carries or alters a measurement. OC-006: Orbit is a decoded-video (RAW) colour instrument:
 // both observations ALWAYS read RAW telemetry and the only choice is the metric AVG / DOM / VIB.
 // Defaults: A = VIB, B = DOM. `source` is kept ONLY for backward-compatible storage (legacy installation
