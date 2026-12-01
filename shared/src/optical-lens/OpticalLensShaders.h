@@ -23,7 +23,7 @@ void main() {
 }
 )GLSL";
 
-// Single full-frame pass (MAXL lenses; prepended #define). Merge mode (uMerge=1) fuses lenses as metaballs. Overlap policy: per pixel the lens with the STRONGEST
+// Lens pass (MAXL lenses; prepended #define). Merge mode (uMerge=1, or the MERGE_ONLY variant) fuses lenses as metaballs. Overlap policy: per pixel the lens with the STRONGEST
 // antialiased coverage*presence wins (ties -> lower index); only the winner is
 // shaded, so overlaps are deterministic and flicker-free (no blending of lenses).
 // All lens math is in canvas pixels, origin top-left (p = fragCoord mapped via
@@ -66,8 +66,40 @@ void main() {
 	float bestCov = 0.0; int bestI = -1;
 	vec4 bA = vec4(0.0), bB = vec4(0.0), bC = vec4(0.0);
 	vec2 bQ = vec2(0.0), bV = vec2(0.0); float bD = 1e5;
-	bool merged = (uMerge == 1);
 	vec2 mDir = vec2(0.0); float mRho = 0.0;
+#ifdef MERGE_ONLY
+	// Dedicated Metaballs variant: the same exponential smooth-min in one loop, with unnormalised weights
+	// (their common factor cancels in the blend). Used on tiles the merged shape can reach.
+	const bool merged = true;
+	{
+		float sum = 0.0; vec2 cW = vec2(0.0), dirAcc = vec2(0.0); float magW = 0.0, refW = 0.0, hueW = 0.0, phW = 0.0;
+		for (int i = 0; i < MAXL; i++) {
+			if (i >= uCount) break;
+			vec4 A = uLA[i]; vec4 B = uLB[i];
+			if (B.z < 0.003) continue;
+			vec2 dl = p - A.xy; float dist = length(dl);
+			float w = exp(-(dist - A.w * B.z) / uMergeK);
+			sum += w;
+			cW += w * A.xy; dirAcc += w * (dist > 1e-3 ? dl / dist : vec2(0.0));
+			magW += w * B.w; vec4 C = uLC[i]; refW += w * C.x; hueW += w * C.z; phW += w * C.w;
+		}
+		// The floor keeps the distance finite and continuous where every weight underflows (far outside).
+		bD = -uMergeK * log(max(sum, 1e-30));
+		float aa = max(0.5 * uAA, 0.75 * fwidth(bD));
+		if (sum > 1e-30) bestCov = 1.0 - smoothstep(-aa, aa, bD);
+		if (bestCov > 0.0) {
+			float inv = 1.0 / sum;
+			bestI = 0;
+			cW *= inv;
+			bA = vec4(cW, 0.0, uMergeDepth); bB = vec4(1.0, 0.0, 1.0, magW * inv);
+			bC = vec4(refW * inv, 0.0, hueW * inv, phW * inv);
+			bQ = p - cW; bV = bQ;
+			mDir = dirAcc * inv; // NOT normalised: |dir|<1 and ->0 at the neck where opposing balls cancel (no cusp)
+			mRho = 1.0 - clamp(-bD / uMergeDepth, 0.0, 1.0);
+		}
+	}
+#else
+	bool merged = (uMerge == 1);
 	if (!merged) {
 		for (int i = 0; i < MAXL; i++) {
 			if (i >= uCount) break;
@@ -114,12 +146,12 @@ void main() {
 				bA = vec4(cW, 0.0, uMergeDepth); bB = vec4(1.0, 0.0, 1.0, magW * inv);
 				bC = vec4(refW * inv, 0.0, hueW * inv, phW * inv);
 				bQ = p - cW; bV = bQ;
-				float dl2 = dot(dirAcc, dirAcc);
 				mDir = dirAcc * inv; // NOT normalised: |dir|<1 and ->0 at the neck where opposing balls cancel (no cusp)
 				mRho = 1.0 - clamp(-bD / uMergeDepth, 0.0, 1.0);
 			}
 		}
 	}
+#endif
 
 	// The outside-the-glass colour is only needed where the lens does not fully cover the pixel (outside, on the AA edge, or in a debug view): one fetch fewer for interior pixels.
 	vec3 base = vec3(0.0);

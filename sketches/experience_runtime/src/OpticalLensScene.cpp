@@ -45,7 +45,6 @@ void OpticalLensScene::setup(const SceneServices& services) {
 	{
 		const char* ff = std::getenv("EXPERIENCE_RUNTIME_OPTICAL_FULLFRAME");
 		renderer_.setForceFullFrame(ff && std::string(ff) == "1");
-		// Diagnostic record (consumed by the OC-004 A/B tooling): the EFFECTIVE request as the scene parsed it. Only the exact value "1" forces the original pass.
 	}
 	director_.setAspect(float(kNativeWidth) / float(kNativeHeight));
 	applyDensity(); // before init, so a retained reduced level does not show the full density first
@@ -93,17 +92,6 @@ void OpticalLensScene::drawToCurrentTarget() {
 	ofSetColor(255);
 	params_.merge = director_.merge(); params_.mergeBlend = director_.mergeBlend(); params_.mergeDepth = director_.mergeDepth();
 	renderer_.draw(*tex, director_.lenses(), director_.count(), params_, float(kNativeWidth), float(kNativeHeight), phases_);
-	{ // Diagnostic record (OC-004 A/B): log the render path actually taken, once per change (not per frame).
-		const auto& stats = renderer_.lastStats();
-		const int p = int(stats.path);
-		const int key = p * LensDirector::kCompositions + director_.composition();
-		if (key != loggedPath_) {
-			loggedPath_ = key;
-			static const char* names[] = { "none", "fullframe", "baseonly", "regions" };
-			ofLogNotice("OpticalLens") << "render path " << names[p] << " mode " << modeKey(director_.composition()) << " lenses " << stats.lenses
-				<< " per-region " << stats.maxLensesPerRegion << " area " << ofToString(stats.regionAreaFraction, 2) << " work " << ofToString(stats.workRatio, 2);
-		}
-	}
 }
 
 SceneHudStatus OpticalLensScene::hudStatus() const {
@@ -195,9 +183,9 @@ void OpticalLensScene::stepMode(int direction) {
 
 void OpticalLensScene::applyDensity() {
 	LensDirector::Density d; // original
-	if (requestedProfile_ == kProfileBalanced) { d.bubbleFraction = 0.75f; d.pillsPerRow = 3; }
-	else if (requestedProfile_ == kProfileAggressive) { d.bubbleFraction = 0.5f; d.pillsPerRow = 2; }
-	director_.setDensity(d); // the director ignores it outside the two supporting modes
+	if (requestedProfile_ == kProfileBalanced) { d.bubbleFraction = 0.75f; d.pillsPerRow = 3; d.metaSizeScale = 0.85f; }
+	else if (requestedProfile_ == kProfileAggressive) { d.bubbleFraction = 0.5f; d.pillsPerRow = 2; d.metaSizeScale = 0.7f; }
+	director_.setDensity(d); // each supporting mode reads its own field
 }
 
 bool OpticalLensScene::qualityTiersAvailable(std::string& whyNot) const {

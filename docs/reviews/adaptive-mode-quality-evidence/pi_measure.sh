@@ -6,8 +6,8 @@
 # Every run first waits through the app's 60 s splash screen plus 15 s of warm-up;
 # the report uses only the final measured seconds of each frame log.
 #   pi_measure.sh <test copy root> modes [0-6 ...]  Optical Lens modes (default: all seven),
-#                           60 s measured, 180 s gaps. Each at original; rising bubbles (3) and
-#                           pill rows (5) also at balanced and performance
+#                           60 s measured, 180 s gaps. Each at original; rising bubbles (3),
+#                           metaballs (4) and pill rows (5) also at balanced and performance
 #   pi_measure.sh <test copy root> report <results dir>
 # Verdict: PASS15 = 95 % of frames at 15 fps or better (p95 <= 66.7 ms); TARGET20 = median at
 # 20 fps or better (<= 50 ms).
@@ -143,12 +143,6 @@ for d in sorted(glob.glob(os.path.join(sys.argv[1], "*", ""))):
     print("%-32s %7d %8.2f %8.2f %8.2f %6.1f %6.1f  %-6s %-8s" % (os.path.basename(d[:-1]), len(ms), q(.5), q(.95), q(.99),
           max(int(r[1]) for r in t) / 1000, max(int(r[2]) for r in t) / 1000,
           "yes" if q(.95) <= 1000 / 15 else "NO", "yes" if q(.5) <= 50 else "NO"))
-    try:  # the drawing method the app last reported
-        paths = [l.split("render path ", 1)[1].strip() for l in open(d + "app.log", errors="replace") if "render path " in l]
-        if paths:
-            print("    " + paths[-1])
-    except OSError:
-        pass
 PY
 }
 
@@ -189,7 +183,7 @@ modes)
 	for m in $list; do
 		case $m in [0-6]) ;; *) die "unknown mode $m" ;; esac
 		tiers=original
-		[ "$m" = 3 ] || [ "$m" = 5 ] && tiers="original balanced performance"
+		case $m in 3 | 4 | 5) tiers="original balanced performance" ;; esac
 		for t in $tiers; do
 			expect=-
 			[ "$t" = balanced ] && expect=balanced

@@ -245,6 +245,63 @@ void opticalRenderChecks(const ofTexture& video, const std::string& outDir) {
 			ofSaveImage(px, outDir + "/optical-" + name + "-" + tiers[t].id + ".png");
 		}
 	}
+	{ // Metaballs: tiles + dedicated shader against the original full-frame merge pass, and the size levels.
+		optlens::OpticalLensRenderer fast, full;
+		check(fast.setup() && full.setup(), "metaballs: shaders load");
+		full.setForceFullFrame(true);
+		ofFbo a, b;
+		a.allocate(W, H, GL_RGBA);
+		b.allocate(W, H, GL_RGBA);
+		const float scales[] = {1.f, 0.85f, 0.7f};
+		double areaSum[3] = {0, 0, 0}, worstMean = 0, worstArea = 0;
+		int worst = 0, frames = 0, tiled = 0;
+		for (float dial : {0.f, 0.5f, 1.f}) {
+			for (uint32_t seed : {OpticalLensScene::kDefaultSeed, 7u, 91u}) {
+				for (int level = 0; level < 3; ++level) {
+					LensDirector d;
+					d.setAspect(float(W) / float(H));
+					d.setDial(4, 0, dial);
+					LensDirector::Density density;
+					density.metaSizeScale = scales[level];
+					d.setDensity(density);
+					d.init(seed, 4);
+					d.setAutoCycle(false);
+					for (int step = 0; step < 4; ++step) {
+						for (int i = 0; i < 97; ++i) d.update(1.f / 30.f);
+						optlens::OpticalLensParams params;
+						params.merge = d.merge(); params.mergeBlend = d.mergeBlend(); params.mergeDepth = d.mergeDepth();
+						auto draw = [&](optlens::OpticalLensRenderer& r, ofFbo& to) {
+							to.begin();
+							ofClear(0, 0, 0, 255);
+							r.draw(frame.getTexture(), d.lenses(), d.count(), params, W, H, {{0.4f, 1.1f, 0.7f, 2.0f}});
+							to.end();
+							return readBack(to);
+						};
+						const ofPixels ref = draw(full, a), px = draw(fast, b);
+						const auto s = fast.lastStats();
+						tiled += s.path == optlens::OpticalLensRenderer::Path::MergeTiles ? 1 : 0;
+						worst = std::max(worst, maxDiff(ref, px));
+						worstMean = std::max(worstMean, meanDiff(ref, px));
+						worstArea = std::max(worstArea, double(s.regionAreaFraction));
+						areaSum[level] += s.regionAreaFraction;
+						++frames;
+						if (dial == 0.5f && seed == OpticalLensScene::kDefaultSeed && step == 2)
+							ofSaveImage(px, outDir + "/optical-metaballs-" + (level == 0 ? "original" : level == 1 ? "balanced" : "aggressive") + ".png");
+					}
+				}
+			}
+		}
+		const double per = frames / 3.0;
+		info("metaballs: " + ofToString(frames) + " frames, max pixel diff " + ofToString(worst) + ", worst mean " + ofToString(worstMean, 5)
+			+ ", tile area mean original " + ofToString(areaSum[0] / per, 3) + " balanced " + ofToString(areaSum[1] / per, 3)
+			+ " aggressive " + ofToString(areaSum[2] / per, 3) + ", worst " + ofToString(worstArea, 3));
+		check(tiled == frames, "metaballs: every frame used the tile path (" + ofToString(tiled) + "/" + ofToString(frames) + ")");
+		// Different arithmetic and geometry than the two-loop full-frame reference: a few levels at isolated pixels. A tile
+		// wrongly skipped would lose part of a blob and fail this by far more.
+		check(worst >= 0 && worst <= 6 && worstMean <= 0.05, "metaballs: dedicated shader matches the full-frame pass");
+		check(areaSum[2] < areaSum[1] && areaSum[1] < areaSum[0] && worstArea < 0.9, "metaballs: smaller levels shade less area");
+		check(glGetError() == GL_NO_ERROR, "metaballs: no GL error");
+	}
 	// Region rendering (per-rectangle lens lists, off-screen culling) against the single full-frame pass over every lens.
 	optlens::OpticalLensRenderer reference;
 	check(reference.setup(), "optical parity: reference shaders load");
@@ -573,14 +630,20 @@ private:
 		fixedCase("balanced", "balanced", false, 18, "runtime-pills-balanced.png");
 		fixedCase("original", "original", false, 24, "runtime-pills-original.png");
 		act("choose performance", [this] { setProfile("performance"); failedBefore_ = counters().failed; });
-		for (const char* m : {"bounce", "portrait_capsule", "specimen_lens", "drift_field", "metaballs"}) {
+		for (const char* m : {"bounce", "portrait_capsule", "specimen_lens", "drift_field"}) {
 			toMode(m);
 			fixedCase("performance", "original", true, -1);
 		}
+		toMode("metaballs");
+		fixedCase("performance", "aggressive", false, 7, "runtime-metaballs-performance.png");
+		fixedCase("balanced", "balanced", false, 7, "runtime-metaballs-balanced.png");
+		fixedCase("original", "original", false, 7, "runtime-metaballs-original.png");
+		act("choose performance", [this] { setProfile("performance"); });
 		act("single-tier modes", [this] { check(counters().failed == failedBefore_, "unsupported tiers are not failures"); });
 
 		// Dynamic after a fixed pin, entered on a single-tier mode.
-		act("dynamic on metaballs", [this] { telemetry(33.3, 55.0); setProfile("dynamic"); });
+		toMode("drift_field");
+		act("dynamic on a single-tier mode", [this] { telemetry(33.3, 55.0); setProfile("dynamic"); });
 		toMode("pill_rows");
 		hold("settle", 5.0, nullptr);
 		act("check", [this] {

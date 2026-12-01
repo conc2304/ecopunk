@@ -9,8 +9,10 @@
 //                   Outside the lens's signed-distance edge band the lens contributes exactly 0 coverage, so those pixels already hold the base colour.
 //                   Each rectangle is drawn with ONLY the lenses whose rectangles intersect it (in their original order): no other lens can cover a pixel
 //                   there, so the result is unchanged while the per-pixel loop shrinks from every lens to usually one.
-//   The old behaviour (one full-frame lens-shader pass) remains for: merge (metaball) mode, debug views, and frames where the estimated lens-pass work is not
-//   clearly below one full-frame pass (heavy overlap). No visible lens is handled as base only.
+//   Merge (metaball) mode: after the base pass, a dedicated shader runs only on the screen tiles the merged shape can reach (CPU test of the same
+//   smooth-min field at each tile centre; the field changes at most 1 px per px, so a skipped tile has zero coverage everywhere).
+//   The old behaviour (one full-frame lens-shader pass) remains for: debug views, the forced override, a merge frame the dedicated shader cannot
+//   take, and frames where the estimated lens-pass work is not clearly below one full-frame pass (heavy overlap). No visible lens is base only.
 // Lenses whose presence is 0 contribute nothing and are not passed to the shader (order-preserving compaction; the "strongest coverage wins, ties to the lower index" rule is unchanged).
 #include "ofMain.h"
 #include "OpticalLens.h"
@@ -23,7 +25,7 @@ namespace optlens {
 class OpticalLensRenderer {
 public:
 	// Which path the last draw() took (for scene-local diagnostics/tests; never affects output).
-	enum class Path { None, FullFrame, BaseOnly, Regions };
+	enum class Path { None, FullFrame, BaseOnly, Regions, MergeTiles };
 	// regionAreaFraction: on-screen rectangle area / canvas (overlaps counted twice). workRatio: estimated lens-pass work / full-frame work.
 	// maxLensesPerRegion: longest per-pixel loop in the lens pass.
 	struct Stats { Path path = Path::None; int lenses = 0; float regionAreaFraction = 0.f; float workRatio = 0.f; int maxLensesPerRegion = 0; };
@@ -40,10 +42,17 @@ public:
 			&& baseShader.linkProgram();
 		if (!baseOk) ofLogWarning("optlens") << "base shader failed to compile/link: lens regions disabled, using the full-frame pass";
 		regionsOk = baseOk;
+		mergeShader.unload();
+		mergeOk = baseOk
+			&& mergeShader.setupShaderFromSource(GL_VERTEX_SHADER, std::string(kLensHeader) + kLensVert)
+			&& mergeShader.setupShaderFromSource(GL_FRAGMENT_SHADER, std::string(kLensHeader) + "#define MERGE_ONLY\n#define MAXL "
+				+ std::to_string(kMaxMergeLenses) + "\n" + kLensFrag)
+			&& mergeShader.linkProgram();
+		if (!mergeOk) ofLogWarning("optlens") << "metaball shader unavailable: merge mode uses the full-frame pass";
 		ready = ok;
 		return ok;
 	}
-	void exit() { shader.unload(); baseShader.unload(); ready = false; regionsOk = false; }
+	void exit() { shader.unload(); baseShader.unload(); mergeShader.unload(); ready = false; regionsOk = false; mergeOk = false; }
 	bool isReady() const { return ready; }
 	const Stats& lastStats() const { return stats_; }
 	// Legacy comparison/diagnostic override (default false = region rendering): force the original single full-frame pass (runtime: EXPERIENCE_RUNTIME_OPTICAL_FULLFRAME=1;
@@ -135,21 +144,32 @@ public:
 		stats_.workRatio = workRatio;
 		stats_.maxLensesPerRegion = regions ? maxNear : n;
 
+		const bool tiles = mergeOk && !forceFull && P.merge && P.debugView == 0 && n <= kMaxMergeLenses;
+		if (tiles) {
+			areaFrac = buildMergeTiles(la, lb, n, P, canvasW, canvasH);
+			stats_.regionAreaFraction = areaFrac;
+		}
+
 		GLboolean blend = glIsEnabled(GL_BLEND);
 		glDisable(GL_BLEND);
-		if (regions) {
+		if (tiles) {
+			drawBase(src, canvasW, canvasH, vidSx, vidSy);
+			stats_.path = Path::BaseOnly;
+			if (mesh.getNumVertices() > 0) {
+				beginLensShader(mergeShader, src, P, canvasW, canvasH, vidSx, vidSy, phases);
+				setLensArrays(mergeShader, la, lb, lc, n);
+				mesh.draw();
+				mergeShader.end();
+				stats_.path = Path::MergeTiles;
+			}
+		} else if (regions) {
 			// ---- pass 1: base video, whole frame (cheap shader)
-			baseShader.begin();
-			baseShader.setUniformTexture("tex0", src, 0);
-			baseShader.setUniform2f("uRes", canvasW, canvasH);
-			baseShader.setUniform2f("uVidScale", vidSx, vidSy);
-			ofDrawRectangle(0, 0, canvasW, canvasH);
-			baseShader.end();
+			drawBase(src, canvasW, canvasH, vidSx, vidSy);
 			stats_.path = Path::BaseOnly;
 			if (n > 0) {
 				// ---- pass 2: lens shader inside each lens rectangle only (vPos is the vertex coordinate, so pixel positions equal the full-frame pass),
 				// one draw per rectangle with the lenses that can reach it. Pixels shared by two rectangles are computed twice with the same result.
-				beginLensShader(src, P, canvasW, canvasH, vidSx, vidSy, phases);
+				beginLensShader(shader, src, P, canvasW, canvasH, vidSx, vidSy, phases);
 				float na[kMaxLenses * 4], nb[kMaxLenses * 4], nc[kMaxLenses * 4];
 				for (int i = 0; i < n; i++) {
 					if (onScreen[i] <= 0.f) continue;
@@ -159,7 +179,7 @@ public:
 						std::copy(lb + j * 4, lb + j * 4 + 4, nb + k * 4);
 						std::copy(lc + j * 4, lc + j * 4 + 4, nc + k * 4);
 					}
-					setLensArrays(na, nb, nc, nearCount[i]);
+					setLensArrays(shader, na, nb, nc, nearCount[i]);
 					mesh.clear();
 					mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
 					for (int v = 0; v < 4; v++) mesh.addVertex(glm::vec3(rects[size_t(i) * 4 + v], 0.f));
@@ -169,8 +189,8 @@ public:
 				stats_.path = Path::Regions;
 			}
 		} else {
-			beginLensShader(src, P, canvasW, canvasH, vidSx, vidSy, phases);
-			setLensArrays(la, lb, lc, n);
+			beginLensShader(shader, src, P, canvasW, canvasH, vidSx, vidSy, phases);
+			setLensArrays(shader, la, lb, lc, n);
 			ofDrawRectangle(0, 0, canvasW, canvasH);
 			shader.end();
 			stats_.path = Path::FullFrame;
@@ -183,6 +203,61 @@ private:
 	// while its estimate stays below this share of a full-frame pass. Rough values (fitted loosely to ROCK Pi 4B frame times).
 	static constexpr float kFixedPixelCost = 2.0f;
 	static constexpr float kMaxRegionWorkRatio = 0.80f;
+	static constexpr int kMaxMergeLenses = 8;   // Metaballs uses 7
+	static constexpr float kMergeTile = 16.f;   // px
+
+	void drawBase(const ofTexture& src, float canvasW, float canvasH, float vidSx, float vidSy) {
+		baseShader.begin();
+		baseShader.setUniformTexture("tex0", src, 0);
+		baseShader.setUniform2f("uRes", canvasW, canvasH);
+		baseShader.setUniform2f("uVidScale", vidSx, vidSy);
+		ofDrawRectangle(0, 0, canvasW, canvasH);
+		baseShader.end();
+	}
+
+	// Fills `mesh` with the tiles the merged shape can reach (one quad per horizontal run) and returns their share
+	// of the canvas. Same field as the shader. It is 1-Lipschitz, so if its value at a tile centre exceeds the half
+	// diagonal plus the antialiasing pad, every pixel of that tile has zero coverage.
+	float buildMergeTiles(const float* la, const float* lb, int n, const OpticalLensParams& P, float canvasW, float canvasH) {
+		mesh.clear();
+		mesh.setMode(OF_PRIMITIVE_TRIANGLES);
+		const float k = std::max(P.mergeBlend, 0.002f) * canvasH;
+		const float reach = kMergeTile * 0.70711f + regionPad(P);
+		float area = 0.f;
+		for (float y0 = 0.f; y0 < canvasH; y0 += kMergeTile) {
+			const float y1 = std::min(y0 + kMergeTile, canvasH), cy = y0 + kMergeTile * 0.5f;
+			float runStart = -1.f;
+			for (float x0 = 0.f; x0 < canvasW + kMergeTile; x0 += kMergeTile) {
+				bool hit = false;
+				if (x0 < canvasW) {
+					const float cx = x0 + kMergeTile * 0.5f;
+					float d[kMaxMergeLenses], nearest = 1e30f;
+					int used = 0;
+					for (int i = 0; i < n; i++) {
+						if (lb[i*4+2] < 0.003f) continue;
+						d[used] = std::hypot(cx - la[i*4+0], cy - la[i*4+1]) - la[i*4+3] * lb[i*4+2];
+						nearest = std::min(nearest, d[used]);
+						++used;
+					}
+					if (used > 0) {
+						float sum = 0.f;
+						for (int i = 0; i < used; i++) sum += std::exp(-(d[i] - nearest) / k);
+						hit = nearest - k * std::log(sum) <= reach;
+					}
+				}
+				if (runStart >= 0.f && !hit) { // the run ends at the first unreached tile, or past the right edge
+					const float x1 = std::min(x0, canvasW);
+					const glm::vec3 a(runStart, y0, 0.f), b(x1, y0, 0.f), c(x1, y1, 0.f), e(runStart, y1, 0.f);
+					mesh.addVertex(a); mesh.addVertex(b); mesh.addVertex(c);
+					mesh.addVertex(a); mesh.addVertex(c); mesh.addVertex(e);
+					area += (x1 - runStart) * (y1 - y0);
+					runStart = -1.f;
+				}
+				if (hit && runStart < 0.f) runStart = x0;
+			}
+		}
+		return area / (canvasW * canvasH);
+	}
 
 	// Separating-axis test for two rectangles given as 4 corners in order.
 	static bool rectsOverlap(const glm::vec2* a, const glm::vec2* b) {
@@ -226,7 +301,7 @@ private:
 
 	static float regionPad(const OpticalLensParams& P) { return std::max(0.5f * P.edgeSoftness, 1.5f) + 1.0f; }
 
-	void setLensArrays(const float* la, const float* lb, const float* lc, int n) {
+	void setLensArrays(ofShader& shader, const float* la, const float* lb, const float* lc, int n) {
 		shader.setUniform1i("uCount", n);
 		const int up = std::max(n, 1); // upload only the packed slots; the shader never reads past uCount
 		shader.setUniform4fv("uLA", la, up);
@@ -235,7 +310,7 @@ private:
 	}
 
 	// Binds the lens shader and sets everything that does not depend on which lenses are being drawn.
-	void beginLensShader(const ofTexture& src, const OpticalLensParams& P, float canvasW, float canvasH, float vidSx, float vidSy,
+	void beginLensShader(ofShader& shader, const ofTexture& src, const OpticalLensParams& P, float canvasW, float canvasH, float vidSx, float vidSy,
 						 const std::array<float, 4>& phases) {
 		shader.begin();
 		shader.setUniformTexture("tex0", src, 0);
@@ -267,14 +342,14 @@ private:
 		shader.setUniform3f("uSpecH", H.x, H.y, H.z);
 	}
 
-	ofShader shader, baseShader;
+	ofShader shader, baseShader, mergeShader;
 	ofMesh mesh;
 	std::vector<glm::vec2> rects;
 	int nearby[kMaxLenses][kMaxLenses] = {};
 	int nearCount[kMaxLenses] = {};
 	float onScreen[kMaxLenses] = {};
 	Stats stats_;
-	bool ready = false, regionsOk = false, forceFull = false, cullOffscreen = false, localLists = true;
+	bool ready = false, regionsOk = false, mergeOk = false, forceFull = false, cullOffscreen = false, localLists = true;
 };
 
 } // namespace optlens

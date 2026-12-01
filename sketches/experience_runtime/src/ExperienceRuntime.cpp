@@ -891,12 +891,12 @@ void ExperienceRuntime::setupAdaptiveQuality() {
 				{"performance", PhosphorContoursScene::kProfilePerformance}},
 			&phosphorContoursScene_);
 		if (opticalTiers) {
-			// Every mode has the authored look only, except the two with a lens-count limit (costs order the profiles).
+			// Every mode has the authored look only, except those with a lens-count or ball-size limit (costs order the profiles).
 			adaptive_->registerScene(OpticalLensScene::kSceneId, {{OpticalLensScene::kProfileOriginal, 100, false, true, false}},
 				{{"original", OpticalLensScene::kProfileOriginal}, {"balanced", OpticalLensScene::kProfileBalanced},
 					{"performance", OpticalLensScene::kProfileAggressive}},
 				&opticalLensScene_);
-			for (const char* mode : {"rising_bubbles", "pill_rows"}) {
+			for (const char* mode : {"rising_bubbles", "pill_rows", "metaballs"}) {
 				adaptive_->registerCapability(OpticalLensScene::kSceneId, mode,
 					{{OpticalLensScene::kProfileOriginal, 100, false, true, false}, {OpticalLensScene::kProfileBalanced, 75, false, true, false},
 						{OpticalLensScene::kProfileAggressive, 50, false, true, false}});

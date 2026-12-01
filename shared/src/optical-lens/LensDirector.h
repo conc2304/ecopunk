@@ -26,17 +26,19 @@ public:
 	static constexpr int kCompositions = 7;
 	static constexpr int kSlots = optlens::kMaxLenses;
 
-	// Scene-quality density limits. Only Rising Bubbles and Pill Rows read them; the defaults are the authored density.
+	// Scene-quality limits. Rising Bubbles, Pill Rows and Metaballs each read their own field; defaults are the authored look.
 	// Which quality profile maps to which values is the owning scene's decision.
 	struct Density {
 		float bubbleFraction = 1.f; // Rising Bubbles: share of the BUBBLES dial count kept (never below 3)
 		int pillsPerRow = 4;        // Pill Rows: 2..4 of the 4 pills in each row stay visible
+		float metaSizeScale = 1.f;  // Metaballs: share of the authored ball size, so the largest ball is capped at the same share
 		bool reduced() const { return bubbleFraction < 1.f || pillsPerRow < 4; }
 	};
 	// Call between frames. Hidden lenses fade out / back in on later update()s; layout, motion and the random sequence do not change.
 	void setDensity(Density d) {
 		d.bubbleFraction = std::min(std::max(d.bubbleFraction, 0.f), 1.f);
 		d.pillsPerRow = std::min(std::max(d.pillsPerRow, 2), 4);
+		d.metaSizeScale = std::min(std::max(d.metaSizeScale, 0.5f), 1.f);
 		density = d;
 	}
 
@@ -152,6 +154,7 @@ private:
 	bool autoCycle = true;
 	Dials dials = defaultDials();
 	Density density;
+	float metaScale = 1.f;
 
 	int bubbleCount() const {
 		const int n = 3 + int(std::lround(dials[3][1] * 9.f));
@@ -340,6 +343,7 @@ private:
 
 	// ------------------------------------------------------------------ 4 Metaballs
 	template <class U> void initMeta(U& Uf) {
+		metaScale = density.metaSizeScale; // a fresh composition starts at its level; later changes ease in updateMeta
 		for (int i = 0; i < 7; i++) {
 			Slot& s = slots[i];
 			s.r = Uf(0.10f, 0.20f); s.a = Uf(0.22f, 0.55f); s.b = Uf(0.14f, 0.34f); // orbit radii x,y (H units)
@@ -351,12 +355,14 @@ private:
 	}
 	void updateMeta(float dt) {
 		const float sp = speed * 2.f * dials[4][1];
+		metaScale = ease1(metaScale, density.metaSizeScale, dt, 0.8f);
+		if (std::fabs(metaScale - density.metaSizeScale) < 0.001f) metaScale = density.metaSizeScale;
 		for (int i = 0; i < 7; i++) {
 			Slot& s = slots[i];
 			s.th1 += s.f1 * dt * sp; s.th2 += s.f2 * dt * sp; s.th3 += s.f3 * dt * sp;
 			const float px = aspect * 0.5f + s.a * std::sin(s.th1) + 0.4f * s.a * std::sin(s.th2 * 1.9f + 1.f);
 			const float py = 0.5f + s.b * std::sin(s.th2) + 0.35f * s.b * std::sin(s.th1 * 1.7f + 2.f);
-			emit(i, px, py, s.r * (1.f + 0.22f * std::sin(s.th3)), 0.f, 0.f, 1.f, s.mag, 0.f, s.hue, 1.2f * 1.2f, s.phase0); // refraction +20%
+			emit(i, px, py, s.r * (1.f + 0.22f * std::sin(s.th3)) * metaScale, 0.f, 0.f, 1.f, s.mag, 0.f, s.hue, 1.2f * 1.2f, s.phase0); // refraction +20%
 		}
 		outCount = 7;
 	}
