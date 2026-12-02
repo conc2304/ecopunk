@@ -238,13 +238,9 @@ ScenePresentationProfile buildBlobProfile() {
 	// badge and the two count rows that used to sit in universal.effect_summary (now parameters-only).
 	// Placeholder: a missing coverage reading draws "--", never a retained value.
 	auto b = makeBinding("blob.primary.field", "universal.activity",
-		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
-		std::string("scene.blob.coverage.label"));
-	b.variantId = "blob.field_coverage";
-	b.addSource({"value", "scene.blob.metric.occupied_area", true});
-	b.addSource({"b", "scene.blob.metric.fragment_count", false});
-	b.addSource({"c", "scene.blob.metric.region_count", false});
-	b.addSource({"d", "scene.state.primary", false});
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+	b.variantId = "schematic.v1";
+	b.addSource({"value", "scene.blob.metric.schematic", true});
 	p.bindings.push_back(b);
 	p.supersedes.push_back("universal.primary_state.badge");
 	return p;
@@ -310,15 +306,8 @@ ScenePresentationProfile buildQuadrantProfile() {
 	// information. Uses only the scene's existing semantic IDs. Placeholder: missing motion draws "--".
 	auto b = makeBinding("quadrant.primary.channels", "universal.activity",
 		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
-	b.variantId = "quadrant.channels";
-	b.addSource({"value", "scene.quadrant.metric.channel_0_effect", false});
-	b.addSource({"b", "scene.quadrant.metric.channel_1_effect", false});
-	b.addSource({"c", "scene.quadrant.metric.channel_2_effect", false});
-	b.addSource({"d", "scene.quadrant.metric.channel_3_effect", false});
-	b.addSource({"e", "scene.quadrant.metric.expansion_state", false});
-	b.addSource({"f", "scene.quadrant.metric.expansion_progress", false});
-	b.addSource({"g", "scene.state.secondary", false});
-	b.addSource({"h", "scene.activity.motion", false});
+	b.variantId = "schematic.v1";
+	b.addSource({"value", "scene.quadrant.metric.schematic", true});
 	p.bindings.push_back(b);
 	p.supersedes.push_back("universal.primary_state.badge");
 	return p;
@@ -458,12 +447,9 @@ ScenePresentationProfile buildShredProfile() {
 	// coherence. Replaces the universal badge's raw "scene.shred.state.online". Placeholder: "--" if missing.
 	{
 		auto t = makeBinding("shred.primary.coherence", "universal.activity",
-			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
-			std::string("scene.shred.coherence.label"));
-		t.variantId = "shred.coherence";
-		t.addSource({"value", "scene.shred.metric.coherence", true});
-		t.addSource({"b", "scene.shred.metric.fragments", false});
-		t.addSource({"c", "scene.shred.metric.phase", false});
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+		t.variantId = "schematic.v1";
+		t.addSource({"value", "scene.shred.metric.schematic", true});
 		p.bindings.push_back(t);
 		p.supersedes.push_back("universal.primary_state.badge");
 	}
@@ -493,12 +479,9 @@ ScenePresentationProfile buildMosaicProfile() {
 	// dial rows stay in universal.effect_summary. Placeholder: missing coverage draws "--".
 	{
 		auto t = makeBinding("mosaic.primary.grid", "universal.activity",
-			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
-			std::string("scene.mosaic.coverage.label"));
-		t.variantId = "mosaic.grid_state";
-		t.addSource({"value", "scene.mosaic.metric.occupancy", true});
-		t.addSource({"b", "scene.mosaic.metric.movers", false});
-		t.addSource({"c", "scene.mosaic.metric.phase", false});
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+		t.variantId = "schematic.v1";
+		t.addSource({"value", "scene.mosaic.metric.schematic", true});
 		p.bindings.push_back(t);
 		p.supersedes.push_back("universal.primary_state.badge");
 	}
@@ -526,11 +509,9 @@ ScenePresentationProfile buildOpticalLensProfile() {
 	// Replaces the raw "scene.optical.state.online" badge. Placeholder: "--" if coverage is missing.
 	{
 		auto t = makeBinding("optical.primary.lenses", "universal.activity",
-			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
-			std::string("scene.optical.coverage.label"));
-		t.variantId = "optical.lens_field";
-		t.addSource({"value", "scene.optical.metric.coverage", true});
-		t.addSource({"b", "scene.optical.metric.lenses", false});
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+		t.variantId = "schematic.v1";
+		t.addSource({"value", "scene.optical.metric.schematic", true});
 		p.bindings.push_back(t);
 		p.supersedes.push_back("universal.primary_state.badge");
 	}
@@ -587,12 +568,9 @@ ScenePresentationProfile buildSeismographProfile() {
 	// window is. Replaces the raw "scene.seismograph.state.*" badge text.
 	{
 		auto t = makeBinding("seismograph.primary.history", "universal.activity",
-			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
-			std::string("scene.seismograph.history.label"));
-		t.variantId = "seismograph.history_state";
-		t.addSource({"value", "scene.time.state_progress", true});
-		t.addSource({"b", "scene.seismograph.metric.events", false});
-		t.addSource({"c", "scene.state.primary", false});
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+		t.variantId = "schematic.wide.v1";
+		t.addSource({"value", "scene.seismograph.metric.schematic", true});
 		p.bindings.push_back(t);
 		p.supersedes.push_back("universal.primary_state.badge");
 	}
@@ -618,12 +596,9 @@ ScenePresentationProfile buildNoveltyAtlasProfile() {
 	ScenePresentationProfile p;
 	p.profileId = "novelty-atlas";
 	auto t = makeBinding("atlas.primary.survey", "universal.activity",
-		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
-		std::string("scene.atlas.retained.label"));
-	t.variantId = "atlas.survey_state";
-	t.addSource({"value", "scene.atlas.metric.events", false});
-	t.addSource({"b", "scene.atlas.metric.color_specimens", false});
-	t.addSource({"c", "scene.state.primary", false});
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+	t.variantId = "schematic.v1";
+	t.addSource({"value", "scene.atlas.metric.schematic", true});
 	p.bindings.push_back(t);
 	p.supersedes.push_back("universal.primary_state.badge");
 	return p;
@@ -639,13 +614,9 @@ ScenePresentationProfile buildBlueprintProfile() {
 	// per-cycle) in universal.effect_summary. Placeholder: missing progress draws "--" and an empty
 	// track, never a retained value.
 	auto b = makeBinding("blueprint.primary.phase_field", "universal.activity",
-		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic,
-		std::string("scene.blueprint.field.label"));
-	b.variantId = "blueprint.phase_field";
-	b.addSource({"value", "scene.blueprint.metric.phase_progress", true});
-	b.addSource({"b", "scene.activity.overall", false});
-	b.addSource({"c", "scene.blueprint.metric.zone_balance", false});
-	b.addSource({"d", "scene.state.primary", false});
+		HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+	b.variantId = "schematic.wide.v1";
+	b.addSource({"value", "scene.blueprint.metric.schematic", true});
 	p.bindings.push_back(b);
 	p.supersedes.push_back("universal.primary_state.badge");
 	return p;

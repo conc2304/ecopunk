@@ -421,8 +421,8 @@ void testStatusColumnVariants() {
 		return "(absent)";
 	};
 	CHECK(variantOf("fragment-trail", "fragment.primary.energy") == "fragment.trail_energy" && variantOf("fragment-trail", "fragment.status.count") == "(absent)", "Fragment scene telemetry is the region #4 energy variant; the old #5 rows are gone");
-	CHECK(variantOf("blob-region-prototype", "blob.primary.field") == "blob.field_coverage" && variantOf("blob-region-prototype", "blob.status.regions") == "(absent)", "Blob scene telemetry is the region #4 coverage variant; the old #5 count rows are gone");
-	CHECK(variantOf("quadrant-crosshair", "quadrant.primary.channels") == "quadrant.channels" && variantOf("quadrant-crosshair", "quadrant.status.channels") == "(absent)", "Quadrant scene telemetry is the region #4 channels variant; the #5 grid is gone");
+	CHECK(variantOf("blob-region-prototype", "blob.primary.field") == "schematic.v1" && variantOf("blob-region-prototype", "blob.status.regions") == "(absent)", "Blob scene telemetry is the region #4 region-map variant; the old #5 count rows are gone");
+	CHECK(variantOf("quadrant-crosshair", "quadrant.primary.channels") == "schematic.v1" && variantOf("quadrant-crosshair", "quadrant.status.channels") == "(absent)", "Quadrant scene telemetry is the region #4 cell-map variant; the #5 grid is gone");
 }
 
 

@@ -5,7 +5,21 @@
 #include "ofFileUtils.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <vector>
 #include <cctype>
+
+namespace {
+SceneMetric schematicMetric(const std::string& id, const std::string& value) {
+	SceneMetric m;
+	m.metricId = id;
+	m.valueType = HudMetricValueType::Identifier;
+	m.dataClass = HudDataClass::Literal;
+	m.valueId = value;
+	return m;
+}
+} // namespace
 
 namespace {
 
@@ -167,8 +181,47 @@ quadrantsemantics::Inputs QuadrantProductionScene::semanticInputs() const {
 	return in;
 }
 
+const std::string& QuadrantProductionScene::cellMap() const {
+	if (cellMapAt_ >= 0.f && activeSeconds_ >= cellMapAt_ && activeSeconds_ - cellMapAt_ < 1.f / 15.f) return cellMap_.str();
+	cellMapAt_ = activeSeconds_;
+	const auto in = semanticInputs();
+	const float W = float(kNativeWidth), H = float(kNativeHeight), aspect = W / H;
+	const auto ch = core_.crosshair().getState();
+	const float cx = std::clamp(ch.cx / W, 0.f, 1.f) * aspect, cy = std::clamp(ch.cy / H, 0.f, 1.f);
+	int active = 0;
+	for (int q = 0; q < 4; ++q) active += !in.channelEffect[size_t(q)].empty();
+	char l1[40], l2[40];
+	std::snprintf(l1, sizeof(l1), "%d/4 CELLS ACTIVE", active);
+	if (in.expansion != quadrantsemantics::Expansion::Idle && in.expansionQuadrant >= 0)
+		std::snprintf(l2, sizeof(l2), "EXPAND Q%d %d%%", in.expansionQuadrant + 1, int(std::lround(std::clamp(in.expansionT, 0.f, 1.f) * 100.f)));
+	else
+		std::snprintf(l2, sizeof(l2), "MOTION %d%%", int(std::lround(std::clamp(in.motionEnergy / 0.3f, 0.f, 1.f) * 100.f)));
+	cellMap_.begin(l1, l2);
+	const float x0[4] = {0.f, cx, 0.f, cx}, x1[4] = {cx, aspect, cx, aspect};
+	const float y0[4] = {0.f, 0.f, cy, cy}, y1[4] = {cy, cy, 1.f, 1.f};
+	for (int q = 0; q < 4; ++q) {
+		const bool on = !in.channelEffect[size_t(q)].empty();
+		const bool growing = in.expansion != quadrantsemantics::Expansion::Idle && in.expansionQuadrant == q;
+		if (on || growing) cellMap_.box('F', growing ? symbio::Schematic::Accent : symbio::Schematic::Primary, growing ? 0.5f : 0.35f, x0[q], y0[q], x1[q], y1[q]);
+		cellMap_.box('O', on || growing ? symbio::Schematic::Primary : symbio::Schematic::Muted, on || growing ? 0.9f : 0.5f, x0[q], y0[q], x1[q], y1[q]);
+	}
+	// Crosshair path over about the last second and a half.
+	trail_.push_back({cx, cy});
+	while (trail_.size() > 22) trail_.pop_front();
+	if (trail_.size() >= 2) {
+		std::vector<symbio::Vec2> pts(trail_.begin(), trail_.end());
+		cellMap_.add('L', symbio::Schematic::Accent, 0.6f, pts.data(), int(pts.size()));
+	}
+	const float arm = 0.07f;
+	cellMap_.segment('L', symbio::Schematic::Accent, 1.f, {cx - arm, cy}, {cx + arm, cy});
+	cellMap_.segment('L', symbio::Schematic::Accent, 1.f, {cx, cy - arm}, {cx, cy + arm});
+	return cellMap_.str();
+}
+
 SceneSemanticData QuadrantProductionScene::buildSemanticData() const {
-	return quadrantsemantics::compute(semanticInputs());
+	SceneSemanticData data = quadrantsemantics::compute(semanticInputs());
+	data.metrics.push_back(schematicMetric("scene.quadrant.metric.schematic", cellMap()));
+	return data;
 }
 
 SceneHudStatus QuadrantProductionScene::hudStatus() const {

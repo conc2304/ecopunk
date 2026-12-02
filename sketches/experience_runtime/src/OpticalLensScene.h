@@ -4,6 +4,7 @@
 #include "OpticalLensRenderer.h"
 #include "SceneContract.h"
 #include "SceneQualityRegistry.h"
+#include "SymbioticFrame.h"
 #include "VideoPlaybackService.h"
 
 #include <array>
@@ -106,5 +107,9 @@ private:
 	uint32_t seed_ = kDefaultSeed;
 	uint64_t generation_ = 0;
 	float time_ = 0.f;
+	// HUD lens map (schematic.v1), rebuilt at most ~15 Hz from the lenses being drawn.
+	const std::string& lensMap(int lenses, float coverage) const;
+	mutable symbio::Schematic lensMap_;
+	mutable float lensMapAt_ = -1.f;
 	bool active_ = false, didSetup_ = false, didShutdown_ = false, haveFrame_ = false, shaderOk_ = false;
 };

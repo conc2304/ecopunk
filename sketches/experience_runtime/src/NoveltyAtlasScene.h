@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SceneContract.h"
+#include "SymbioticFrame.h"
 #include "AtlasEffects.h"
 #include "VideoPlaybackService.h"
 
@@ -49,6 +50,11 @@ public:
 
 
 private:
+	// HUD survey map (schematic.v1): the 12x7 activity grid, retained events and the region under inspection (novelty
+	// compositions), or the sampled colour regions (Color Trays).
+	const std::string& surveyMap() const;
+	mutable symbio::Schematic surveyMap_;
+	mutable float surveyMapAt_ = -1.f;
 	natlas::MediaIn mediaIn() const;
 
 	VideoPlaybackService& video_; // not owned: RuntimeServices' canonical instance

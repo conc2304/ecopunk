@@ -5,6 +5,7 @@
 #include "EffectActivityStatus.h"
 #include "RenderScaleProfiles.h"
 #include "SceneContract.h"
+#include "SymbioticFrame.h"
 #include "VideoEffectService.h"
 #include "VideoPlaybackService.h"
 
@@ -99,6 +100,10 @@ private:
 	ofFbo srcFbo_, desatFbo_, colorFbo_;
 	ofMesh solidMesh_, texMesh_;
 	std::string lastMediaId_;
+	// HUD tile map (schematic.v1), rebuilt at most ~15 Hz from the tiles being drawn.
+	const std::string& tileMap() const;
+	mutable symbio::Schematic tileMap_;
+	mutable float tileMapAt_ = -1.f;
 	float time_ = 0, dt_ = 1.f / 60.f, colorClock_ = 0;
 	bool active_ = false, didSetup_ = false, didShutdown_ = false, haveFrame_ = false, desatOk_ = false;
 	uint64_t generation_ = 0;

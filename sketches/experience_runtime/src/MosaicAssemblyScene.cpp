@@ -193,6 +193,27 @@ void MosaicAssemblyScene::drawToCurrentTarget() {
 	ofSetColor(255);
 }
 
+// The live tiles at their real cells: settled tiles filled (brightness = visibility), tiles in flight outlined in
+// the accent role. Same wire format and widget as Symbiotic Optics / Optical Lens.
+const std::string& MosaicAssemblyScene::tileMap() const {
+	if (tileMapAt_ >= 0.f && time_ >= tileMapAt_ && time_ - tileMapAt_ < 1.f / 15.f) return tileMap_.str();
+	tileMapAt_ = time_;
+	const auto& t = engine_.telemetry();
+	char l1[40], l2[40];
+	std::snprintf(l1, sizeof(l1), "%.20s", t.phase.c_str());
+	std::snprintf(l2, sizeof(l2), "%d MOVING %d%%", t.movers, int(std::lround(std::clamp(t.occupancy, 0.f, 1.f) * 100.f)));
+	tileMap_.begin(l1, l2);
+	const float H = float(kNativeHeight);
+	for (const Tile& tile : engine_.allTiles()) {
+		if (!tile.live || tile.alpha <= 0.02f || tile.rw <= 0.f || tile.rh <= 0.f) continue;
+		const bool flying = tile.pending || tile.moving;
+		const float x0 = tile.rx / H, y0 = tile.ry / H, x1 = (tile.rx + tile.rw) / H, y1 = (tile.ry + tile.rh) / H;
+		if (flying) tileMap_.box('O', symbio::Schematic::Accent, 1.f, x0, y0, x1, y1);
+		else tileMap_.box('F', symbio::Schematic::Primary, 0.25f + 0.6f * std::clamp(tile.alpha, 0.f, 1.f), x0, y0, x1, y1);
+	}
+	return tileMap_.str();
+}
+
 SceneHudStatus MosaicAssemblyScene::hudStatus() const {
 	SceneHudStatus status; status.schemaVersion = 1; status.sceneId = kSceneId; status.displayName = displayName();
 	if (didShutdown_) { status.health = SceneHealth::Failed; status.message = std::string("shut down"); }
@@ -220,6 +241,7 @@ SceneHudStatus MosaicAssemblyScene::hudStatus() const {
 		data.metrics.push_back(scalarMetric("scene.mosaic.metric.occupancy", t.occupancy));
 		data.metrics.push_back(scalarMetric("scene.mosaic.metric.vacancy", t.vacancy));
 		data.metrics.push_back(scalarMetric("scene.mosaic.metric.movers", float(t.movers)));
+		data.metrics.push_back(identifierMetric("scene.mosaic.metric.schematic", tileMap()));
 		status.activeItemCount = t.tiles;
 		status.semantic = data;
 	}

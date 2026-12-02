@@ -3,9 +3,11 @@
 #include "QuadrantSceneCore.h"
 #include "QuadrantSemanticMapping.h"
 #include "SceneContract.h"
+#include "SymbioticFrame.h"
 #include "VideoPlaybackService.h"
 
 #include <cstdint>
+#include <deque>
 #include <string>
 
 // QuadrantProductionScene — Quadrant Crosshair as a real IEcopunkScene. A
@@ -72,6 +74,11 @@ private:
 	std::string modeIdAt(int index) const;
 	std::string modeNameAt(int index) const;
 	SceneSemanticData buildSemanticData() const;
+	// HUD cell map (schematic.v1): the real crosshair split, active cells, expansion and a short crosshair trail.
+	const std::string& cellMap() const;
+	mutable symbio::Schematic cellMap_;
+	mutable std::deque<symbio::Vec2> trail_;
+	mutable float cellMapAt_ = -1.f;
 
 	VideoPlaybackService& video_; // not owned — RuntimeServices' canonical instance
 	quadrantcrosshair::QuadrantSceneCore core_;

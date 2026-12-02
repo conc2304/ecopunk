@@ -5,6 +5,9 @@
 #include "ofLog.h"
 #include "ofUtils.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <vector>
 #include <cctype>
 #include <cstdlib>
 
@@ -233,6 +236,17 @@ std::string BlobProductionScene::sceneId() const {
 	return kSceneId;
 }
 
+namespace {
+SceneMetric schematicMetric(const std::string& id, const std::string& value) {
+	SceneMetric m;
+	m.metricId = id;
+	m.valueType = HudMetricValueType::Identifier;
+	m.dataClass = HudDataClass::Literal;
+	m.valueId = value;
+	return m;
+}
+} // namespace
+
 std::string BlobProductionScene::displayName() const {
 	return "SPECIMEN TRACK";
 }
@@ -331,6 +345,25 @@ void BlobProductionScene::applyBackgroundMode() {
 	}
 }
 
+const std::string& BlobProductionScene::regionMap() const {
+	if (regionMapAt_ >= 0.f && activeSeconds_ >= regionMapAt_ && activeSeconds_ - regionMapAt_ < 1.f / 15.f) return regionMap_.str();
+	regionMapAt_ = activeSeconds_;
+	char l1[40], l2[40];
+	std::snprintf(l1, sizeof(l1), "%d REGIONS", core_.trackCount());
+	std::snprintf(l2, sizeof(l2), "%d FRAGS COV %d%%", core_.activeFragmentCount(), int(std::lround(std::clamp(core_.occupiedAreaFraction(), 0.f, 1.f) * 100.f)));
+	regionMap_.begin(l1, l2);
+	const float aspect = float(kNativeWidth) / float(kNativeHeight);
+	for (const VideoRegion& r : core_.activeRegions()) {
+		const ofRectangle& b = r.smoothedNormalizedBounds;
+		if (b.width <= 0.f || b.height <= 0.f) continue;
+		const float fade = r.missingSeconds > 0.f ? 0.4f : 1.f; // lost tracks held in their grace period read dimmer
+		const float x0 = b.x * aspect, y0 = b.y, x1 = (b.x + b.width) * aspect, y1 = b.y + b.height;
+		if (!r.effectName.empty()) regionMap_.box('F', symbio::Schematic::Primary, 0.35f * fade, x0, y0, x1, y1);
+		regionMap_.box('O', r.effectName.empty() ? symbio::Schematic::Muted : symbio::Schematic::Primary, 0.9f * fade, x0, y0, x1, y1);
+	}
+	return regionMap_.str();
+}
+
 SceneSemanticData BlobProductionScene::buildSemanticData() const {
 	// Blob First Production Acceptance narrow patch: the actual derivation
 	// logic (bucketing/clamping/metric construction) now lives in
@@ -348,7 +381,9 @@ SceneSemanticData BlobProductionScene::buildSemanticData() const {
 	in.occupiedAreaFraction = core_.occupiedAreaFraction();
 	in.activeSeconds = activeSeconds_;
 	in.generation = generation_;
-	return blobsemantics::compute(in);
+	SceneSemanticData data = blobsemantics::compute(in);
+	data.metrics.push_back(schematicMetric("scene.blob.metric.schematic", regionMap()));
+	return data;
 }
 
 SceneCapabilities BlobProductionScene::capabilities() const {

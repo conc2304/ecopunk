@@ -94,6 +94,47 @@ void OpticalLensScene::drawToCurrentTarget() {
 	renderer_.draw(*tex, director_.lenses(), director_.count(), params_, float(kNativeWidth), float(kNativeHeight), phases_);
 }
 
+// The live lenses as outlines at their real position, size and presence (capsules rotated). Same wire format and
+// widget as Symbiotic Optics; built from the descriptors the renderer draws.
+const std::string& OpticalLensScene::lensMap(int lenses, float coverage) const {
+	if (lensMapAt_ >= 0.f && time_ >= lensMapAt_ && time_ - lensMapAt_ < 1.f / 15.f) return lensMap_.str();
+	lensMapAt_ = time_;
+	char l1[32], l2[32];
+	std::snprintf(l1, sizeof(l1), "%d LENS%s", lenses, lenses == 1 ? "" : "ES");
+	std::snprintf(l2, sizeof(l2), "COVERAGE %d%%", int(std::lround(std::clamp(coverage, 0.f, 1.f) * 100.f)));
+	lensMap_.begin(l1, l2);
+	const float aspect = float(kNativeWidth) / float(kNativeHeight);
+	const auto& la = director_.lenses();
+	for (int i = 0; i < director_.count(); ++i) {
+		const auto& L = la[size_t(i)];
+		if (L.presence <= 0.02f) continue;
+		const float cx = L.cx * aspect, cy = L.cy, r = std::max(L.radius, 0.01f), hl = std::max(L.halfLength, 0.f);
+		const float ca = std::cos(L.rotation), sa = std::sin(L.rotation);
+		symbio::Vec2 pts[14];
+		int n = 0;
+		if (hl < 0.01f) { // circle
+			for (int k = 0; k < 10; ++k) {
+				const float a = 6.2831853f * float(k) / 10.f;
+				pts[n++] = {cx + r * std::cos(a), cy + r * std::sin(a)};
+			}
+		} else { // stadium: two half-circles joined along the rotated axis
+			for (int k = 0; k <= 5; ++k) {
+				const float a = -1.5707963f + 3.1415927f * float(k) / 5.f;
+				const float px = hl + r * std::cos(a), py = r * std::sin(a);
+				pts[n++] = {cx + px * ca - py * sa, cy + px * sa + py * ca};
+			}
+			for (int k = 0; k <= 5; ++k) {
+				const float a = 1.5707963f + 3.1415927f * float(k) / 5.f;
+				const float px = -hl + r * std::cos(a), py = r * std::sin(a);
+				pts[n++] = {cx + px * ca - py * sa, cy + px * sa + py * ca};
+			}
+		}
+		lensMap_.add('F', symbio::Schematic::Muted, L.presence * 0.35f, pts, n);
+		lensMap_.add('O', symbio::Schematic::Primary, 0.35f + 0.65f * L.presence, pts, n);
+	}
+	return lensMap_.str();
+}
+
 SceneHudStatus OpticalLensScene::hudStatus() const {
 	SceneHudStatus status; status.schemaVersion = 1; status.sceneId = kSceneId; status.displayName = displayName();
 	if (didShutdown_) { status.health = SceneHealth::Failed; status.message = std::string("shut down"); }
@@ -127,7 +168,9 @@ SceneHudStatus OpticalLensScene::hudStatus() const {
 			const auto& L = la[size_t(i)];
 			area += std::max(0.f, L.presence) * (3.14159265f * L.radius * L.radius + 4.f * L.radius * L.halfLength);
 		}
-		data.metrics.push_back(scalarMetric("scene.optical.metric.coverage", area / (float(kNativeWidth) / float(kNativeHeight))));
+		const float coverage = area / (float(kNativeWidth) / float(kNativeHeight));
+		data.metrics.push_back(scalarMetric("scene.optical.metric.coverage", coverage));
+		data.metrics.push_back(identifierMetric("scene.optical.metric.schematic", lensMap(lenses, coverage)));
 		status.activeItemCount = lenses;
 		status.semantic = data;
 	}

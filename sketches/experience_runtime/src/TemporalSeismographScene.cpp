@@ -1,6 +1,9 @@
 #include "TemporalSeismographScene.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <vector>
 
 namespace {
 SceneMetric metric(const char* id, HudMetricValueType type, HudDataClass cls, float value, std::optional<float> norm = std::nullopt) {
@@ -13,6 +16,40 @@ SceneMetric identifier(const char* id, const std::string& value) {
 	m.metricId = id; m.valueType = HudMetricValueType::Identifier; m.dataClass = HudDataClass::Literal; m.valueId = value;
 	return m;
 }
+}
+
+const std::string& TemporalSeismographScene::historyStrip(const char* word) const {
+	if (stripAt_ >= 0.f && activeSeconds_ >= stripAt_ && activeSeconds_ - stripAt_ < 1.f / 15.f) return strip_.str();
+	stripAt_ = activeSeconds_;
+	const tseis::Core& c = engine_.core();
+	char l2[40];
+	std::snprintf(l2, sizeof(l2), "%u EVENT%s %.0fs", unsigned(c.eventsTotal()), c.eventsTotal() == 1 ? "" : "S", c.validSeconds());
+	strip_.begin(word, l2);
+	strip_.segmentNorm('L', symbio::Schematic::Muted, 0.5f, {0.f, 0.86f}, {1.f, 0.86f}); // baseline
+	const int n = c.traceCount();
+	if (n >= 2) {
+		const float window = std::max(1.f, c.windowSeconds());
+		const float now = c.trace(n - 1).t;
+		std::vector<symbio::Vec2> pts;
+		const int stride = std::max(1, n / 90);
+		for (int i = 0; i < n; i += stride) {
+			const tseis::TraceSample& s = c.trace(i);
+			const float age = now - s.t;
+			if (age > window) continue;
+			float mean = 0.f;
+			for (float v : s.v) mean += v;
+			mean /= float(tseis::kRegions);
+			pts.push_back({std::clamp(1.f - age / window, 0.f, 1.f), 0.8f - 0.7f * std::clamp(mean, 0.f, 1.f)});
+		}
+		if (pts.size() >= 2) strip_.addNorm('L', symbio::Schematic::Primary, 1.f, pts.data(), int(pts.size()));
+		for (int i = 0; i < c.eventsVisible(); ++i) {
+			const float age = now - c.event(i).t;
+			if (age < 0.f || age > window) continue;
+			const float x = 1.f - age / window;
+			strip_.segmentNorm('L', symbio::Schematic::Accent, 1.f, {x, 0.1f}, {x, 0.95f});
+		}
+	}
+	return strip_.str();
 }
 
 void TemporalSeismographScene::setup(const SceneServices&) {
@@ -110,6 +147,16 @@ SceneHudStatus TemporalSeismographScene::hudStatus() const {
 	d.metrics.push_back(identifier("scene.seismograph.metric.c1_pos", std::to_string(engine_.timeIndex() + 1) + "/" + std::to_string(tseis::kAxisSteps)));
 	d.metrics.push_back(metric("scene.seismograph.metric.history_seconds", HudMetricValueType::DurationSeconds, HudDataClass::Literal, c.validSeconds()));
 	d.metrics.push_back(metric("scene.seismograph.metric.events", HudMetricValueType::Count, HudDataClass::Literal, float(c.eventsTotal())));
+	{
+		const char* word = "RECORDING";
+		switch (engine_.state()) {
+			case tseis::State::Unavailable: word = "NO INPUT"; break;
+			case tseis::State::Stalled: word = "STALLED"; break;
+			case tseis::State::Warming: word = "WARMING"; break;
+			case tseis::State::Recording: break;
+		}
+		d.metrics.push_back(identifier("scene.seismograph.metric.schematic", historyStrip(word)));
+	}
 	s.semantic = d;
 	return s;
 }

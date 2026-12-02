@@ -1391,8 +1391,8 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		HUD_CHECK(pf && pf->valid);
 		if (pf) {
 			HUD_CHECK_EQ_STR(pf->binding.regionId, "universal.activity");
-			HUD_CHECK_EQ_STR(pf->binding.variantId, "blueprint.phase_field");
-			HUD_CHECK(pf->binding.sourceCount == 4);
+			HUD_CHECK_EQ_STR(pf->binding.variantId, "schematic.wide.v1");
+			HUD_CHECK(pf->binding.sourceCount == 1);
 		}
 	}
 
@@ -1426,8 +1426,8 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		HUD_CHECK(dialRows == 2);
 		if (mg) {
 			HUD_CHECK_EQ_STR(mg->binding.regionId, "universal.activity");
-			HUD_CHECK_EQ_STR(mg->binding.variantId, "mosaic.grid_state");
-			HUD_CHECK(mg->binding.sourceCount == 3);
+			HUD_CHECK_EQ_STR(mg->binding.variantId, "schematic.v1");
+			HUD_CHECK(mg->binding.sourceCount == 1);
 		}
 	}
 
@@ -1446,8 +1446,8 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		HUD_CHECK(dialRows == 2);
 		if (sb) {
 			HUD_CHECK_EQ_STR(sb->binding.regionId, "universal.activity");
-			HUD_CHECK_EQ_STR(sb->binding.variantId, "shred.coherence");
-			HUD_CHECK(sb->binding.sourceCount == 3);
+			HUD_CHECK_EQ_STR(sb->binding.variantId, "schematic.v1");
+			HUD_CHECK(sb->binding.sourceCount == 1);
 		}
 	}
 
@@ -1466,8 +1466,8 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		HUD_CHECK(dialRows == 2);
 		if (ob) {
 			HUD_CHECK_EQ_STR(ob->binding.regionId, "universal.activity");
-			HUD_CHECK_EQ_STR(ob->binding.variantId, "optical.lens_field");
-			HUD_CHECK(ob->binding.sourceCount == 2);
+			HUD_CHECK_EQ_STR(ob->binding.variantId, "schematic.v1");
+			HUD_CHECK(ob->binding.sourceCount == 1);
 		}
 	}
 
@@ -1511,8 +1511,8 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		HUD_CHECK(nb && nb->valid);
 		if (nb) {
 			HUD_CHECK_EQ_STR(nb->binding.regionId, "universal.activity");
-			HUD_CHECK_EQ_STR(nb->binding.variantId, "atlas.survey_state");
-			HUD_CHECK(nb->binding.sourceCount == 3);
+			HUD_CHECK_EQ_STR(nb->binding.variantId, "schematic.v1");
+			HUD_CHECK(nb->binding.sourceCount == 1);
 		}
 	}
 
@@ -1531,8 +1531,8 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		HUD_CHECK(rows == 2);
 		if (tb) {
 			HUD_CHECK_EQ_STR(tb->binding.regionId, "universal.activity");
-			HUD_CHECK_EQ_STR(tb->binding.variantId, "seismograph.history_state");
-			HUD_CHECK(tb->binding.sourceCount == 3);
+			HUD_CHECK_EQ_STR(tb->binding.variantId, "schematic.wide.v1");
+			HUD_CHECK(tb->binding.sourceCount == 1);
 		}
 	}
 
@@ -1548,8 +1548,8 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		HUD_CHECK(qb && qb->valid);
 		if (qb) {
 			HUD_CHECK_EQ_STR(qb->binding.regionId, "universal.activity");
-			HUD_CHECK_EQ_STR(qb->binding.variantId, "quadrant.channels");
-			HUD_CHECK(qb->binding.sourceCount == 8);
+			HUD_CHECK_EQ_STR(qb->binding.variantId, "schematic.v1");
+			HUD_CHECK(qb->binding.sourceCount == 1);
 		}
 	}
 	auto blob = compiler.compile("blob-region-prototype", registry);

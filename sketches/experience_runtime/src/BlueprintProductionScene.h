@@ -2,6 +2,7 @@
 
 #include "BlueprintSceneCore.h"
 #include "SceneContract.h"
+#include "SymbioticFrame.h"
 #include "VideoPlaybackService.h"
 
 #include <cstdint>
@@ -62,6 +63,10 @@ public:
 
 
 private:
+	// HUD cycle timeline (schematic.wide.v1): the five drawing phases with the running one marked and its progress.
+	const std::string& cycleTimeline(int phase, std::optional<float> progress, int fragments, int zoneA, int zoneB) const;
+	mutable symbio::Schematic timeline_;
+	mutable float timelineAt_ = -1.f;
 	SceneSemanticData buildSemanticData() const;
 
 	VideoPlaybackService& video_; // not owned — RuntimeServices' canonical instance

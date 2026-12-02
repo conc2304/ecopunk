@@ -5,6 +5,7 @@
 #include "EffectActivityStatus.h"
 #include "RenderScaleProfiles.h"
 #include "SceneContract.h"
+#include "SymbioticFrame.h"
 #include "VideoEffectService.h"
 #include "VideoPlaybackService.h"
 
@@ -131,6 +132,10 @@ private:
 
 	ofMesh mesh_;
 	std::string lastMediaId_;
+	// HUD fragment map (schematic.v1), rebuilt at most ~15 Hz from the fragments being drawn.
+	const std::string& fragmentMap() const;
+	mutable symbio::Schematic fragmentMap_;
+	mutable float fragmentMapAt_ = -1.f;
 	float time_ = 0, dt_ = 1.f / 60.f;
 	bool active_ = false, didSetup_ = false, didShutdown_ = false, haveFrame_ = false, desatOk_ = false;
 	uint64_t generation_ = 0;

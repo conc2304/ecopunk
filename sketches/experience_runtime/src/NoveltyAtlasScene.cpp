@@ -1,5 +1,8 @@
 #include "NoveltyAtlasScene.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
@@ -61,6 +64,56 @@ void NoveltyAtlasScene::drawToCurrentTarget() {
 	engine_.draw(video_.currentTexture(), kNativeWidth, kNativeHeight);
 }
 
+const std::string& NoveltyAtlasScene::surveyMap() const {
+	if (surveyMapAt_ >= 0.f && activeSeconds_ >= surveyMapAt_ && activeSeconds_ - surveyMapAt_ < 1.f / 15.f) return surveyMap_.str();
+	surveyMapAt_ = activeSeconds_;
+	const float aspect = float(kNativeWidth) / float(kNativeHeight);
+	char l1[40], l2[40];
+	if (engine_.colorMode()) {
+		const natlas::ColorCore& cc = engine_.color();
+		std::snprintf(l1, sizeof(l1), "COLOR SAMPLING");
+		std::snprintf(l2, sizeof(l2), "%d SPECIMENS", cc.trayCount());
+		surveyMap_.begin(l1, l2);
+		for (int i = 0; i < natlas::kTrayMax; ++i) {
+			const natlas::Tray& t = cc.tray(i);
+			if (!t.valid) continue;
+			const natlas::Rect r = t.displayRect();
+			surveyMap_.box('F', symbio::Schematic::Primary, 0.15f + 0.4f * std::clamp(t.alpha, 0.f, 1.f), r.x0 * aspect, r.y0, r.x1 * aspect, r.y1);
+			surveyMap_.box('O', symbio::Schematic::Primary, 0.9f, r.x0 * aspect, r.y0, r.x1 * aspect, r.y1);
+		}
+		return surveyMap_.str();
+	}
+	const natlas::Core& c = engine_.core();
+	const char* word = "SURVEYING";
+	switch (c.state()) {
+		case natlas::State::Unavailable: word = "NO ANALYSIS"; break;
+		case natlas::State::Warming: word = "WARMING"; break;
+		case natlas::State::Inspecting: word = "INSPECTING"; break;
+		case natlas::State::Releasing: word = "RELEASING"; break;
+		case natlas::State::Settling: word = "SETTLING"; break;
+		default: break;
+	}
+	std::snprintf(l1, sizeof(l1), "%s", word);
+	std::snprintf(l2, sizeof(l2), "%d EVENTS RETAINED", c.retainedEvents());
+	surveyMap_.begin(l1, l2);
+	const float cw = aspect / float(natlas::kCols), ch = 1.f / float(natlas::kRows);
+	for (int cy = 0; cy < natlas::kRows; ++cy)
+		for (int cx = 0; cx < natlas::kCols; ++cx) {
+			const int i = cy * natlas::kCols + cx;
+			if (!c.cellActive(i)) continue;
+			surveyMap_.box('F', symbio::Schematic::Primary, 0.25f + 0.6f * std::clamp(c.cellScore(i), 0.f, 1.f), float(cx) * cw, float(cy) * ch, float(cx + 1) * cw, float(cy + 1) * ch);
+		}
+	const int current = c.currentEvent();
+	for (int i = 0; i < c.eventSlots(); ++i) {
+		const natlas::Event& e = c.event(i);
+		if (!e.valid) continue;
+		const natlas::Rect r = c.view().toDisplay(e.srcRect);
+		surveyMap_.box('O', i == current ? symbio::Schematic::Accent : symbio::Schematic::Muted, i == current ? 1.f : 0.6f,
+			std::clamp(r.x0, 0.f, 1.f) * aspect, std::clamp(r.y0, 0.f, 1.f), std::clamp(r.x1, 0.f, 1.f) * aspect, std::clamp(r.y1, 0.f, 1.f));
+	}
+	return surveyMap_.str();
+}
+
 SceneHudStatus NoveltyAtlasScene::hudStatus() const {
 	SceneHudStatus s;
 	s.schemaVersion = 1;
@@ -95,6 +148,7 @@ SceneHudStatus NoveltyAtlasScene::hudStatus() const {
 		}
 		d.timing.activeSeconds = activeSeconds_; d.timing.generation = generation_;
 		d.metrics.push_back(metric("scene.atlas.metric.color_specimens", HudMetricValueType::Count, HudDataClass::Literal, off ? 0.f : float(cc.trayCount())));
+		d.metrics.push_back(identifier("scene.atlas.metric.schematic", surveyMap()));
 		s.semantic = d; // motionEnergy / activity / activeItemCount intentionally unset: colour specimens are not change events
 		return s;
 	}
@@ -128,6 +182,7 @@ SceneHudStatus NoveltyAtlasScene::hudStatus() const {
 	d.metrics.push_back(identifier("scene.atlas.metric.variant", c.tuning().label));
 	if (haveActivity) d.metrics.push_back(metric("scene.atlas.metric.region_strength", HudMetricValueType::Ratio, HudDataClass::Normalized, c.state() == natlas::State::Inspecting ? c.selectedStrength() : 0.f));
 	d.metrics.push_back(metric("scene.atlas.metric.events", HudMetricValueType::Count, HudDataClass::Literal, float(c.retainedEvents())));
+	d.metrics.push_back(identifier("scene.atlas.metric.schematic", surveyMap()));
 	s.semantic = d;
 	return s;
 }

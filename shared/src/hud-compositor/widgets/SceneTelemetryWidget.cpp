@@ -442,7 +442,7 @@ void drawOpticalLensField(const ofRectangle& outer, const HudWidgetColors& color
 // -- schematic.v1 --------------------------------------------------------------------------------
 // A scene-published vector diagram of what it is rendering (see HudSchematic.h). value = the payload
 // (Identifier). Left: the diagram in a 16:9 box as tall as the slot. Right: its two text lines.
-void drawSchematic(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+void drawSchematicImpl(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache, bool wide) {
 	const float pad = containerPad(outer);
 	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
 	const auto* payload = liveRole(input, "value");
@@ -454,7 +454,7 @@ void drawSchematic(const ofRectangle& outer, const HudWidgetColors& colors, cons
 		parseSchematic(parsedFrom, parsed);
 	}
 	const bool live = payload && parsed.valid;
-	const float boxH = std::max(0.0f, b.height - 2.0f), boxW = std::min(boxH * 16.0f / 9.0f, b.width * 0.4f);
+	const float boxH = std::max(0.0f, b.height - 2.0f), boxW = wide ? b.width * 0.62f : std::min(boxH * 16.0f / 9.0f, b.width * 0.4f);
 	const ofRectangle box(b.x, b.y + 1.0f, boxW, boxH);
 	ofNoFill();
 	ofSetColor(scaledAlpha(colors.muted, 0.5f));
@@ -495,6 +495,15 @@ void drawSchematic(const ofRectangle& outer, const HudWidgetColors& colors, cons
 	drawText(cache.truncateToWidth(parsed.line1, textW).text, textX, captionBaselineY(b, wu(b, 10.0f)));
 	ofSetColor(colors.caption);
 	drawText(cache.truncateToWidth(parsed.line2, textW).text, textX, bottomBaselineY(b, wu(b, 6.0f)));
+}
+
+// Wide variant: the same payload in a strip about 62% of the slot wide (for traces and timelines); the two text
+// lines sit in the remaining width. Scenes publish x,y as 0..1 across the strip (Schematic::addNorm).
+void drawSchematic(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	drawSchematicImpl(outer, colors, input, cache, false);
+}
+void drawSchematicWide(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	drawSchematicImpl(outer, colors, input, cache, true);
 }
 
 // -- crt.phosphor_state --------------------------------------------------------------------------
@@ -584,6 +593,7 @@ const std::unordered_map<std::string, VariantDraw>& variantTable() {
 		{"shred.coherence", &drawShredCoherence},
 		{"optical.lens_field", &drawOpticalLensField},
 		{"schematic.v1", &drawSchematic},
+		{"schematic.wide.v1", &drawSchematicWide},
 		{"crt.phosphor_state", &drawCrtPhosphorState},
 		{"contours.tone_range", &drawContoursToneRange},
 		{"atlas.survey_state", &drawAtlasSurveyState},

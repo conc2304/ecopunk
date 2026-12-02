@@ -176,6 +176,27 @@ public:
 		text_ += ';';
 		++primitives_;
 	}
+	// Points already normalised 0..1 across the diagram box (for wide strips whose aspect is not 16:9).
+	void addNorm(char kind, Role role, float alpha, const Vec2* points, int count) {
+		if (count < 2 || alpha <= 0.02f || text_.size() + size_t(count) * 8 + 8 > kMaxBytes) return;
+		char buf[24];
+		std::snprintf(buf, sizeof(buf), "%c%d%d:", kind, int(role), std::clamp(int(std::lround(alpha * 9.f)), 0, 9));
+		text_ += buf;
+		for (int i = 0; i < count; ++i) {
+			std::snprintf(buf, sizeof(buf), i ? ",%d,%d" : "%d,%d", unit(points[i].x), unit(points[i].y));
+			text_ += buf;
+		}
+		text_ += ';';
+		++primitives_;
+	}
+	void boxNorm(char kind, Role role, float alpha, float x0, float y0, float x1, float y1) {
+		const Vec2 p[4] = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}};
+		addNorm(kind, role, alpha, p, 4);
+	}
+	void segmentNorm(char kind, Role role, float alpha, Vec2 a, Vec2 b) {
+		const Vec2 p[2] = {a, b};
+		addNorm(kind, role, alpha, p, 2);
+	}
 	void segment(char kind, Role role, float alpha, Vec2 a, Vec2 b) {
 		const Vec2 p[2] = {a, b};
 		add(kind, role, alpha, p, 2);

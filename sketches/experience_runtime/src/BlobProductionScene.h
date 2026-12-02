@@ -7,6 +7,7 @@
 #include "BlobEffectPolicy.h"
 #include "BlobSceneCore.h"
 #include "SceneContract.h"
+#include "SymbioticFrame.h"
 #include "VideoPlaybackService.h"
 
 #include <cstdint>
@@ -108,6 +109,10 @@ private:
 
 	// Real, scene-owned timing state for SceneSemanticData.timing — reset
 	// on every activate()/reset(), never fabricated.
+	// HUD region map (schematic.v1): tracked regions at their real positions; those with a fragment effect filled.
+	const std::string& regionMap() const;
+	mutable symbio::Schematic regionMap_;
+	mutable float regionMapAt_ = -1.f;
 	float activeSeconds_ = 0.0f;
 	uint64_t generation_ = 0;
 	// Scene & Pattern Navigation: index into the three background modes

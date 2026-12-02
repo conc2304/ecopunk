@@ -1,6 +1,8 @@
 #include "BlueprintProductionScene.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <optional>
 #include "BESettings.h"
 #include "BlueprintSemanticMapping.h"
 
@@ -12,6 +14,15 @@ std::string cycleModeSemanticId(CycleMode mode) {
 		case CycleMode::PERPETUAL: return "perpetual";
 	}
 	return std::string();
+}
+
+SceneMetric schematicMetric(const std::string& id, const std::string& value) {
+	SceneMetric m;
+	m.metricId = id;
+	m.valueType = HudMetricValueType::Identifier;
+	m.dataClass = HudDataClass::Literal;
+	m.valueId = value;
+	return m;
 }
 
 } // namespace
@@ -135,6 +146,31 @@ SceneHudStatus BlueprintProductionScene::hudStatus() const {
 	return status;
 }
 
+const std::string& BlueprintProductionScene::cycleTimeline(int phase, std::optional<float> progress, int fragments, int zoneA, int zoneB) const {
+	if (timelineAt_ >= 0.f && activeSeconds_ >= timelineAt_ && activeSeconds_ - timelineAt_ < 1.f / 15.f) return timeline_.str();
+	timelineAt_ = activeSeconds_;
+	static const char* kWords[5] = {"BLANK", "PLACING", "BUILDING", "DISSOLVING", "HOLDING"};
+	const int cur = std::clamp(phase, 0, 4);
+	char l2[40];
+	std::snprintf(l2, sizeof(l2), "%d FRAGS A%d B%d", fragments, zoneA, zoneB);
+	timeline_.begin(kWords[cur], l2);
+	// Equal-width segments in cycle order (the phases are not equal in length; this shows order and position).
+	const float gap = 0.015f, w = (1.f - gap * 4.f) / 5.f;
+	for (int i = 0; i < 5; ++i) {
+		const float x0 = float(i) * (w + gap), x1 = x0 + w;
+		if (i < cur) {
+			timeline_.boxNorm('F', symbio::Schematic::Primary, 0.55f, x0, 0.25f, x1, 0.75f);
+		} else if (i == cur) {
+			const float p = progress ? std::clamp(*progress, 0.f, 1.f) : 0.f;
+			if (p > 0.f) timeline_.boxNorm('F', symbio::Schematic::Accent, 0.7f, x0, 0.25f, x0 + w * p, 0.75f);
+			timeline_.boxNorm('O', symbio::Schematic::Accent, 1.f, x0, 0.1f, x1, 0.9f);
+		} else {
+			timeline_.boxNorm('O', symbio::Schematic::Muted, 0.6f, x0, 0.25f, x1, 0.75f);
+		}
+	}
+	return timeline_.str();
+}
+
 SceneSemanticData BlueprintProductionScene::buildSemanticData() const {
 	const BEComposition& composition = core_.composition();
 	const BECompositionState state = composition.getState();
@@ -170,7 +206,9 @@ SceneSemanticData BlueprintProductionScene::buildSemanticData() const {
 	}
 	in.activeSeconds = activeSeconds_;
 	in.generation = generation_;
-	return blueprintsemantics::compute(in);
+	SceneSemanticData data = blueprintsemantics::compute(in);
+	data.metrics.push_back(schematicMetric("scene.blueprint.metric.schematic", cycleTimeline(in.phase, in.phaseProgress, in.fragmentCount, in.zoneACount, in.zoneBCount)));
+	return data;
 }
 
 SceneCapabilities BlueprintProductionScene::capabilities() const {

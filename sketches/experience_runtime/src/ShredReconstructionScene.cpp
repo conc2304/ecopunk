@@ -270,6 +270,28 @@ std::optional<videoeffects::EffectActivityStatus> ShredReconstructionScene::curr
 	return st;
 }
 
+// The visible fragments at their real rectangles: at home = filled primary, displaced from home = accent outline,
+// vacant islands = muted outline. Same wire format and widget as the other schematic scenes.
+const std::string& ShredReconstructionScene::fragmentMap() const {
+	if (fragmentMapAt_ >= 0.f && time_ >= fragmentMapAt_ && time_ - fragmentMapAt_ < 1.f / 15.f) return fragmentMap_.str();
+	fragmentMapAt_ = time_;
+	const auto& t = engine_.telemetry();
+	char l1[40], l2[40];
+	std::snprintf(l1, sizeof(l1), "%.20s", t.phase.c_str());
+	std::snprintf(l2, sizeof(l2), "%d FRAGS %d%%", t.activeFragments, int(std::lround(std::clamp(t.coherence, 0.f, 1.f) * 100.f)));
+	fragmentMap_.begin(l1, l2);
+	const float H = float(kNativeHeight);
+	for (const auto& f : engine_.fragments()) {
+		if (!f.visible || f.alpha <= 0.02f || f.dw <= 0.f || f.dh <= 0.f) continue;
+		const float x0 = f.dx / H, y0 = f.dy / H, x1 = (f.dx + f.dw) / H, y1 = (f.dy + f.dh) / H;
+		const float away = std::fabs(f.dx - f.hx) + std::fabs(f.dy - f.hy);
+		if (f.solid) fragmentMap_.box('O', symbio::Schematic::Muted, 0.8f, x0, y0, x1, y1);
+		else if (away > 8.f) fragmentMap_.box('O', symbio::Schematic::Accent, 1.f, x0, y0, x1, y1);
+		else fragmentMap_.box('F', symbio::Schematic::Primary, 0.25f + 0.6f * std::clamp(f.alpha, 0.f, 1.f), x0, y0, x1, y1);
+	}
+	return fragmentMap_.str();
+}
+
 SceneHudStatus ShredReconstructionScene::hudStatus() const {
 	SceneHudStatus status;
 	status.schemaVersion = 1;
@@ -308,6 +330,7 @@ SceneHudStatus ShredReconstructionScene::hudStatus() const {
 		data.metrics.push_back(coh);
 		SceneMetric frag; frag.metricId = "scene.shred.metric.fragments"; frag.valueType = HudMetricValueType::Scalar; frag.dataClass = HudDataClass::Literal; frag.value = float(t.activeFragments);
 		data.metrics.push_back(frag);
+		data.metrics.push_back(identifierMetric("scene.shred.metric.schematic", fragmentMap()));
 		status.activeItemCount = t.activeFragments;
 		status.semantic = data;
 	}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SceneContract.h"
+#include "SymbioticFrame.h"
 #include "SeismographEngine.h"
 #include "VideoPlaybackService.h"
 
@@ -47,6 +48,11 @@ public:
 
 
 private:
+	// HUD history strip (schematic.wide.v1): the recorded activity over the history window, newest at right, with
+	// event ticks along the bottom.
+	const std::string& historyStrip(const char* word) const;
+	mutable symbio::Schematic strip_;
+	mutable float stripAt_ = -1.f;
 	tseis::MediaIn mediaIn() const;
 
 	VideoPlaybackService& video_; // not owned: RuntimeServices' canonical instance
