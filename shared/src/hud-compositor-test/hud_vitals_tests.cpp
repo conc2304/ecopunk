@@ -508,7 +508,7 @@ void testCrtSelectorRows() {
 		}
 		// The scenes whose profiles opt in (each has selector rows); every other scene stays passive.
 		const std::set<std::string> optIn = {"crt-phosphor", "shared-effects-gallery", "phosphor-contours", "raw-video",
-			"shred-reconstruction", "mosaic-assembly", "optical-lens", "temporal-seismograph"};
+			"shred-reconstruction", "mosaic-assembly", "optical-lens", "temporal-seismograph", "symbiotic-optics"};
 		for (const auto& id : registry.knownSceneIds()) {
 			if (optIn.count(id)) {
 				const size_t expected = id == "shared-effects-gallery" ? 2u : 1u;

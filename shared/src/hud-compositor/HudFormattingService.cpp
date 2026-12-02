@@ -1,4 +1,5 @@
 #include "HudFormattingService.h"
+#include "HudSchematic.h"
 
 #include "HudClockFormat.h"
 
@@ -78,6 +79,7 @@ std::string HudFormattingService::formatAutomatic(const HudResolvedValue& value,
 		case HudSourceValueType::Boolean:
 			return value.boolValue ? "TRUE" : "FALSE";
 		case HudSourceValueType::Identifier:
+			if (isSchematicPayload(value.textValue)) return ""; // diagram data for its widget, never a vocabulary key
 			return vocabulary.resolve(sceneId, value.textValue);
 		case HudSourceValueType::Text:
 			return value.textValue;

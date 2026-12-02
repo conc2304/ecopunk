@@ -386,3 +386,10 @@ crt-lean: $(CRT_LEAN_BIN)
 	./$(CRT_LEAN_BIN)
 $(CRT_LEAN_BIN): crt_lean_profile_tests.cpp ../../../shared/src/crt-phosphor/CrtRegistries.h ../../../shared/src/crt-phosphor/CrtLeanGeometry.h
 	$(CXX) $(CRT_LEAN_CXXFLAGS) crt_lean_profile_tests.cpp -o $(CRT_LEAN_BIN)
+
+# Symbiotic Optics optical core and HUD schematic (OF-free, header-only).
+.PHONY: test-symbiotic
+test-symbiotic: symbiotic_optics_tests
+	./symbiotic_optics_tests
+symbiotic_optics_tests: symbiotic_optics_tests.cpp $(wildcard ../../../shared/src/symbiotic-optics/*.h) ../../../shared/src/hud-compositor/HudSchematic.h
+	$(CXX) $(CXXFLAGS) -O2 -I../../../shared/src/symbiotic-optics -I../../../shared/src/hud-compositor $< -o $@

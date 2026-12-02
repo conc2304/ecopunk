@@ -1,6 +1,7 @@
 #include "SceneTelemetryWidget.h"
 
 #include "HudWidgetDrawUtils.h"
+#include "HudSchematic.h"
 
 #include <algorithm>
 #include <cmath>
@@ -438,6 +439,64 @@ void drawOpticalLensField(const ofRectangle& outer, const HudWidgetColors& color
 	drawPhaseCountBar(outer, colors, input, cache, "%d LENS%s", "COVERAGE", true);
 }
 
+// -- schematic.v1 --------------------------------------------------------------------------------
+// A scene-published vector diagram of what it is rendering (see HudSchematic.h). value = the payload
+// (Identifier). Left: the diagram in a 16:9 box as tall as the slot. Right: its two text lines.
+void drawSchematic(const ofRectangle& outer, const HudWidgetColors& colors, const HudWidgetInput& input, HudTextMetricsCache& cache) {
+	const float pad = containerPad(outer);
+	const ofRectangle b(outer.x + pad, outer.y, std::max(0.0f, outer.width - pad * 2.0f), outer.height);
+	const auto* payload = liveRole(input, "value");
+	// One parsed copy, rebuilt only when the payload changes (the draw layer is single-threaded).
+	static std::string parsedFrom;
+	static HudSchematic parsed;
+	if (payload && payload->value.textValue != parsedFrom) {
+		parsedFrom = payload->value.textValue;
+		parseSchematic(parsedFrom, parsed);
+	}
+	const bool live = payload && parsed.valid;
+	const float boxH = std::max(0.0f, b.height - 2.0f), boxW = std::min(boxH * 16.0f / 9.0f, b.width * 0.4f);
+	const ofRectangle box(b.x, b.y + 1.0f, boxW, boxH);
+	ofNoFill();
+	ofSetColor(scaledAlpha(colors.muted, 0.5f));
+	ofDrawRectangle(box);
+	if (!live) { // honest empty box: no retained picture
+		ofSetColor(colors.caption);
+		drawText("--", box.getRight() + 8.0f, bottomBaselineY(b, wu(b, 6.0f)));
+		return;
+	}
+	for (const auto& shape : parsed.shapes) {
+		const ofColor base = shape.role == 2 ? colors.accent : shape.role == 1 ? colors.primary : colors.muted;
+		ofSetColor(scaledAlpha(base, shape.alpha));
+		auto at = [&](int i) {
+			const size_t k = static_cast<size_t>(shape.first + i * 2);
+			return glm::vec2(box.x + box.width * parsed.points[k], box.y + box.height * parsed.points[k + 1]);
+		};
+		if (shape.kind == 'F' || shape.kind == 'O') {
+			if (shape.kind == 'F') ofFill(); else ofNoFill();
+			ofBeginShape();
+			for (int i = 0; i < shape.count; ++i) { const auto p = at(i); ofVertex(p.x, p.y); }
+			ofEndShape(true);
+		} else {
+			for (int i = 0; i + 1 < shape.count; ++i) ofDrawLine(at(i), at(i + 1));
+			if (shape.kind == 'A') {
+				const glm::vec2 tip = at(shape.count - 1), from = at(shape.count - 2);
+				const float len = glm::length(tip - from);
+				if (len > 0.5f) {
+					const glm::vec2 u = (tip - from) / len, n(-u.y, u.x);
+					const float h = std::min(len, 4.0f);
+					ofFill();
+					ofDrawTriangle(tip, tip - u * h + n * (h * 0.6f), tip - u * h - n * (h * 0.6f));
+				}
+			}
+		}
+	}
+	const float textX = box.getRight() + 8.0f, textW = std::max(0.0f, b.getRight() - textX);
+	ofSetColor(colors.primary);
+	drawText(cache.truncateToWidth(parsed.line1, textW).text, textX, captionBaselineY(b, wu(b, 10.0f)));
+	ofSetColor(colors.caption);
+	drawText(cache.truncateToWidth(parsed.line2, textW).text, textX, bottomBaselineY(b, wu(b, 6.0f)));
+}
+
 // -- crt.phosphor_state --------------------------------------------------------------------------
 // CRT Phosphor: value = bar fraction (raster scan position in Raster Excavation, else decay length share),
 // b = persistence time constant (ms), c = bar caption word (SWEEP / DECAY).
@@ -524,6 +583,7 @@ const std::unordered_map<std::string, VariantDraw>& variantTable() {
 		{"mosaic.grid_state", &drawMosaicGridState},
 		{"shred.coherence", &drawShredCoherence},
 		{"optical.lens_field", &drawOpticalLensField},
+		{"schematic.v1", &drawSchematic},
 		{"crt.phosphor_state", &drawCrtPhosphorState},
 		{"contours.tone_range", &drawContoursToneRange},
 		{"atlas.survey_state", &drawAtlasSurveyState},

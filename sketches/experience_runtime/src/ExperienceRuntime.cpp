@@ -35,6 +35,7 @@ ExperienceRuntime::ExperienceRuntime()
 	, shredReconstructionScene_(runtimeServices_.video())
 	, mosaicAssemblyScene_(runtimeServices_.video())
 	, opticalLensScene_(runtimeServices_.video())
+	, symbioticOpticsScene_(runtimeServices_.video())
 	, temporalSeismographScene_(runtimeServices_.video())
 	, noveltyAtlasScene_(runtimeServices_.video())
 	, sharedEffectsGalleryScene_(runtimeServices_.video()) {
@@ -49,7 +50,7 @@ ExperienceRuntime::ExperienceRuntime()
 
 void ExperienceRuntime::installProductionScenes(const std::string& startupSceneId, ProductionRoster roster) {
 	if (!productionScenesInstalled_) {
-		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, OpticalLens, TemporalSeismograph, NoveltyAtlas, SharedEffectsGallery (second to last), RawVideo (always last).
+		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, OpticalLens, SymbioticOptics, TemporalSeismograph, NoveltyAtlas, SharedEffectsGallery (second to last), RawVideo (always last).
 		sceneManager_.registerProductionScene(&blobScene_); // no canonical effect producer -> effects = nullopt
 		sceneManager_.registerProductionScene(
 			&temporalScene_, [this] { return temporalScene_.currentEffectActivitySnapshot(); });
@@ -82,6 +83,8 @@ void ExperienceRuntime::installProductionScenes(const std::string& startupSceneI
 			sceneManager_.registerProductionScene(&mosaicAssemblyScene_);
 			// Optical Lens (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
 			sceneManager_.registerProductionScene(&opticalLensScene_);
+			// Symbiotic Optics (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
+			sceneManager_.registerProductionScene(&symbioticOpticsScene_);
 			// Temporal Seismograph (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
 			sceneManager_.registerProductionScene(&temporalSeismographScene_);
 			// Novelty Atlas (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
@@ -901,6 +904,21 @@ void ExperienceRuntime::setupAdaptiveQuality() {
 					{{OpticalLensScene::kProfileOriginal, 100, false, true, false}, {OpticalLensScene::kProfileBalanced, 75, false, true, false},
 						{OpticalLensScene::kProfileAggressive, 50, false, true, false}});
 			}
+		}
+	}
+	// On by default. "0" is the rollback: Symbiotic Optics stays unregistered (original paths only). Experimental:
+	// no hardware qualification stands behind these levels. Basic Mirror has the original path only.
+	const char* symbioticFlag = std::getenv("EXPERIENCE_RUNTIME_SYMBIOTIC_TIERS");
+	if (productionScenesInstalled_ && (symbioticFlag == nullptr || std::string(symbioticFlag) != "0")) {
+		adaptive_->registerScene(SymbioticOpticsScene::kSceneId, {{SymbioticOpticsScene::kProfileOriginal, 100, false, true, false}},
+			{{"original", SymbioticOpticsScene::kProfileOriginal}, {"balanced", SymbioticOpticsScene::kProfileBalanced},
+				{"performance", SymbioticOpticsScene::kProfileAggressive}},
+			&symbioticOpticsScene_);
+		for (int m = 0; m < symbio::kModes; ++m) {
+			if (!symbio::Director::modeHasQualityPaths(m)) continue;
+			adaptive_->registerCapability(SymbioticOpticsScene::kSceneId, symbio::Director::modeId(m),
+				{{SymbioticOpticsScene::kProfileOriginal, 100, false, true, true}, {SymbioticOpticsScene::kProfileBalanced, 70, false, true, true},
+					{SymbioticOpticsScene::kProfileAggressive, 45, false, true, true}});
 		}
 	}
 	// Render-scale candidates without hardware qualification: OFF unless "1", per scene. While off the scene is not

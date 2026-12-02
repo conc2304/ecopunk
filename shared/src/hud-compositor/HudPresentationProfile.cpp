@@ -549,6 +549,35 @@ ScenePresentationProfile buildOpticalLensProfile() {
 	return p;
 }
 
+// Symbiotic Optics: scene-primary telemetry is the generic read-only schematic of the composition being rendered;
+// the active mode's two controls are two selector rows (a control that does not apply publishes nothing, so its
+// row is hidden). Same interactive selector group and data-driven binding as Optical Lens.
+ScenePresentationProfile buildSymbioticOpticsProfile() {
+	ScenePresentationProfile p;
+	p.profileId = "symbiotic-optics";
+	{
+		auto t = makeBinding("symbiotic.primary.schematic", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+		t.variantId = "schematic.v1";
+		t.addSource({"value", "scene.symbiotic.metric.schematic", true});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
+	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
+		auto b = makeBinding(bindingId, "universal.effect_summary",
+			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);
+		b.variantId = "selector";
+		b.addSource({"text", value, true});
+		b.addSource({"suffix", pos, false});
+		b.addSource({"caption", label, false});
+		p.bindings.push_back(b);
+	};
+	row("symbiotic.control.0", "scene.symbiotic.metric.c0_label", "scene.symbiotic.metric.c0_value", "scene.symbiotic.metric.c0_pos");
+	row("symbiotic.control.1", "scene.symbiotic.metric.c1_label", "scene.symbiotic.metric.c1_value", "scene.symbiotic.metric.c1_pos");
+	p.interactiveRegions.push_back({"universal.effect_summary", HudInteractionKind::SelectorGroup, 2});
+	return p;
+}
+
 // Temporal Seismograph: two selector rows (SAMPLE / TIME) in the same interactive selector group (universal.effect_summary,
 // region #5), data-driven exactly like Contours / Raw Video (caption, value and position all come from scene metrics).
 ScenePresentationProfile buildSeismographProfile() {
@@ -642,6 +671,7 @@ HudPresentationProfileRegistry::HudPresentationProfileRegistry() {
 	flexibleProfiles_.push_back(buildShredProfile());
 	flexibleProfiles_.push_back(buildMosaicProfile());
 	flexibleProfiles_.push_back(buildOpticalLensProfile());
+	flexibleProfiles_.push_back(buildSymbioticOpticsProfile());
 	flexibleProfiles_.push_back(buildSeismographProfile());
 	flexibleProfiles_.push_back(buildNoveltyAtlasProfile());
 }

@@ -13,6 +13,7 @@
 #include "ShredReconstructionScene.h"
 #include "MosaicAssemblyScene.h"
 #include "OpticalLensScene.h"
+#include "SymbioticOpticsScene.h"
 #include "TemporalSeismographScene.h"
 #include "NoveltyAtlasScene.h"
 #include "SharedEffectsGalleryScene.h"
@@ -184,6 +185,7 @@ public:
 	void installMosaicAssemblyProductionScene() { installProductionScenes(MosaicAssemblyScene::kSceneId, ProductionRoster::Production); }
 	// Dev-only startup selection (EXPERIENCE_RUNTIME_OPTICAL_SCENE); gates nothing.
 	void installOpticalLensProductionScene() { installProductionScenes(OpticalLensScene::kSceneId, ProductionRoster::Production); }
+	void installSymbioticOpticsProductionScene() { installProductionScenes(SymbioticOpticsScene::kSceneId, ProductionRoster::Production); }
 
 	// Temporal Seismograph: registered unconditionally in the Production roster (after Optical Lens, above the Gallery/Raw tail).
 	// Dev-only startup selection (EXPERIENCE_RUNTIME_SEISMOGRAPH_SCENE); gates nothing.
@@ -244,6 +246,7 @@ public:
 	void setAdaptiveMetricsOverrideForTesting(std::function<adaptive::Metrics(double now)> f) { adaptiveMetricsOverride_ = std::move(f); }
 	PhosphorContoursScene& phosphorContoursForTesting() { return phosphorContoursScene_; }
 	OpticalLensScene& opticalLensForTesting() { return opticalLensScene_; }
+	SymbioticOpticsScene& symbioticOpticsForTesting() { return symbioticOpticsScene_; }
 	MosaicAssemblyScene& mosaicForTesting() { return mosaicAssemblyScene_; }
 	ShredReconstructionScene& shredForTesting() { return shredReconstructionScene_; }
 	const VideoPlaybackService& videoForTesting() const { return runtimeServices_.video(); }
@@ -476,6 +479,7 @@ private:
 	ShredReconstructionScene shredReconstructionScene_;
 	MosaicAssemblyScene mosaicAssemblyScene_;
 	OpticalLensScene opticalLensScene_;
+	SymbioticOpticsScene symbioticOpticsScene_;
 	TemporalSeismographScene temporalSeismographScene_;
 	NoveltyAtlasScene noveltyAtlasScene_;
 	SharedEffectsGalleryScene sharedEffectsGalleryScene_;

@@ -1,0 +1,36 @@
+{
+    "buttonLabels": "text",
+    "clock24Hour": true,
+    "energy": {
+        "target": 0.5
+    },
+    "launchFullscreen": false,
+    "mediaAutoCycle": {
+        "durationSeconds": 30.0,
+        "enabled": false
+    },
+    "minimalBackground": {
+        "dark": 0,
+        "light": 0
+    },
+    "modeAutoCycle": {
+        "durationSeconds": 60.0,
+        "enabled": false
+    },
+    "orbitObservations": {
+        "a": {
+            "metric": "vib",
+            "source": "raw"
+        },
+        "b": {
+            "metric": "dom",
+            "source": "raw"
+        }
+    },
+    "renderQuality": "original",
+    "sceneAutoCycle": {
+        "durationSeconds": 120.0,
+        "enabled": false
+    },
+    "systemMode": "auto"
+}

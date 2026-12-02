@@ -1,0 +1,491 @@
+[harness] adaptive telemetry is INJECTED (synthetic) in this run
+[notice ] VideoPlaybackService: catalog built: 28 playable-candidate entries from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/shared/media
+2026-11-30 22:31:44.198 experience_runtime[6830:5709263] video file loaded at 960 x 540 @ 23.976025 fps
+[notice ] HudSkin: shell palettes loaded from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/hud/themes/shell-palettes.json (3 skin(s))
+[notice ] ClipActivity: loaded 28 clip curve(s) from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/shared/clip-activity/clip-activity.json
+[notice ] HudSkin: skin schedule: day 1 skin(s) from 7:00, night 2 skin(s) from 19:00
+[warning] HudSkin: rejected 'dark-moss-experimental' at stage manifest [SKIN_BLUEPRINT_VERSION_MISMATCH] asset=blueprintVersion: package targets blueprint version 2, expected 3; active: none (wireframe)
+[notice ] Typography: registry /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/hud/dev-typography/fonts.json: 26 font file(s) available, 6 missing
+[notice ] Typography:   missing candidate: Rajdhani SemiBold (fonts/Rajdhani-SemiBold.ttf)
+[notice ] Typography:   missing candidate: Rajdhani Medium (fonts/Rajdhani-Medium.ttf)
+[notice ] Typography:   missing candidate: Oxanium Medium (fonts/Oxanium-Medium.ttf)
+[notice ] Typography:   missing candidate: Barlow Condensed Medium (fonts/BarlowCondensed-Medium.ttf)
+[notice ] Typography:   missing candidate: IBM Plex Mono (fonts/IBMPlexMono-Regular.ttf)
+[notice ] Typography:   missing candidate: Share Tech Mono (fonts/ShareTechMono-Regular.ttf)
+[notice ] Typography: loaded: font 'W3$iP Regular (Jaydenlikesfonts)' 13 px, spacing 1.00, color HUD teal (current), glow 0.00 (loads 7)
+[notice ] Typography: typography preset applied from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/hud/dev-typography
+[notice ] Installation: settings loaded from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[notice ] Installation: applied: sceneAutoCycle off 120 s, mediaAutoCycle off 30 s, modeAutoCycle off 60 s, launchFullscreen off, energy.target 0.5, renderQuality dynamic
+[notice ] Installation: orbit observations: A raw/vib, B raw/dom
+[notice ] SystemMode: minimal themes loaded from /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/assets/hud/themes/minimal-theme.json (16 value(s) applied)
+[notice ] AdaptiveQuality: dynamic quality available (uncalibrated thresholds; not thermal protection)
+[notice ] ExperienceRuntime: media cadence -> manual only (installation setting)
+[notice ] AdaptiveQuality: watching "symbiotic-optics" [basic_mirror]: effective original, 1 eligible
+[harness] -- wait for video and Symbiotic Optics
+[notice ] Presentation: framebuffer 1280x720 (windowed) -> direct 1280x720
+[harness] -- exact optical checks
+[harness] ok   optical shader compiles and links
+[harness] ok   mirror x: matches the per-pixel definition (max diff 1)
+[harness] ok   mirror x: target stays opaque (min alpha 255)
+[harness] ok   mirror y: matches the per-pixel definition (max diff 2)
+[harness] ok   mirror y: target stays opaque (min alpha 255)
+[harness] ok   mirror xy: matches the per-pixel definition (max diff 1)
+[harness] ok   mirror xy: target stays opaque (min alpha 255)
+[harness] ok   mirror overlay-000: matches the per-pixel definition (max diff 2)
+[harness] ok   mirror overlay-000: target stays opaque (min alpha 255)
+[harness] ok   mirror overlay-050: matches the per-pixel definition (max diff 2)
+[harness] ok   mirror overlay-050: target stays opaque (min alpha 255)
+[harness] ok   mirror overlay-100: matches the per-pixel definition (max diff 1)
+[harness] ok   mirror overlay-100: target stays opaque (min alpha 255)
+[harness] ok   exact optical checks left no GL error
+[harness] -- baseline
+[harness] video media.auto.4a619257 activation 1 at 3.38 s
+[harness] ok   two modes in the catalog
+[harness] -- quality original
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mirror HUD
+[harness] ok   basic_mirror: ready and reported
+[harness] ok   basic_mirror: telemetry belongs to this mode
+[harness] ok   basic_mirror: 1 control row(s) shown, got 1
+[harness] ok   basic_mirror: first control LAYOUT
+[harness] ok   basic_mirror: second control matches applicability
+[harness] ok   basic_mirror: one pass, one draw call (12 vertices)
+[harness] basic_mirror HUD: MIRROR X  2 COPIES / VERTICAL SEAM | LAYOUT = X
+[harness] -- capture basic_mirror-x
+[harness] capture basic_mirror-x
+[harness] -- focus row 0
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudFocus: focus -> interactive.region#0
+[notice ] HudInteractive: axis 0 step 1 applied
+[harness] -- layout y
+[harness] ok   HUD row steps Mirror Layout to y
+[harness] ok   basic_mirror: ready and reported
+[harness] ok   basic_mirror: telemetry belongs to this mode
+[harness] ok   basic_mirror: 1 control row(s) shown, got 1
+[harness] ok   basic_mirror: first control LAYOUT
+[harness] ok   basic_mirror: second control matches applicability
+[harness] ok   basic_mirror: one pass, one draw call (12 vertices)
+[harness] basic_mirror HUD: MIRROR Y  2 COPIES / HORIZONTAL SEAM | LAYOUT = Y
+[harness] -- capture basic_mirror-y
+[harness] capture basic_mirror-y
+[notice ] HudInteractive: axis 0 step 1 applied
+[harness] -- layout xy
+[harness] ok   HUD row steps Mirror Layout to xy
+[harness] ok   basic_mirror: ready and reported
+[harness] ok   basic_mirror: telemetry belongs to this mode
+[harness] ok   basic_mirror: 1 control row(s) shown, got 1
+[harness] ok   basic_mirror: first control LAYOUT
+[harness] ok   basic_mirror: second control matches applicability
+[harness] ok   basic_mirror: one pass, one draw call (24 vertices)
+[harness] basic_mirror HUD: MIRROR XY  4 COPIES / TWO SEAMS | LAYOUT = XY
+[harness] -- capture basic_mirror-xy
+[harness] capture basic_mirror-xy
+[notice ] HudInteractive: axis 0 step 1 applied
+[harness] -- layout overlay-050
+[harness] ok   HUD row steps Mirror Layout to overlay-050
+[harness] ok   basic_mirror: ready and reported
+[harness] ok   basic_mirror: telemetry belongs to this mode
+[harness] ok   basic_mirror: 2 control row(s) shown, got 2
+[harness] ok   basic_mirror: first control LAYOUT
+[harness] ok   basic_mirror: second control matches applicability
+[harness] ok   basic_mirror: one pass, one draw call (12 vertices)
+[harness] basic_mirror HUD: FLIP X OVERLAY  2 LAYERS / BLEND 50% FLIPPED | LAYOUT = FLIP X OVERLAY | OVERLAY OPACITY = 50 %
+[harness] -- capture basic_mirror-overlay-050
+[harness] capture basic_mirror-overlay-050
+[harness] -- focus row 1
+[notice ] HudFocus: focus -> interactive.region#1
+[notice ] HudInteractive: axis 1 step 1 applied
+[notice ] HudInteractive: axis 1 step 1 applied
+[notice ] HudInteractive: axis 1 step 1 applied
+[notice ] HudInteractive: axis 1 step 1 applied
+[notice ] HudInteractive: axis 1 step 1 applied
+[notice ] HudInteractive: axis 1 step 1 applied
+[notice ] HudInteractive: axis 1 step 1 applied
+[harness] -- opacity max
+[harness] ok   opacity clamps at 100 %
+[harness] -- capture basic_mirror-overlay-100
+[harness] capture basic_mirror-overlay-100
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[notice ] HudInteractive: axis 1 step -1 applied
+[harness] -- opacity min
+[harness] ok   opacity clamps at 0 %
+[harness] -- capture basic_mirror-overlay-000
+[harness] capture basic_mirror-overlay-000
+[harness] -- focus row 0
+[notice ] HudFocus: focus -> universal.primary_state
+[notice ] HudFocus: focus -> controls.fullscreen
+[notice ] HudFocus: focus -> controls.menu
+[notice ] HudFocus: focus -> universal.scene_title
+[notice ] HudFocus: focus -> universal.media_title
+[notice ] HudFocus: focus -> interactive.region#0
+[notice ] HudInteractive: axis 0 step -1 applied
+[harness] -- leave overlay
+[harness] ok   opacity row disappears outside the overlay
+[harness] ok   inapplicable opacity cannot be stepped
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- check
+[harness] ok   mechanical_iris: ready and reported
+[harness] ok   mechanical_iris: telemetry belongs to this mode
+[harness] ok   mechanical_iris: 2 control row(s) shown, got 2
+[harness] ok   mechanical_iris: first control SYMMETRY
+[harness] ok   mechanical_iris: second control matches applicability
+[harness] ok   mechanical_iris: one pass, one draw call (2850 vertices)
+[harness] mechanical_iris HUD: ORDER 6  OPEN 29% / OPEN  PHASE 60 DEG  +2 | SYMMETRY = 6 | APERTURE TRAVEL = 70 %
+[harness] -- capture mechanical_iris-a
+[harness] capture mechanical_iris-a
+[harness] -- capture mechanical_iris-b
+[harness] capture mechanical_iris-b
+[harness] -- remember
+[harness] -- capture mechanical_iris-c
+[harness] capture mechanical_iris-c
+[harness] -- live telemetry
+[harness] ok   mechanical_iris: primary schematic follows the animation
+[harness] -- focus row 0
+[harness] -- remember
+[harness] -- step
+[notice ] HudInteractive: axis 0 step 1 applied
+[harness] -- check
+[harness] ok   mechanical_iris: HUD row 0 steps its control
+[harness] -- focus row 1
+[notice ] HudFocus: focus -> interactive.region#1
+[harness] -- remember
+[harness] -- step
+[notice ] HudInteractive: axis 1 step 1 applied
+[harness] -- check
+[harness] ok   mechanical_iris: HUD row 1 steps its control
+[harness] -- high settings
+[harness] -- clamped high
+[harness] ok   mechanical_iris: control 0 clamps high
+[harness] ok   mechanical_iris: control 1 clamps high
+[harness] -- capture mechanical_iris-high
+[harness] capture mechanical_iris-high
+[harness] -- low settings
+[harness] -- clamped low
+[harness] ok   mechanical_iris: control 0 clamps low
+[harness] ok   mechanical_iris: control 1 clamps low
+[harness] -- capture mechanical_iris-low
+[harness] capture mechanical_iris-low
+[harness] -- restore
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- reseed
+[harness] ok   reseed accepted
+[harness] ok   mirror reseed picks another curated layout
+[harness] -- check
+[harness] ok   reseed did not restart video
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- reseed
+[harness] ok   reseed accepted
+[harness] ok   reseed changes the layout, keeps controls
+[harness] -- check
+[harness] ok   reseed did not restart video
+[harness] -- capture mechanical_iris-reseeded
+[harness] capture mechanical_iris-reseeded
+[harness] -- remember
+[harness] -- video continued
+[harness] video [media.auto.4a619257 activation 1 at 22.15 s] -> [media.auto.4a619257 activation 1 at 27.40 s]
+[harness] ok   same decoder service, playhead progressing, no reload from mode/parameter changes
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- next media
+2026-11-30 22:32:41.780 experience_runtime[6830:5709594] video file loaded at 960 x 540 @ 30.000000 fps
+[harness] ok   NextMedia accepted
+[harness] -- check
+[harness] media media.auto.731d3e18 960x540
+[harness] ok   media change 0: new clip, scene ready
+[harness] -- capture media-0
+[harness] capture media-0
+[harness] -- next media
+2026-11-30 22:32:44.642 experience_runtime[6830:5709756] video file loaded at 960 x 540 @ 29.970030 fps
+[harness] ok   NextMedia accepted
+[harness] -- check
+[harness] media media.auto.29d9e437 960x540
+[harness] ok   media change 1: new clip, scene ready
+[harness] -- capture media-1
+[harness] capture media-1
+[harness] -- next media
+2026-11-30 22:32:47.951 experience_runtime[6830:5709594] video file loaded at 960 x 540 @ 29.970030 fps
+[harness] ok   NextMedia accepted
+[harness] -- check
+[harness] media media.auto.f26fab29 960x540
+[harness] ok   media change 2: new clip, scene ready
+[harness] -- next media
+2026-11-30 22:32:50.106 experience_runtime[6830:5709595] video file loaded at 960 x 540 @ 24.000000 fps
+[harness] ok   NextMedia accepted
+[harness] -- check
+[harness] media media.auto.768dc974 960x540
+[harness] ok   media change 3: new clip, scene ready
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- max controls
+[harness] -- quality setting performance
+[harness] ok   renderQuality = performance
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[notice ] AdaptiveQuality: "symbiotic-optics" [basic_mirror]: "performance" is unavailable; using "original" (fallback)
+[harness] -- check tier
+[harness] ok   basic_mirror setting performance -> original
+[harness] ok   requested controls untouched by quality
+[harness] basic_mirror original: FLIP X OVERLAY  2 LAYERS / BLEND 50% FLIPPED | FLIP X OVERLAY | vertices 12 regions 2 overdraw 2.00
+[harness] -- quality setting balanced
+[harness] ok   renderQuality = balanced
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[notice ] AdaptiveQuality: "symbiotic-optics" [basic_mirror]: "balanced" is unavailable; using "original" (fallback)
+[harness] -- check tier
+[harness] ok   basic_mirror setting balanced -> original
+[harness] ok   requested controls untouched by quality
+[harness] basic_mirror original: FLIP X OVERLAY  2 LAYERS / BLEND 50% FLIPPED | FLIP X OVERLAY | vertices 12 regions 2 overdraw 2.00
+[harness] -- quality setting original
+[harness] ok   renderQuality = original
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[harness] -- check tier
+[harness] ok   basic_mirror setting original -> original
+[harness] ok   requested controls untouched by quality
+[harness] basic_mirror original: FLIP X OVERLAY  2 LAYERS / BLEND 50% FLIPPED | FLIP X OVERLAY | vertices 12 regions 2 overdraw 2.00
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- max controls
+[harness] -- quality setting performance
+[harness] ok   renderQuality = performance
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[notice ] AdaptiveQuality: "symbiotic-optics" -> aggressive (fixed setting)
+[harness] -- check tier
+[harness] ok   mechanical_iris setting performance -> aggressive
+[harness] ok   requested controls untouched by quality
+[harness] mechanical_iris aggressive: ORDER 8  OPEN 0% / CLOSED  PHASE 315 DEG | 8 | vertices 1272 regions 66 overdraw 1.39
+[harness] -- capture quality-mechanical_iris-aggressive
+[harness] capture quality-mechanical_iris-aggressive
+[harness] -- quality setting balanced
+[harness] ok   renderQuality = balanced
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[notice ] AdaptiveQuality: "symbiotic-optics" -> balanced (fixed setting)
+[harness] -- check tier
+[harness] ok   mechanical_iris setting balanced -> balanced
+[harness] ok   requested controls untouched by quality
+[harness] mechanical_iris balanced: ORDER 8  OPEN 36% / OPENING  PHASE 281 DEG  +1 | 8 | vertices 2538 regions 131 overdraw 1.46
+[harness] -- capture quality-mechanical_iris-balanced
+[harness] capture quality-mechanical_iris-balanced
+[harness] -- quality setting original
+[harness] ok   renderQuality = original
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[notice ] AdaptiveQuality: "symbiotic-optics" -> original (fixed setting)
+[harness] -- check tier
+[harness] ok   mechanical_iris setting original -> original
+[harness] ok   requested controls untouched by quality
+[harness] mechanical_iris original: ORDER 8  OPEN 61% / OPEN  PHASE 270 DEG  +2 | 8 | vertices 3804 regions 196 overdraw 1.53
+[harness] -- capture quality-mechanical_iris-original
+[harness] capture quality-mechanical_iris-original
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- quality setting dynamic
+[harness] ok   renderQuality = dynamic
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[notice ] AdaptiveQuality: watching "symbiotic-optics" [mechanical_iris]: effective original, 3 eligible
+[harness] -- injected load -> balanced
+[notice ] AdaptiveQuality: request #1 "symbiotic-optics" original -> balanced (frame time)
+[notice ] AdaptiveQuality: request #1 applied: effective balanced
+[harness] -- injected load -> aggressive
+[notice ] AdaptiveQuality: request #2 "symbiotic-optics" balanced -> aggressive (frame time)
+[notice ] AdaptiveQuality: request #2 applied: effective aggressive
+[harness] -- check
+[harness] ok   dynamic reached the aggressive path
+[harness] -- injected recovery -> original
+[notice ] AdaptiveQuality: request #3 "symbiotic-optics" aggressive -> balanced (recovery)
+[notice ] AdaptiveQuality: request #3 applied: effective balanced
+[notice ] AdaptiveQuality: request #4 "symbiotic-optics" balanced -> original (recovery)
+[notice ] AdaptiveQuality: request #4 applied: effective original
+[harness] -- quality setting original
+[harness] ok   renderQuality = original
+[notice ] Installation: settings saved to /Users/joseconchello/openFrameworks/apps/myApps/EcopunkVideoCollage/docs/reviews/symbiotic-optics-two-mode-evidence/settings.json
+[harness] -- remember controls
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 1: textures=31 fbos=1 programs=2 buffers=4 rssMiB=142.7
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 2: textures=31 fbos=1 programs=2 buffers=4 rssMiB=140.8
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 3: textures=31 fbos=1 programs=2 buffers=4 rssMiB=130.6
+[harness] ok   cycle 3: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 4: textures=31 fbos=1 programs=2 buffers=4 rssMiB=142.9
+[harness] ok   cycle 4: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 5: textures=31 fbos=1 programs=2 buffers=4 rssMiB=141.2
+[harness] ok   cycle 5: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 6: textures=31 fbos=1 programs=2 buffers=4 rssMiB=142.9
+[harness] ok   cycle 6: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 7: textures=31 fbos=1 programs=2 buffers=4 rssMiB=141.1
+[harness] ok   cycle 7: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 8: textures=31 fbos=1 programs=2 buffers=4 rssMiB=141.0
+[harness] ok   cycle 8: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 9: textures=31 fbos=1 programs=2 buffers=4 rssMiB=143.0
+[harness] ok   cycle 9: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 10: textures=31 fbos=1 programs=2 buffers=4 rssMiB=142.9
+[harness] ok   cycle 10: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 11: textures=31 fbos=1 programs=2 buffers=4 rssMiB=141.1
+[harness] ok   cycle 11: program and FBO counts stable
+[harness] -- leave
+[notice ] SceneManager: NextScene accepted: "symbiotic-optics" -> "temporal-seismograph"
+[notice ] SceneManager: scene "temporal-seismograph" is now the active owner
+[harness] -- return
+[notice ] SceneManager: PreviousScene accepted: "temporal-seismograph" -> "symbiotic-optics"
+[notice ] SceneManager: scene "symbiotic-optics" is now the active owner
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- resources
+[harness] lifecycle 12: textures=31 fbos=1 programs=2 buffers=4 rssMiB=141.6
+[harness] ok   cycle 12: program and FBO counts stable
+[harness] ok   buffer objects not accumulating (4 -> 4)
+[harness] ok   resident memory growth over 10 cycles 0.7 MiB
+[harness] ok   controls survive deactivation
+[harness] -- mode basic_mirror
+[harness] ok   select basic_mirror
+[harness] -- reset window
+[harness] -- fps
+[harness] app (HUD visible, vsync) basic_mirror: 30.0 fps
+[harness] -- mode mechanical_iris
+[harness] ok   select mechanical_iris
+[harness] -- reset window
+[harness] -- fps
+[harness] app (HUD visible, vsync) mechanical_iris: 30.0 fps
+[harness] -- timings
+[harness] timing baseline (video drawn once, full frame): 0.133 ms/frame
+[harness] timing basic_mirror tier 0: 0.240 ms/frame (CPU+GPU, glFinish), descriptors 0.0017 ms, passes 1, draw calls 1, vertices avg 12 max 12, regions max 2, overdraw max 2.00, allocs/frame 0.0, allocs/schematic 1.0
+[harness] timing mechanical_iris tier 0: 0.233 ms/frame (CPU+GPU, glFinish), descriptors 0.0352 ms, passes 1, draw calls 1, vertices avg 3804 max 3804, regions max 196, overdraw max 1.53, allocs/frame 0.0, allocs/schematic 1.0
+[harness] timing mechanical_iris tier 1: 0.199 ms/frame (CPU+GPU, glFinish), descriptors 0.0230 ms, passes 1, draw calls 1, vertices avg 2538 max 2538, regions max 131, overdraw max 1.46, allocs/frame 0.0, allocs/schematic 1.0
+[harness] timing mechanical_iris tier 2: 0.167 ms/frame (CPU+GPU, glFinish), descriptors 0.0114 ms, passes 1, draw calls 1, vertices avg 1272 max 1272, regions max 66, overdraw max 1.39, allocs/frame 0.0, allocs/schematic 0.0
+[harness] ok   timing runs left no GL error
+[harness] -- GL errors
+[harness] ok   no GL error in any runtime frame
+[harness] RESULT 144/144 checks passed
