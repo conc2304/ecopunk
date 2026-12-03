@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "skinId": "abyssal-bioluminescence",
   "displayName": "Abyssal Bioluminescence",
-  "skinVersion": "1.0.0",
+  "skinVersion": "2.0.0",
   "blueprintId": "ecopunk-hud-blueprint",
-  "blueprintVersion": 2,
+  "blueprintVersion": 3,
   "assets": {
     "shell": {
       "path": "shell.png",
