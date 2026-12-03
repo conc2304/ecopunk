@@ -276,6 +276,15 @@ public:
 	void onMediaChanged() { rebuild(mode_); } // crossfade to a fresh layout; renderer clears history
 
 	// -- dials (per mode, normalized 0..1; persist across mode transitions; reset() restores defaults) --
+	// -- ENERGY (in-code dial, not on the HUD): one global tempo for every mode. Normalised 0..1, 0.5 = the house tempo.
+	// It scales the simulation clock of all motion / pacing (policy moves, drifts, sweeps, timers, vacancy, zoom, coherence,
+	// effect lifetimes); mode auto-cycle dwell and mode-change ghost fades stay on wall-clock time. Deterministic: only the
+	// per-step dt is scaled. Env override (scene): EXPERIENCE_RUNTIME_SHRED_ENERGY=0..1.
+	static constexpr float kHouseTempo = 0.5f;   // time scale at energy 0.5 (the modes used to run at 1.0 and read too fast)
+	static constexpr float kEnergyRange = 4.f;   // energy 0 -> /4, energy 1 -> x4 relative to the house tempo
+	void setEnergy(float e) { energy_ = clamp01(e); }
+	float energy() const { return energy_; }
+	float timeScale() const { return kHouseTempo * std::pow(kEnergyRange, (energy_ - 0.5f) * 2.f); }
 	void resetDials() { for (int m = 0; m < kModeCount; ++m) for (int d = 0; d < 2; ++d) dials[m][d] = spec(ModeId(m)).dial[d].def; }
 	void setDial(ModeId m, int d, float n) { if (d >= 0 && d < 2) dials[int(m)][d] = clamp01(n); }
 	float dial(ModeId m, int d) const { return (d >= 0 && d < 2) ? dials[int(m)][d] : 0.f; }
@@ -339,6 +348,7 @@ private:
 	std::vector<Fragment> frags, ghosts;
 	int nextId = 1;
 	float dials[kModeCount][2];
+	float energy_ = 0.5f;
 	bool autoCycle = true; std::vector<int> bag; float cycleTimer = 60.f;
 	std::vector<int> prim;   // primary (base) fragment indices
 	std::vector<int> order;  // dest order for packed-strip modes (fragment indices)
@@ -608,7 +618,8 @@ private:
 	}
 
 	// ---------------------------------------------------------------------------------------------
-	void stepOnce(float dt) {
+	void stepOnce(float realDt) {
+		const float dt = realDt * timeScale(); // ENERGY: simulation time; wall-clock only for auto-cycle + ghost fades
 		clock += dt; modeClock += dt;
 		for (auto& f : frags) { f.px = f.py = f.pw = f.ph = f.pcx = f.pcy = f.pzoom = 0; }
 		stepMode(dt);
@@ -621,9 +632,9 @@ private:
 		stepEffects(dt);
 		finalize();
 		enforceEffectArea();
-		stepGhosts(dt);
+		stepGhosts(realDt);
 		computeTelemetry();
-		autoCycleStep(dt);
+		autoCycleStep(realDt);
 	}
 
 	// ---- per-mode step -----------------------------------------------------------------------------

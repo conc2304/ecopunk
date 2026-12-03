@@ -138,9 +138,22 @@ static void testAspectAndDt() {
 	for (auto& f : e.fragments()) if (f.visible) CHECK(f.u1 <= 1.0001f && f.u0 >= -1e-4f, "portrait uv");
 }
 
+static void testEnergy() {
+	CHECK(Engine().energy() == 0.5f, "default energy is the house tempo");
+	Engine a; a.setEnergy(0.f); Engine b; b.setEnergy(0.5f); Engine c; c.setEnergy(1.f); Engine d; d.setEnergy(7.f);
+	CHECK(a.timeScale() < b.timeScale() && b.timeScale() < c.timeScale() && d.energy() == 1.f, "energy is monotonic and clamped (%.3f %.3f %.3f)", a.timeScale(), b.timeScale(), c.timeScale());
+	CHECK(std::fabs(b.timeScale() - 0.5f) < 1e-4f, "house tempo is slower than the old 1.0x (%.3f)", b.timeScale());
+	// more energy = more motion over the same wall-clock time; identical energy replays identically
+	auto motion = [](float energy, uint64_t seed) { Engine e; e.configure(1280, 720, false, seed); e.setAutoCycle(false); e.setEffectsEnabled(false); e.setMode(ModeId::SHRED); e.setEnergy(energy);
+		double sum = 0; std::vector<float> prev; for (int i = 0; i < 60 * 40; ++i) { e.update(1.f / 60); if (i % 30) continue; const auto& fr = e.fragments(); if (prev.size() == fr.size()) for (size_t k = 0; k < fr.size(); ++k) sum += std::fabs(fr[k].dx - prev[k]); prev.assign(fr.size(), 0.f); for (size_t k = 0; k < fr.size(); ++k) prev[k] = fr[k].dx; } return sum; };
+	const double lo = motion(0.f, 5), mid = motion(0.5f, 5), hi = motion(1.f, 5);
+	std::printf("energy motion over 40 s: 0.0 -> %.0f, 0.5 -> %.0f, 1.0 -> %.0f\n", lo, mid, hi);
+	CHECK(lo < mid && mid < hi, "energy speeds movement up and slows it down");
+	CHECK(motion(0.5f, 5) == mid, "same energy + seed replays identically");
+}
 int main() {
 	testModes(); testDials(); testDeterminism(); testUvBounds(); testCoherenceCeilingAndInterruption();
-	testEffectCapStress(); testGovernorSafetyNet(); testBoundedGrowth(); testPiProfile(); testAspectAndDt();
+	testEffectCapStress(); testGovernorSafetyNet(); testBoundedGrowth(); testPiProfile(); testAspectAndDt(); testEnergy();
 	std::printf(g_fail ? "FAILED (%d)\n" : "ALL PASSED\n", g_fail);
 	return g_fail ? 1 : 0;
 }

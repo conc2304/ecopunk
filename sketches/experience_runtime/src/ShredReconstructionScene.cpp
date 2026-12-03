@@ -103,6 +103,7 @@ void ShredReconstructionScene::setup(const SceneServices& services) {
 	// Mode cycling is scheduled by the runtime (installation modeAutoCycle -> SceneCommand::NextMode), not by
 	// the scene. The env var remains a development-only opt-in to the engine's own legacy timer.
 	engine_.setAutoCycle(false);
+	if (const char* en = env("EXPERIENCE_RUNTIME_SHRED_ENERGY")) engine_.setEnergy(std::strtof(en, nullptr)); // in-code tempo dial, 0..1 (0.5 = house tempo)
 	if (const char* a = env("EXPERIENCE_RUNTIME_SHRED_AUTOCYCLE")) engine_.setAutoCycle(std::strcmp(a, "0") != 0);
 	if (const char* m = env("EXPERIENCE_RUNTIME_SHRED_MODE")) {
 		for (int i = 0; i < shred::kModeCount; ++i) if (std::strcmp(shred::spec(ModeId(i)).key, m) == 0) { engine_.setMode(ModeId(i)); if (!env("EXPERIENCE_RUNTIME_SHRED_AUTOCYCLE")) engine_.setAutoCycle(false); }
