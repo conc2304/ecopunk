@@ -59,6 +59,9 @@ public:
 	};
 	struct Config {
 		std::string mediaRoot;   // scanned for playable files (.mp4 today)
+		// Optional second root owned by the device (clips uploaded on the Pi; see SharedMediaRoot.h). Its files
+		// join the catalog as "local/<file>", so ids never collide with a deployed clip. Empty/missing = none.
+		std::string localMediaRoot;
 		std::string catalogPath; // optional; empty = auto-synthesized catalog only
 		float holdDurationSeconds = 30.0f;  // minimum dwell per selection
 		float maxDwellSeconds = 120.0f;     // long-clip viewing window (see VideoSelectionPolicy.h)
@@ -177,6 +180,9 @@ private:
 
 	uint64_t activationCount_ = 0;
 	std::string mediaRoot_;
+	std::string localMediaRoot_;
+	// mediaRoot_ or localMediaRoot_ joined with the catalog relativePath ("local/" prefix = the local root).
+	std::string absolutePathFor(const std::string& relativePath) const;
 	std::vector<MediaMetadata> catalog_;
 	VideoSelectionPolicy policy_;
 	std::unique_ptr<IVideoDecoder> decoder_;

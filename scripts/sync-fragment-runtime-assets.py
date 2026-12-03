@@ -39,6 +39,9 @@ CANON_ROOT = REPO_ROOT / "sketches" / "fragment-trail" / "data"
 MANAGED_FILES = {
     "fragment-trail": {"shaders/bg_dim.glsl": "shaders/bg_dim.glsl"},
     "experience_runtime": {"shaders/bg_dim.glsl": "shaders/fragment-trail/bg_dim.glsl"},
+    # scene-capture links the same Fragment scene as the runtime, so it reads the same path (not a default target:
+    # its own make rule syncs it).
+    "scene-capture": {"shaders/bg_dim.glsl": "shaders/fragment-trail/bg_dim.glsl"},
 }
 
 DEFAULT_SKETCHES = [

@@ -24,6 +24,18 @@ inline std::string profilesPath() {
 	return ofToDataPath("../../../../assets/shared/blob/blob-detection-profiles.json", true);
 }
 
+// Device-local presets (clips uploaded on the Pi; assets/local, see video-playback/SharedMediaRoot.h). Read-only
+// overlay: a media id found here wins over the deployed file, and a missing file is normal. Never written by the
+// runtime. ECOPUNK_LOCAL_ASSETS relocates the tree (same variable SharedMediaRoot.h reads).
+inline std::string localProfilesPath() {
+	if (const char * e = std::getenv("ECOPUNK_LOCAL_ASSETS")) {
+		if (*e != '\0') {
+			return std::string(e) + "/blob/blob-detection-profiles.json";
+		}
+	}
+	return ofToDataPath("../../../../assets/local/blob/blob-detection-profiles.json", true);
+}
+
 // float -> double with 6 decimals, so 0.0008f is stored as 0.0008 rather
 // than 0.000800000038.
 inline double tidy(float v) {

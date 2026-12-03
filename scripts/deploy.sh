@@ -129,7 +129,8 @@ echo
 # ------------------------------------------------------------
 # Every scene, mode or video without an image gets one here, on this machine,
 # so the rsync below ships it. Existing images are left alone. New scenes and
-# modes need a local runtime build and open a window while captured (macOS).
+# modes are captured by the small sketches/scene-capture host (built only if out of date; never the
+# full runtime) and open a window while captured (macOS).
 # Problems warn and never stop the deploy; missing images show as placeholders.
 
 if [[ "$DRY_RUN" == "0" && "$SKIP_THUMBNAILS" == "0" ]]; then
@@ -156,6 +157,11 @@ RSYNC_CMD=(
     --exclude '.git/'
     --exclude '.claude/'
     --exclude 'deploy.local.env'
+
+    # assets/local belongs to the device: clips uploaded or imported on the Pi, their Blob presets, clip-activity
+    # and thumbnails. Excluded paths are never sent and (without --delete-excluded) never deleted, so neither a
+    # normal deploy nor --clean can touch them.
+    --exclude '/assets/local/'
 )
 
 # Delete stale remote source files only when requested.

@@ -6,6 +6,7 @@
 #include "RenderScaleProfiles.h"
 #include "AdaptiveTelemetryAdapter.h"
 #include "MediaPortalLaunch.h"
+#include "SharedMediaRoot.h"
 #include "ExperienceSettingsPageView.h"
 #include "MediaUploadScreenView.h"
 #include "MediaImportScreenView.h"
@@ -676,6 +677,8 @@ void ExperienceRuntime::setup() {
 	// activated below.
 	VideoPlaybackService::Config videoConfig;
 	videoConfig.mediaRoot = ofToDataPath("../../../../assets/shared/media", true);
+	// Clips uploaded on this device live outside the deployed tree (assets/local), so a deployment never touches them.
+	videoConfig.localMediaRoot = ecopunk::localMediaRoot();
 	// Dwell policy (VideoSelectionPolicy.h): 30 s minimum dwell; long clips
 	// (> 2 x 120 s) play 120 s resume windows that advance across visits.
 	videoConfig.holdDurationSeconds = 30.0f;
@@ -774,6 +777,7 @@ void ExperienceRuntime::setup() {
 	{ // HUD-007: pre-generated catalog thumbnails (tools/thumbnails); nothing is generated at runtime.
 		const char* root = std::getenv("EXPERIENCE_RUNTIME_THUMBNAIL_ROOT");
 		thumbnails_.setRoot(root && *root ? std::string(root) : ofToDataPath("../../../../assets/shared/thumbnails", true));
+		thumbnails_.setFallbackRoot(ecopunk::localAssetsRoot() + "/thumbnails"); // device-local clips (media/ keys only)
 	}
 
 	// HUD-004 first shell-only skin loader. HUD asset paths reach the
@@ -793,6 +797,7 @@ void ExperienceRuntime::setup() {
 		// Shell palettes must be loaded before the first applySkin() below.
 		loadShellPalettes(ofToDataPath("../../../../assets/hud/themes/shell-palettes.json", true));
 		loadClipActivity(ofToDataPath("../../../../assets/shared/clip-activity/clip-activity.json", true));
+		loadClipActivity(ecopunk::localAssetsRoot() + "/clip-activity/clip-activity.json", /*append=*/true);
 
 		// Skin selection. EXPERIENCE_RUNTIME_HUD_SKIN (explicit) wins and fixes
 		// the skin; otherwise, on normal runs, the day/night schedule picks it
@@ -1153,15 +1158,18 @@ void ExperienceRuntime::loadShellPalettes(const std::string& path) {
 	ofLogNotice("HudSkin") << "shell palettes loaded from " << path << " (" << shellPalettes_.size() << " skin(s))";
 }
 
-void ExperienceRuntime::loadClipActivity(const std::string& path) {
-	clipActivityIndex_.clear();
-	clipActivityEnabled_ = false;
+void ExperienceRuntime::loadClipActivity(const std::string& path, bool append) {
+	if (!append) {
+		clipActivityIndex_.clear();
+		clipActivityEnabled_ = false;
+	}
 	const char* off = std::getenv("EXPERIENCE_RUNTIME_CLIP_ACTIVITY");
 	if (off != nullptr && std::string(off) == "0") {
 		ofLogNotice("ClipActivity") << "disabled (EXPERIENCE_RUNTIME_CLIP_ACTIVITY=0)";
 		return;
 	}
 	if (!ofFile::doesFileExist(path, false)) {
+		if (append) return; // the device-local file only exists after the first upload
 		ofLogNotice("ClipActivity") << "no clip-activity file at " << path << "; scene.visual.activity stays unavailable unless the live probe is enabled";
 		return;
 	}

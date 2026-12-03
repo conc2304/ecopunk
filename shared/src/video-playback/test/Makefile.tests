@@ -71,7 +71,20 @@ STM_SRC = video_startup_media_tests.cpp ../VideoPlaybackService.cpp ../OfVideoDe
 	../MediaCatalogJsonLoader.cpp ../VideoSelectionPolicy.cpp
 STM_BIN = video_startup_media_tests
 
-.PHONY: test test-activation test-startup-media clean
+# -- test-local-root: the device-local media root (assets/local). Same OF-linked fake-decoder harness; not part of `test`.
+LMR_SRC = video_local_root_tests.cpp ../VideoPlaybackService.cpp ../OfVideoDecoder.cpp ../MediaCatalog.cpp \
+	../MediaCatalogJsonLoader.cpp ../VideoSelectionPolicy.cpp
+LMR_BIN = video_local_root_tests
+
+.PHONY: test test-activation test-startup-media test-local-root clean
+
+test-local-root: $(LMR_BIN)
+	./$(LMR_BIN)
+
+$(LMR_BIN): $(LMR_SRC) ../VideoPlaybackService.h ../VideoSelectionPolicy.h
+	c++ -std=c++17 -stdlib=libc++ -DUSE_FMOD=0 -D__MACOSX_CORE__ -Wall -x objective-c++ $(ACT_OF_INCLUDES) -I.. -I../.. \
+		$(LMR_SRC) -x none -mmacosx-version-min=10.15 $(ACT_FRAMEWORKS) $(ACT_LIBS) -lobjc -o $@
+
 
 test-activation: $(ACT_BIN)
 	./$(ACT_BIN)

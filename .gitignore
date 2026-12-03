@@ -36,3 +36,6 @@ docs/reviews/adaptive-mode-quality-evidence/source-and-build-sha256.txt
 docs/reviews/adaptive-mode-quality-evidence/pill-rows-resize/desktop-optical.log
 docs/reviews/adaptive-quality-mosaic-shred-evidence/*.png
 docs/reviews/adaptive-runtime-phase2-evidence/
+
+# Device-local assets (Pi uploads); never part of a deployment. See shared/src/video-playback/SharedMediaRoot.h
+/assets/local/

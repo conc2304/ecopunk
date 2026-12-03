@@ -38,7 +38,8 @@ sys.path.insert(0, str(ROOT / "tools/blob-calibration"))
 import blobcal as bc  # noqa: E402
 import calibrate_clip as cc  # noqa: E402
 
-# INGEST_ASSETS_DIR redirects publication to another assets/shared tree (used by tests; never set in production).
+# INGEST_ASSETS_DIR redirects publication to another assets tree (tests; the on-device portal/import services point
+# it at assets/local). Unset = the deployed assets/shared tree, which only a developer's checkout publishes into.
 _ASSETS = Path(os.environ["INGEST_ASSETS_DIR"]).resolve() if os.environ.get("INGEST_ASSETS_DIR") else ROOT / "assets/shared"
 MEDIA = _ASSETS / "media"
 PROFILES = _ASSETS / "blob/blob-detection-profiles.json"
@@ -68,9 +69,16 @@ def fnv1a32_hex(s):
     return "%08x" % h
 
 
+# Clips published into the device-local tree (assets/local, see shared/src/video-playback/SharedMediaRoot.h) are
+# catalogued by the runtime as "local/<file>"; the id must be computed from that same path.
+LOCAL_ASSETS = Path(os.environ["ECOPUNK_LOCAL_ASSETS"]).resolve() if os.environ.get("ECOPUNK_LOCAL_ASSETS") else ROOT / "assets/local"
+ID_PREFIX = "local/" if _ASSETS == LOCAL_ASSETS else ""
+
+
 def media_id(rel):
-    """Same scheme as MediaCatalog::synthesizeMediaId (fnv1a32 of the path under assets/shared/media)."""
-    return "media.auto." + fnv1a32_hex(rel)
+    """Same scheme as MediaCatalog::synthesizeMediaId (fnv1a32 of the path under the media root; "local/" + file
+    for the device-local tree)."""
+    return "media.auto." + fnv1a32_hex(ID_PREFIX + rel)
 
 
 def detector_source_hash():
@@ -443,8 +451,12 @@ def main():
     if "/" in name or not name.lower().endswith(".mp4") or name.startswith("."):
         print("error: --name must be a plain file name ending in .mp4", file=sys.stderr)
         return 2
+    if ID_PREFIX and (ROOT / "assets/shared/media" / name).exists():
+        print(f"error: {name} is already a deployed clip; choose another --name (device-local clips never replace deployed ones)",
+              file=sys.stderr)
+        return 2
     if (MEDIA / name).exists() and not args.replace:
-        print(f"error: {name} already exists in assets/shared/media (use --replace to overwrite it; its profile is re-calibrated)",
+        print(f"error: {name} already exists in {MEDIA.parent.name}/media (use --replace to overwrite it; its profile is re-calibrated)",
               file=sys.stderr)
         return 2
 

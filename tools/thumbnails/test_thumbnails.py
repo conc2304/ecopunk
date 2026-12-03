@@ -48,6 +48,31 @@ class ThumbnailTests(unittest.TestCase):
         # Reported by VideoPlaybackService::catalogItems() for this file name.
         self.assertEqual(t.media_id("Melting_Flower.mp4"), "media.auto.768dc974")
 
+    def test_device_local_tree_uses_the_local_prefixed_id(self):
+        # The runtime catalogues clips in assets/local as "local/<file>" (VideoPlaybackService); 0xeeed50ed is what
+        # shared/src/video-playback/test/video_local_root_tests.cpp reports for local/y.mp4, deployed y.mp4 is ed87f6cd.
+        self.assertEqual(t.media_id("y.mp4"), "media.auto.ed87f6cd")
+        old = os.environ.get("THUMBNAIL_ASSETS_DIR"), os.environ.get("ECOPUNK_LOCAL_ASSETS")
+        try:
+            os.environ["THUMBNAIL_ASSETS_DIR"] = os.environ["ECOPUNK_LOCAL_ASSETS"] = str(self.dir)
+            self.assertEqual(t.media_id("y.mp4"), "media.auto.eeed50ed")
+        finally:
+            for k, v in zip(("THUMBNAIL_ASSETS_DIR", "ECOPUNK_LOCAL_ASSETS"), old):
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+    def test_media_only_generate_is_allowed_on_the_board(self):
+        # The board refuses scene/mode capture but makes clip thumbnails (device uploads); simulated here.
+        import unittest.mock as mock
+        with mock.patch.object(t.platform, "system", return_value="Linux"), mock.patch.object(t.platform, "machine", return_value="aarch64"), \
+                mock.patch.dict(os.environ, {"THUMBNAIL_ASSETS_DIR": str(self.dir)}), \
+                mock.patch.object(sys, "argv", ["thumbnails.py", "generate", "--media-only"]):
+            self.assertEqual(t.main(), 0)
+            self.assertTrue(self.out("Alpha_One.mp4").exists())
+        with mock.patch.object(t.platform, "system", return_value="Linux"), mock.patch.object(t.platform, "machine", return_value="aarch64"), \
+                mock.patch.dict(os.environ, {"THUMBNAIL_ASSETS_DIR": str(self.dir)}), \
+                mock.patch.object(sys, "argv", ["thumbnails.py", "generate"]):
+            self.assertEqual(t.main(), 2)
+
     def test_safe_id(self):
         self.assertEqual(t.safe_id("a b/c:d"), "a_b_c_d")
         self.assertEqual(t.safe_id("..x"), "_.x")

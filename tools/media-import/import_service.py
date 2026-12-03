@@ -72,7 +72,7 @@ class Service:
         library = Path(args.library_dir).expanduser() if args.pipeline == "trial" and args.library_dir else (
             self.state_dir / "library" if args.pipeline == "trial" else None)
         self.library = library
-        media_dir = (library / "media") if library else Path(os.environ.get("INGEST_ASSETS_DIR") or (HERE.parent.parent / "assets" / "shared")) / "media"
+        media_dir = (library / "media") if library else Path(os.environ.get("INGEST_ASSETS_DIR") or (HERE.parent.parent / "assets" / "local")) / "media"
         self.coord = core.Coordinator(self.store, procs or processors.default_processors(), library=library, media_dir=media_dir,
                                       on_change=self.dirty.set)
         self.coord.processing_enabled = args.mode == "process"
@@ -393,6 +393,8 @@ def main(argv=None):
     ap.add_argument("--close-grace", type=float, default=0.5)
     ap.add_argument("--exit-with-parent", action="store_true")
     args = ap.parse_args(argv)
+    # Same rule as the portal: publishing on the device writes assets/local, never the deployed assets/shared.
+    os.environ.setdefault("INGEST_ASSETS_DIR", str(HERE.parent.parent / "assets" / "local"))
     return Service(args).run()
 
 

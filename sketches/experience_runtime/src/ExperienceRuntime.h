@@ -413,7 +413,8 @@ private:
 	sceneactivity::VisualActivityPublisher sceneVisualActivityPublisher_; // OC-004: immutable snapshot -> HudFrameData::sceneVisualActivity
 	// OC-004 cost-effective path: per-clip activity curves measured offline (assets/shared/clip-activity/), looked up at
 	// the shared video's playhead. Publishes scene.visual.activity with no GL work; the live probe above wins when enabled.
-	void loadClipActivity(const std::string& path);
+	// append: add this file's curves to the ones already loaded (the device-local file after the deployed one).
+	void loadClipActivity(const std::string& path, bool append = false);
 	clipactivity::ClipActivityIndex clipActivityIndex_;
 	clipactivity::ClipActivityFeeder clipActivity_{clipActivityIndex_};
 	bool clipActivityEnabled_ = false; // curves loaded and EXPERIENCE_RUNTIME_CLIP_ACTIVITY != 0

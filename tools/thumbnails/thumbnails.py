@@ -2,10 +2,10 @@
 """Offline thumbnails for the HUD catalog (HUD-007 Stage 3). Development / ingest / deploy preparation
 only: the runtime just loads the PNGs, and nothing here runs on the Pi during playback.
 
-    thumbnails.py inventory                  refresh the scene/mode lists from the built runtime (macOS)
+    thumbnails.py inventory                  refresh the scene/mode lists from the scene-capture host (macOS)
     thumbnails.py generate                   make what is missing or stale
     thumbnails.py generate --missing-only    only items with no image at all (what deploy.sh runs)
-    thumbnails.py generate --media-only      media only (no runtime needed)
+    thumbnails.py generate --media-only      media only (no scene host needed)
     thumbnails.py generate --only media:Snail.mp4 --only scene:optical-lens --only mode:optical-lens/bounce
     thumbnails.py generate --force [...]     regenerate even if current (never over a curated/manual image)
     thumbnails.py verify [--strict]          preflight report; warnings only unless --strict
@@ -36,9 +36,18 @@ SPEC_VERSION = 1
 WIDTH, HEIGHT = 320, 180
 DEFAULT_POSITION = 0.30  # fraction of the clip
 CAPTURE_MEDIA = "Neon_Drip.mp4"  # the clip playing in every scene and mode capture
-CAPTURE_RECIPE = "clip=%s,settle=6s,seed=1234" % CAPTURE_MEDIA  # keep in step with hud_catalog_harness.cpp
-SKETCH = ROOT / "sketches/experience_runtime"
-HARNESS = SKETCH / "test/hud_catalog_desktop/run.sh"
+CAPTURE_RECIPE = "clip=%s,settle=6s,seed=1234" % CAPTURE_MEDIA  # keep in step with sketches/scene-capture/src/main.cpp
+# Scenes and modes are captured by a small host that links only the production scene classes, never the whole
+# application (sketches/scene-capture).
+HOST = ROOT / "sketches/scene-capture"
+HOST_BIN = HOST / "bin/scene-capture.app/Contents/MacOS/scene-capture"
+HOST_RUN_TIMEOUT = 1800  # seconds
+
+
+def local_assets_dir():
+    # The device-local tree (assets/local): clips uploaded on the Pi. scripts/deploy.sh never touches it.
+    d = os.environ.get("ECOPUNK_LOCAL_ASSETS")
+    return Path(d).resolve() if d else ROOT / "assets/local"
 
 
 def assets_dir():
@@ -71,7 +80,10 @@ def safe_id(s):
 
 
 def media_id(rel):
-    """MediaCatalog::synthesizeMediaId (fnv1a32 of the path under assets/shared/media)."""
+    """MediaCatalog::synthesizeMediaId (fnv1a32 of the path under the media root; the runtime catalogues the
+    device-local tree's clips as "local/<file>", so ids are computed from that path there)."""
+    if assets_dir() == local_assets_dir():
+        rel = "local/" + rel
     h = 2166136261
     for b in rel.encode():
         h = ((h ^ b) * 16777619) & 0xFFFFFFFF
@@ -209,50 +221,115 @@ def extract_frame(item, dest):
         raise RuntimeError("ffmpeg failed: " + (r.stderr.strip()[:200] or "no frame decoded"))
 
 
+def host_inputs():
+    """Every file the scene-capture host was compiled from, as the compiler recorded it (the .d files next to the
+    objects), plus the host's own sources and build config. None if the host has never been built. Files outside this
+    repository (openFrameworks itself) are not tracked."""
+    objdir = HOST / "obj"
+    d_files = sorted(objdir.rglob("*.d")) if objdir.is_dir() else []
+    if not d_files:
+        return None
+    files = set()
+    for d in d_files:
+        text = d.read_text(errors="replace").replace("\\\n", " ")
+        for tok in text.partition(":")[2].split():
+            if tok.endswith(":"):  # -MP adds an empty phony rule per header ("foo.h:")
+                continue
+            f = Path(os.path.normpath(HOST / tok))
+            if ROOT in f.parents:
+                files.add(f)
+    files |= {f for f in (HOST / "src").glob("*") if f.is_file() and not f.is_symlink()}
+    files |= {HOST / "config.make", HOST / "Makefile", HOST / "addons.make"}
+    return sorted(files)
+
+
 def source_hash():
-    """Fingerprint of the code a scene or mode can come from: when it changes, the inventory is re-read."""
+    """Fingerprint of the code the scene host was built from (None if never built): when it changes, the scene and
+    mode list is re-read. Unlike a hash of every source file, it ignores code no scene links (HUD, settings, other
+    sketches)."""
+    files = host_inputs()
+    if files is None:
+        return None
     h = hashlib.sha256()
-    roots = [ROOT / "shared/src"] + sorted(ROOT.glob("sketches/*/src"))
-    for f in sorted(f for r in roots for f in r.rglob("*") if f.suffix in (".cpp", ".h", ".mm") and f.is_file()):
-        rel = f.relative_to(ROOT)
-        if "test" not in rel.parts:
-            h.update(rel.as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    for f in files:
+        h.update(f.relative_to(ROOT).as_posix().encode() + b"\0")
+        try:
+            h.update(f.read_bytes())
+        except OSError:
+            h.update(b"<missing>")
+        h.update(b"\0")
     return h.hexdigest()[:20]
 
 
-def inventory_outdated(p):
+def host_current():
+    """True when the host binary is newer than every input it was built from and its source links are up to date:
+    nothing to build, so `make` (and its asset sync scripts) is not even started."""
+    if not HOST_BIN.exists():
+        return False
+    files = host_inputs()
+    if files is None:
+        return False
+    built = HOST_BIN.stat().st_mtime
+    try:
+        if any(f.stat().st_mtime > built for f in files):
+            return False
+    except OSError:  # an input was deleted
+        return False
+    return subprocess.run([sys.executable, str(HOST / "sync-sources.py"), "--check"],
+                          capture_output=True, stdin=subprocess.DEVNULL).returncode == 0
+
+
+def inventory_outdated(p, build=False):
     # Only the real asset tree follows the real source code: a redirected tree (tests, staging) never
-    # builds or runs the application unless asked with --refresh-inventory.
+    # builds or runs the scene host unless asked with --refresh-inventory.
     if assets_dir() != ROOT / "assets/shared":
         return False
-    return not p.inventory.exists() or read_json(p.inventory, {}).get("sourceHash") != source_hash()
+    if not p.inventory.exists():
+        return True
+    if build and capture_unavailable() is not None:
+        return False  # refresh_inventory reports why it cannot run
+    current = source_hash()
+    if current is None:
+        return build  # never built: cannot tell without building
+    return read_json(p.inventory, {}).get("sourceHash") != current
 
 
 _built = None
 
 
-def capture_unavailable():
-    """Why the runtime cannot be used, or None. Builds it first (incrementally), so it matches the source."""
+def capture_unavailable(force_build=False):
+    """Why the scene host cannot be used, or None. Builds it only when it is out of date."""
     global _built
     if platform.system() != "Darwin":
-        return "runtime capture runs on the macOS development machine only"
+        return "scene capture runs on the macOS development machine only"
     if _built is None:
-        # Building replaces the app bundle underneath a running application, which then crashes.
-        if subprocess.run(["pgrep", "-x", "experience_runtime"], capture_output=True).returncode == 0:
-            return "the application is running; close it and run this again"
-        print("building the runtime (make Release) ...", flush=True)
-        r = subprocess.run(["make", "-C", str(SKETCH), "Release"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-        _built = r.returncode == 0
-        if not _built:
-            print((r.stdout + r.stderr)[-1500:])
-    return None if _built else "the runtime did not build"
+        if not force_build and host_current():
+            _built = True
+        else:
+            # Building replaces the app bundle underneath a running copy, which then crashes.
+            if subprocess.run(["pgrep", "-x", "scene-capture"], capture_output=True).returncode == 0:
+                return "scene-capture is running; close it and run this again"
+            print("building the scene-capture host (make Release) ...", flush=True)
+            subprocess.run([sys.executable, str(HOST / "sync-sources.py")], capture_output=True, stdin=subprocess.DEVNULL)
+            r = subprocess.run(["make", "-C", str(HOST), "Release"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+            _built = r.returncode == 0 and HOST_BIN.exists()
+            if not _built:
+                print((r.stdout + r.stderr)[-1500:])
+    return None if _built else "the scene-capture host did not build"
 
 
-def run_harness(work, mode, wanted=()):
-    (work / "wanted.txt").write_text("".join(k + "\n" for k in sorted(wanted)))
-    (work / "capture-media.txt").write_text(CAPTURE_MEDIA + "\n")
-    r = subprocess.run([str(HARNESS), str(work), mode], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    return r.returncode, (r.stdout + r.stderr)[-1500:]
+def run_host(work, mode, wanted=()):
+    args = [str(HOST_BIN), mode, str(work)]
+    if mode == "capture":
+        (work / "wanted.txt").write_text("".join(k + "\n" for k in sorted(wanted)))
+        args.append(CAPTURE_MEDIA)
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=str(HOST),
+                           timeout=HOST_RUN_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return 1, "scene-capture did not finish within %d s" % HOST_RUN_TIMEOUT
+    lines = [l for l in (r.stdout + r.stderr).splitlines() if "[capture]" in l and ("FAIL" in l or "UNSUPPORTED" in l)]
+    return r.returncode, "\n".join(lines)[-1500:] or (r.stdout + r.stderr)[-1500:]
 
 
 def refresh_inventory(p):
@@ -262,7 +339,7 @@ def refresh_inventory(p):
         return False
     built_from = source_hash()
     with tempfile.TemporaryDirectory(prefix="thumb-inventory-") as td:
-        rc, log = run_harness(Path(td), "inventory")
+        rc, log = run_host(Path(td), "inventory")
         produced = Path(td) / "inventory.json"
         if rc != 0 or not produced.exists():
             print("inventory run failed (rc=%d):\n%s" % (rc, log))
@@ -299,7 +376,7 @@ def generate(args):
     t0 = time.time()
     inventory_failed = False
     scenes_wanted = not args.media_only and (not args.only or any(o.partition(":")[0] != "media" for o in args.only))
-    if scenes_wanted and (args.refresh_inventory or inventory_outdated(p)):
+    if scenes_wanted and (args.refresh_inventory or inventory_outdated(p, build=True)):
         inventory_failed = not refresh_inventory(p)
     items = [i for i in all_items(p) if selected(i, args.only, p) and not (args.media_only and i["category"] != "media")]
     if args.only and not items:
@@ -360,7 +437,7 @@ def generate(args):
         else:
             with tempfile.TemporaryDirectory(prefix="thumb-capture-") as td:
                 td = Path(td)
-                rc, log = run_harness(td, "capture", [i["key"] for i in captures])
+                rc, log = run_host(td, "capture", [i["key"] for i in captures])
                 if rc != 0:
                     print("capture run reported failures (rc=%d):\n%s" % (rc, log))
                 for item in captures:
@@ -370,7 +447,7 @@ def generate(args):
                         records[item["key"]] = record_for(p, item, "runtime-capture:" + CAPTURE_RECIPE)
                         counts["generated"] += 1
                     else:
-                        fail(item, "the runtime produced no image")
+                        fail(item, "the scene host produced no image")
 
     new_manifest = {"schemaVersion": 1, "items": records}
     if not p.manifest.exists() or read_json(p.manifest, None) != new_manifest:
@@ -383,6 +460,26 @@ def generate(args):
     return 3 if failures or inventory_failed else 0
 
 
+def roster_differences():
+    """Scene classes ExperienceRuntime registers vs the ones the scene-capture host constructs (same order)."""
+    try:
+        src = ROOT / "sketches/experience_runtime/src"
+        header = (src / "ExperienceRuntime.h").read_text()
+        member_class = dict((m, c) for c, m in re.findall(r"^\s*(\w+Scene)\s+(\w+)_;", header, re.M))
+        runtime = [member_class.get(m, m) for m in re.findall(r"registerProductionScene\(\s*&(\w+)_", (src / "ExperienceRuntime.cpp").read_text())]
+        host = re.findall(r"std::make_unique<(\w+)>", (HOST / "src/SceneRoster.cpp").read_text())
+    except OSError:
+        return []
+    if runtime == host:
+        return []
+    out = ["scene-capture's SceneRoster.cpp differs from ExperienceRuntime's registered scenes:"]
+    out += ["  only in the runtime: " + c for c in runtime if c not in host]
+    out += ["  only in the host: " + c for c in host if c not in runtime]
+    if not set(runtime) ^ set(host):
+        out.append("  same scenes, different order")
+    return out
+
+
 def verify(args):
     p = Paths()
     records = read_json(p.manifest, {"items": {}})["items"]
@@ -392,6 +489,7 @@ def verify(args):
         problems.append("no inventory.json: scene and mode thumbnails cannot be checked (run `inventory`)")
     elif inventory_outdated(p):
         print("note: source code changed since inventory.json was read; `generate` or `inventory` picks up new scenes or modes")
+    problems.extend(roster_differences())
     items = all_items(p)
     totals = {}
     for item in items:
@@ -437,8 +535,11 @@ def main():
     if args.command == "inventory":
         return 0 if refresh_inventory(Paths()) else 1
     if args.command == "generate":
-        if platform.system() == "Linux" and platform.machine().startswith(("arm", "aarch")):
-            print("error: thumbnails are generated on the development machine, not on the target board", file=sys.stderr)
+        # Scene and mode images come from the capture host, which is built on the development machine. A clip's
+        # image is one ffmpeg frame, so the board can make those itself (uploads on the device).
+        if platform.system() == "Linux" and platform.machine().startswith(("arm", "aarch")) and not args.media_only:
+            print("error: scene and mode thumbnails are generated on the development machine, not on the target board "
+                  "(use --media-only for clips)", file=sys.stderr)
             return 2
         return generate(args)
     if args.command == "verify":

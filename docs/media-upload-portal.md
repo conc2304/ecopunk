@@ -55,7 +55,7 @@ Dev switches: `EXPERIENCE_RUNTIME_OPEN_UPLOAD_SCREEN=1` (open the screen at star
 |---|---|---|---|
 | `off` | probe only | Staged | no |
 | `trial` (runtime default) | probe + the full ingest tool (normalize, activity sidecar, Blob calibration, package check, publish) into `<state>/library` | Processed | no |
-| `publish` | same, into `assets/shared` | Installed ("restart to play") | yes |
+| `publish` | same, into `assets/local` (device-local; see `docs/device-local-assets.md`) | Installed ("restart to play") | no |
 
 The ingest tool runs as one cancellable subprocess (own process group; cancel kills and waits). It reports steps with `--machine` (`@@STAGE`/`@@RESULT` lines), shown as Preparing / Calibrating / Installing with "step N of M". The raw upload is deleted after success. A clip name that already exists is refused (409) before any work. Tests use `INGEST_CACHE_DIR` / `INGEST_ASSETS_DIR` so they never write into the repo.
 

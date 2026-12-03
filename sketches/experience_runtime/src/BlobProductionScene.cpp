@@ -58,6 +58,14 @@ void BlobProductionScene::setup(const SceneServices & services) {
 				ofLogWarning("BlobDetectionProfile") << m;
 			}
 		}
+		// Device-local overlay: clips uploaded on this device. Absent until the first upload.
+		const std::string localPath = blobdetectionprofile::localProfilesPath();
+		if (localDetectionProfiles_.load(localPath) == BlobDetectionProfileStore::LoadStatus::Invalid) {
+			ofLogWarning("BlobDetectionProfile") << "local profiles REJECTED: " << localPath;
+			for (const std::string & m : localDetectionProfiles_.messages()) {
+				ofLogWarning("BlobDetectionProfile") << m;
+			}
+		}
 	}
 
 	// Per-fragment treatments come from the production effect budget
@@ -131,7 +139,8 @@ void BlobProductionScene::update(float dt) {
 	// Detection preset for this media (once per media change, including the
 	// first media seen); no profile restores the canonical defaults so a
 	// previous media's preset never leaks.
-	if (auto applied = detectionProfileTracker_.observe(mediaId, detectionProfiles_, blobdetectionprofile::canonicalDefaults())) {
+	const BlobDetectionProfileStore & profileStore = (mediaId && localDetectionProfiles_.find(*mediaId)) ? localDetectionProfiles_ : detectionProfiles_;
+	if (auto applied = detectionProfileTracker_.observe(mediaId, profileStore, blobdetectionprofile::canonicalDefaults())) {
 		blobdetectionprofile::applyTo(core_.detectionConfig(), applied->effective);
 		// Clip boundary: drop the previous clip's tracks, fragments and the
 		// detector's frame-difference reference so nothing leaks into the new

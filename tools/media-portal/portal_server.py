@@ -615,7 +615,7 @@ class Portal:
 
     def media_dir(self):
         if self.pipeline == "publish":
-            root = os.environ.get("INGEST_ASSETS_DIR") or str(HERE.parent.parent / "assets" / "shared")
+            root = os.environ.get("INGEST_ASSETS_DIR") or str(HERE.parent.parent / "assets" / "local")
             return Path(root) / "media"
         return self.library / "media"
 
@@ -826,6 +826,9 @@ def main(argv=None):
     ap.add_argument("--token", help=argparse.SUPPRESS)
     ap.add_argument("--test-slow-seconds", type=float, default=0, help=argparse.SUPPRESS)  # test hook: adds a cancellable subprocess stage
     args = ap.parse_args(argv)
+    # A publish from the device goes to the device-local tree (assets/local), never the deployed assets/shared.
+    # The ingest subprocess inherits this; INGEST_ASSETS_DIR set by the caller (tests, dev) still wins.
+    os.environ.setdefault("INGEST_ASSETS_DIR", str(HERE.parent.parent / "assets" / "local"))
     args.processors = None
     if args.test_slow_seconds > 0:
         secs = args.test_slow_seconds

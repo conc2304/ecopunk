@@ -11,6 +11,15 @@
 
 namespace {
 constexpr const char* kLogName = "VideoPlaybackService";
+constexpr const char* kLocalPrefix = "local/";
+}
+
+std::string VideoPlaybackService::absolutePathFor(const std::string& relativePath) const {
+	const std::string prefix = kLocalPrefix;
+	if (!localMediaRoot_.empty() && relativePath.compare(0, prefix.size(), prefix) == 0) {
+		return ofFilePath::join(localMediaRoot_, relativePath.substr(prefix.size()));
+	}
+	return ofFilePath::join(mediaRoot_, relativePath);
 }
 
 VideoPlaybackService::VideoPlaybackService(std::unique_ptr<IVideoDecoder> decoder)
@@ -29,6 +38,7 @@ bool VideoPlaybackService::setup(const Config& config) {
 		return false;
 	}
 	mediaRoot_ = config.mediaRoot;
+	localMediaRoot_ = config.localMediaRoot;
 
 	// -- Discover playable files beneath the canonical root -------------
 	// .mp4 only, matching every existing wrapper's own scan convention
@@ -49,6 +59,17 @@ bool VideoPlaybackService::setup(const Config& config) {
 		}
 	} else {
 		ofLogWarning(kLogName) << "media root does not exist: " << mediaRoot_;
+	}
+	// Device-local clips come after every deployed clip. A missing local root is normal (nothing uploaded yet).
+	if (!localMediaRoot_.empty()) {
+		ofDirectory local;
+		local.allowExt("mp4");
+		if (local.doesDirectoryExist(localMediaRoot_)) {
+			local.listDir(localMediaRoot_);
+			for (const auto& file : local.getFiles()) {
+				discoveredRelativePaths.push_back(std::string(kLocalPrefix) + file.getFileName());
+			}
+		}
 	}
 
 	// -- Optional catalog-file overrides ---------------------------------
@@ -109,7 +130,7 @@ bool VideoPlaybackService::setup(const Config& config) {
 bool VideoPlaybackService::activateCandidate(int catalogIndex) {
 	if (catalogIndex < 0 || catalogIndex >= static_cast<int>(catalog_.size())) return false;
 	const MediaMetadata& item = catalog_[static_cast<size_t>(catalogIndex)];
-	std::string absolutePath = ofFilePath::join(mediaRoot_, item.relativePath);
+	std::string absolutePath = absolutePathFor(item.relativePath);
 	bool ok = decoder_->load(absolutePath);
 	if (!ok) {
 		ofLogWarning(kLogName) << "failed to load: " << absolutePath;
@@ -317,7 +338,7 @@ glm::ivec2 VideoPlaybackService::sourceSize() const {
 std::optional<std::string> VideoPlaybackService::currentAbsolutePath() const {
 	if (!policy_.hasActiveItem()) return std::nullopt;
 	const MediaMetadata& item = catalog_[static_cast<size_t>(policy_.activeCatalogIndex())];
-	return ofFilePath::join(mediaRoot_, item.relativePath);
+	return absolutePathFor(item.relativePath);
 }
 
 VideoPlaybackStatus VideoPlaybackService::status() const {

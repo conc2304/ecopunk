@@ -28,6 +28,8 @@ public:
 	static constexpr int kLoadsPerFrame = 2;
 
 	void setRoot(const std::string& root) { root_ = root; clear(); }
+	// Second tree searched when root_ has no image (device-local clips: assets/local/thumbnails).
+	void setFallbackRoot(const std::string& root) { fallbackRoot_ = root; clear(); }
 	void clear() { entries_.clear(); }
 	// A new catalog opening: files that were missing are looked for again.
 	void forgetMissing() {
@@ -42,7 +44,8 @@ public:
 			if (budget_ <= 0 || root_.empty()) return nullptr;
 			--budget_;
 			Entry e;
-			const std::string path = root_ + "/" + key + ".png";
+			std::string path = root_ + "/" + key + ".png";
+			if (!ofFile::doesFileExist(path, false) && !fallbackRoot_.empty()) path = fallbackRoot_ + "/" + key + ".png";
 			if (ofFile::doesFileExist(path, false)) {
 				ofPixels pixels;
 				if (ofLoadImage(pixels, path) && pixels.getWidth() > 0 && pixels.getWidth() <= 1024 && pixels.getHeight() <= 1024) {
@@ -91,6 +94,7 @@ private:
 	}
 	std::map<std::string, Entry> entries_;
 	std::string root_;
+	std::string fallbackRoot_;
 	int budget_ = kLoadsPerFrame;
 	uint64_t frame_ = 0, loads_ = 0;
 };

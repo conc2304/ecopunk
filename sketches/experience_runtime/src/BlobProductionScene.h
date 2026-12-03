@@ -104,6 +104,7 @@ private:
 
 	// Per-video detection presets (read-only in production).
 	BlobDetectionProfileStore detectionProfiles_;
+	BlobDetectionProfileStore localDetectionProfiles_; // device-local overlay (assets/local); wins over detectionProfiles_
 	BlobDetectionProfileTracker detectionProfileTracker_;
 	blobbudget::EffectBudget budget_;
 

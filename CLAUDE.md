@@ -79,6 +79,7 @@ and known limits: [`docs/blob-media-ingest-runbook.md`](docs/blob-media-ingest-r
 - Calibration must run the **production** `BlobDetector`/`BlobTracker` (`sketches/blob-calibration-runner`
   includes their sources); never substitute an independent OpenCV/Python re-implementation.
 - A clip is never rejected for how it looks. Only technical failures stop an ingest.
+- Clips uploaded **on the Pi** go to `assets/local/`, which deployment never touches: [`docs/device-local-assets.md`](docs/device-local-assets.md).
 - Deploying (and therefore the Pi) is a human step. The profile file is schema 2 once clips are ingested; a
   runtime built before that store change rejects it, so the runtime must be built first or deployed with it.
 
