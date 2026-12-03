@@ -424,6 +424,37 @@
       "modes": [
         {
           "available": true,
+          "modeId": "basic_mirror",
+          "title": "BASIC MIRROR"
+        },
+        {
+          "available": true,
+          "modeId": "mechanical_iris",
+          "title": "MECHANICAL IRIS"
+        },
+        {
+          "available": true,
+          "modeId": "symmetry_lattice",
+          "title": "SYMMETRY LATTICE"
+        },
+        {
+          "available": true,
+          "modeId": "reflection_hinge",
+          "title": "REFLECTION HINGE"
+        },
+        {
+          "available": true,
+          "modeId": "reflection_strata",
+          "title": "REFLECTION STRATA"
+        }
+      ],
+      "sceneId": "symbiotic-optics",
+      "title": "SYMBIOTIC OPTICS"
+    },
+    {
+      "modes": [
+        {
+          "available": true,
           "modeId": "line",
           "title": "LINE"
         },
@@ -571,11 +602,6 @@
         },
         {
           "available": true,
-          "modeId": "pixel_sorting",
-          "title": "Pixel Sorting"
-        },
-        {
-          "available": true,
           "modeId": "water_refraction",
           "title": "Water Refraction"
         }
@@ -590,5 +616,5 @@
     }
   ],
   "schemaVersion": 1,
-  "sourceHash": "c6506c27928931df787c"
+  "sourceHash": "4e71340eb7c3adf64efd"
 }

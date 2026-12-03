@@ -3,13 +3,16 @@
 // visitor's two controls per mode, the quality tier, and the composition built from them. Quality never
 // overwrites a control. No GL, no HUD types.
 #include "SymbioticModes.h"
+#include "SymbioticLattice.h"
+#include "SymbioticHinge.h"
+#include "SymbioticStrata.h"
 
 namespace symbio {
 
-constexpr int kModes = 2;
+constexpr int kModes = 5;
 constexpr int kDials = 2;
 constexpr int kTiers = 3; // 0 original, 1 balanced, 2 aggressive
-enum Mode : int { BasicMirror = 0, MechanicalIris = 1 };
+enum Mode : int { BasicMirror = 0, MechanicalIris = 1, SymmetryLattice = 2, ReflectionHinge = 3, ReflectionStrata = 4 };
 
 struct DialSpec {
 	const char* label;
@@ -21,12 +24,21 @@ public:
 	static constexpr uint32_t kDefaultSeed = 20261130u;
 
 	static int wrap(int m) { return ((m % kModes) + kModes) % kModes; }
-	static const char* modeId(int m) { return wrap(m) == BasicMirror ? "basic_mirror" : "mechanical_iris"; }
-	static const char* modeTitle(int m) { return wrap(m) == BasicMirror ? "BASIC MIRROR" : "MECHANICAL IRIS"; }
+	static const char* modeId(int m) {
+		static const char* k[kModes] = {"basic_mirror", "mechanical_iris", "symmetry_lattice", "reflection_hinge", "reflection_strata"};
+		return k[wrap(m)];
+	}
+	static const char* modeTitle(int m) {
+		static const char* k[kModes] = {"BASIC MIRROR", "MECHANICAL IRIS", "SYMMETRY LATTICE", "REFLECTION HINGE", "REFLECTION STRATA"};
+		return k[wrap(m)];
+	}
 	static DialSpec dialSpec(int m, int d) {
 		static const DialSpec k[kModes][kDials] = {
 			{{"LAYOUT", kMirrorLayouts}, {"OVERLAY OPACITY", 11}},
-			{{"SYMMETRY", 4}, {"APERTURE TRAVEL", 11}}};
+			{{"SYMMETRY", 4}, {"APERTURE TRAVEL", 11}},
+			{{"DENSITY", LatticeMode::kDensities}, {"EVOLVE", LatticeMode::kRates}},
+			{{"AXES", 2}, {"DRIFT", HingeMode::kRates}},
+			{{"ORIENT", 3}, {"BANDS", StrataMode::kCaps}}};
 		return k[wrap(m)][d ? 1 : 0];
 	}
 
@@ -56,7 +68,19 @@ public:
 			static const char* n[kMirrorLayouts] = {"X", "Y", "XY", "FLIP X OVERLAY"};
 			return d == 0 ? std::string(n[i]) : fmt("%d %%", i * 10);
 		}
-		return d == 0 ? fmt("%d", kIrisOrders[size_t(i)]) : fmt("%d %%", i * 10);
+		if (wrap(m) == MechanicalIris) return d == 0 ? fmt("%d", kIrisOrders[size_t(i)]) : fmt("%d %%", i * 10);
+		auto rateText = [](int idx) { const int h = (idx + 1) * 25; return fmt("%d.%02dX", h / 100, h % 100); };
+		switch (wrap(m)) {
+			case SymmetryLattice: {
+				static const char* n[LatticeMode::kDensities] = {"SPARSE 4X3", "MEDIUM 6X4", "DENSE 8X6"};
+				return d == 0 ? std::string(n[i]) : rateText(i);
+			}
+			case ReflectionHinge: return d == 0 ? std::string(i ? "TWO" : "ONE") : rateText(i);
+			default: {
+				static const char* n[3] = {"HORIZONTAL", "VERTICAL", "ALTERNATING"};
+				return d == 0 ? std::string(n[i]) : fmt("MAX %d", StrataMode::kMinCap + i);
+			}
+		}
 	}
 
 	void setMode(int m) { mode_ = wrap(m); } // each composition keeps its own state and controls
@@ -67,6 +91,9 @@ public:
 		seed_ = seed;
 		apply();
 		iris.seed(seed);
+		lattice.seed(seed);
+		hinge.seed(seed);
+		strata.seed(seed);
 	}
 	void curatedMirrorStep() {
 		static const int presets[5][2] = {{0, 5}, {2, 5}, {1, 5}, {3, 5}, {3, 3}};
@@ -75,31 +102,59 @@ public:
 		apply();
 	}
 	void resetDials() {
-		dials_ = {{{{0, 5}}, {{2, 7}}}}; // Mirror X / 50 %; order 6 / 70 %
+		// Mirror X / 50 %; order 6 / 70 %; lattice medium / 1.0x; hinge one / 1.0x; strata horizontal / 8 bands
+		dials_ = {{{{0, 5}}, {{2, 7}}, {{1, 3}}, {{0, 3}}, {{0, 5}}}};
 		curated_ = 0;
 		apply();
 	}
 
 	void update(float dt) {
-		if (mode_ == MechanicalIris) iris.update(dt); // the mirror is static geometry over live video
+		switch (mode_) { // the mirror is static geometry over live video
+			case MechanicalIris: iris.update(dt); break;
+			case SymmetryLattice: lattice.update(dt); break;
+			case ReflectionHinge: hinge.update(dt); break;
+			case ReflectionStrata: strata.update(dt); break;
+			default: break;
+		}
 	}
 
 	void emit(Frame& f) const {
 		f.clear();
-		if (mode_ == BasicMirror) mirror.emit(f);
-		else iris.emit(f);
+		switch (mode_) {
+			case BasicMirror: mirror.emit(f); break;
+			case MechanicalIris: iris.emit(f); break;
+			case SymmetryLattice: lattice.emit(f); break;
+			case ReflectionHinge: hinge.emit(f); break;
+			default: strata.emit(f); break;
+		}
 	}
 
 	void describe(Schematic& s) const {
-		if (mode_ == BasicMirror) mirror.describe(s);
-		else iris.describe(s);
+		switch (mode_) {
+			case BasicMirror: mirror.describe(s); break;
+			case MechanicalIris: iris.describe(s); break;
+			case SymmetryLattice: lattice.describe(s); break;
+			case ReflectionHinge: hinge.describe(s); break;
+			default: strata.describe(s); break;
+		}
 	}
 
 	// Things currently composited in the active mode (mirror copies, apertures).
-	int itemCount() const { return mode_ == BasicMirror ? mirror.copyCount() : iris.visibleApertures(); }
+	int itemCount() const {
+		switch (mode_) {
+			case BasicMirror: return mirror.copyCount();
+			case MechanicalIris: return iris.visibleApertures();
+			case SymmetryLattice: return lattice.cells();
+			case ReflectionHinge: return hinge.activeAxes();
+			default: return strata.n;
+		}
+	}
 
 	MirrorMode mirror;
 	IrisMode iris;
+	LatticeMode lattice;
+	HingeMode hinge;
+	StrataMode strata;
 
 private:
 	void apply() {
@@ -108,6 +163,12 @@ private:
 		iris.requestedOrder = kIrisOrders[size_t(dial(MechanicalIris, 0))];
 		iris.travel = float(dial(MechanicalIris, 1)) / 10.f;
 		iris.satellites = satellitesFor(tier_);
+		lattice.setDensity(dial(SymmetryLattice, 0));
+		lattice.setRate(LatticeMode::rateFor(dial(SymmetryLattice, 1)));
+		hinge.setAxes(dial(ReflectionHinge, 0) + 1);
+		hinge.setRate(HingeMode::rateFor(dial(ReflectionHinge, 1)));
+		strata.setOrientation(dial(ReflectionStrata, 0));
+		strata.setCap(StrataMode::kMinCap + dial(ReflectionStrata, 1));
 	}
 
 	std::array<std::array<int, kDials>, kModes> dials_{};

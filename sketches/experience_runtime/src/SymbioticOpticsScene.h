@@ -9,8 +9,8 @@
 #include <cstdint>
 #include <string>
 
-// SymbioticOpticsScene - two optical compositions of the one shared video, as an IEcopunkScene: Basic Mirror and
-// Mechanical Iris.
+// SymbioticOpticsScene - five optical compositions of the one shared video, as an IEcopunkScene: Basic Mirror,
+// Mechanical Iris, Symmetry Lattice, Reflection Hinge and Reflection Strata.
 // Consumes ONLY the runtime's canonical VideoPlaybackService texture (NextMedia/PreviousMedia delegate to it).
 // Registered unconditionally in the Production roster, above the Shared Effects Gallery / Raw Video tail.
 //
@@ -22,7 +22,8 @@
 // HUD: the active mode's controls are the two Tier-C option rows (a row that does not apply publishes no metrics,
 // so it is not shown and stepOption refuses it); primary telemetry is the generic "schematic.v1" variant, built
 // from the composition being rendered. Effects: none (HudFrameData.effects = nullopt).
-// Quality (adaptive::QualityTarget): "original" | "balanced" | "aggressive". Basic Mirror has the original path only; Mechanical Iris
+// Quality (adaptive::QualityTarget): "original" | "balanced" | "aggressive". Basic Mirror, Symmetry Lattice, Reflection Hinge
+// and Reflection Strata have the original path only (one batched draw; no measured saving to trade); Mechanical Iris
 // shows 2 / 1 / 0 satellite apertures.
 // Hardware (ROCK Pi, Raspberry Pi) NOT measured.
 class SymbioticOpticsScene : public IEcopunkScene, public adaptive::QualityTarget {

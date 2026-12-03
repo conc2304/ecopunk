@@ -55,6 +55,7 @@ std::string text(const GlCounts& c) {
 }
 
 constexpr int W = 1280, H = 720;
+constexpr float kPiF = 3.14159265f;
 
 // ---------------------------------------------------------------------------
 // Exact optical checks on a still, strongly asymmetric source (canvas sized, so sampling is 1:1).
@@ -137,6 +138,96 @@ void exactOpticalChecks(const std::string& outDir) {
 		check(minAlpha == 255, std::string("mirror ") + c.name + ": target stays opaque (min alpha " + ofToString(minAlpha) + ")");
 		ofSaveImage(got, outDir + "/exact-mirror-" + c.name + ".png");
 	}
+	// ---- New modes: rendered pixels against an independent per-pixel definition (bilinear source, height-unit coordinates).
+	auto bilinear = [&](float sx, float sy) { // sx, sy in source pixels (pixel centres at +0.5)
+		sx = std::clamp(sx - 0.5f, 0.f, float(W - 1)); sy = std::clamp(sy - 0.5f, 0.f, float(H - 1));
+		const int x0 = int(sx), y0 = int(sy), x1 = std::min(x0 + 1, W - 1), y1 = std::min(y0 + 1, H - 1);
+		const float fx = sx - x0, fy = sy - y0;
+		auto lerp = [](const ofColor& a, const ofColor& b, float t) { return ofColor(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t); };
+		return lerp(lerp(src.getColor(x0, y0), src.getColor(x1, y0), fx), lerp(src.getColor(x0, y1), src.getColor(x1, y1), fx), fy);
+	};
+	// `want` maps a destination point (height units) to a source point (height units).
+	auto compareMapped = [&](const ofPixels& got, const std::function<symbio::Vec2(symbio::Vec2)>& want, float& badFraction, int& minAlpha) {
+		int bad = 0, count = 0;
+		minAlpha = 255;
+		for (int y = 3; y < H - 3; y += 2)
+			for (int x = 3; x < W - 3; x += 2) {
+				const symbio::Vec2 q = want({(x + 0.5f) / H, (y + 0.5f) / H});
+				const ofColor g = got.getColor(x, y), w = bilinear(q.x * H, q.y * H);
+				bad += std::max({std::abs(g.r - w.r), std::abs(g.g - w.g), std::abs(g.b - w.b)}) > 40;
+				minAlpha = std::min(minAlpha, int(g.a));
+				++count;
+			}
+		badFraction = float(bad) / float(count);
+	};
+	{ // Reflection Strata: global reflection, both axes.
+		Director e;
+		e.setMode(symbio::ReflectionStrata);
+		for (int axis = 0; axis < 2; ++axis) {
+			e.setDial(symbio::ReflectionStrata, 0, axis);
+			auto& S = e.strata;
+			S.op = symbio::StrataMode::Op{};
+			S.n = 4;
+			S.b = {{0.f, 0.22f, 0.5f, 0.71f, 1.f}};
+			S.orient = {{0, 1, 2, 3}};
+			const ofPixels got = render(r, e, source.getTexture());
+			float bad; int minAlpha;
+			compareMapped(got, [&](symbio::Vec2 p) {
+				const float c = axis == 0 ? p.y : p.x / symbio::kAspect;
+				int band = 0;
+				while (band < 3 && c > S.b[size_t(band + 1)]) ++band;
+				return symbio::Vec2{symbio::flipsX(band) ? symbio::kAspect - p.x : p.x, symbio::flipsY(band) ? 1.f - p.y : p.y};
+			}, bad, minAlpha);
+			check(bad < 0.012f && minAlpha == 255, std::string("strata ") + (axis ? "vertical" : "horizontal") + ": pixels match the global reflection (bad " + ofToString(bad, 4) + ")");
+			ofSaveImage(got, outDir + "/exact-strata-" + (axis ? "vertical" : "horizontal") + ".png");
+		}
+	}
+	{ // Symmetry Lattice: all four reflections inside the shared crop, seams matching.
+		Director e;
+		e.setMode(symbio::SymmetryLattice);
+		auto& L = e.lattice;
+		for (int i = 0; i < L.cells(); ++i) L.current[size_t(i)] = uint8_t((i % L.cols + (i / L.cols) * 2) & 3); // all four states, mixed
+		const ofPixels got = render(r, e, source.getTexture());
+		const auto crop = L.crop();
+		float bad; int minAlpha;
+		compareMapped(got, [&](symbio::Vec2 p) {
+			const int c = std::min(L.cols - 1, int(p.x / (symbio::kAspect / L.cols))), rr = std::min(L.rows - 1, int(p.y * L.rows));
+			return symbio::LatticeMode::tileMap(crop, L.current[size_t(L.idx(c, rr))], L.edgeX(c), L.edgeY(rr), L.edgeX(c + 1), L.edgeY(rr + 1)).apply(p);
+		}, bad, minAlpha);
+		check(bad < 0.02f && minAlpha == 255, "lattice: pixels match the four tile reflections (bad " + ofToString(bad, 4) + ")");
+		ofSaveImage(got, outDir + "/exact-lattice-mixed.png");
+		// Coherent checkerboard: every interior seam continuous.
+		L.pattern(symbio::LatticeMode::Checker, L.current, e.lattice.rng);
+		ofSaveImage(render(r, e, source.getTexture()), outDir + "/exact-lattice-checker.png");
+	}
+	{ // Reflection Hinge: per-pixel fold, one and two hinges.
+		Director e;
+		e.setMode(symbio::ReflectionHinge);
+		auto& h = e.hinge;
+		struct HCase { float phi0, off0, phi1, off1; int axes; const char* name; };
+		const HCase cases[] = {{0.f, 0.f, 0.f, 0.f, 1, "centred-x"}, {kPiF * 0.5f, 0.f, 0.f, 0.f, 1, "centred-y"}, {0.6f, 0.12f, 0.f, 0.f, 1, "oblique"},
+			{0.6f, 0.12f, 0.6f + 0.06f, 0.1f, 2, "near-parallel"}, {0.4f, 0.1f, 0.4f + kPiF * 0.5f, 0.08f, 2, "orthogonal"}, {0.5f, 0.15f, 0.5f + 0.7f, 0.12f, 2, "acute"}};
+		for (const HCase& c : cases) {
+			h.requestedAxes = c.axes;
+			h.presenceB = c.axes == 2 ? 1.f : 0.f;
+			h.axis[0].phi = c.phi0; h.axis[0].off = c.off0;
+			h.axis[1].phi = c.phi1; h.axis[1].off = c.off1;
+			const float z = h.zoom();
+			const ofPixels got = render(r, e, source.getTexture());
+			float bad; int minAlpha;
+			compareMapped(got, [&](symbio::Vec2 p) {
+				auto fold = [](symbio::Vec2 q, symbio::Vec2 cc, symbio::Vec2 n) { const float d = std::max(0.f, (q.x - cc.x) * n.x + (q.y - cc.y) * n.y); return symbio::Vec2{q.x - 2 * d * n.x, q.y - 2 * d * n.y}; };
+				symbio::Vec2 cc, n;
+				h.line(0, cc, n);
+				symbio::Vec2 q = fold(p, cc, n);
+				if (h.activeAxes() > 1) { h.line(1, cc, n); q = fold(q, cc, n); }
+				const symbio::Vec2 m = symbio::HingeMode::centre();
+				return symbio::Vec2{m.x + (q.x - m.x) / z, m.y + (q.y - m.y) / z};
+			}, bad, minAlpha);
+			check(bad < 0.02f && minAlpha == 255, std::string("hinge ") + c.name + ": pixels match the fold definition (bad " + ofToString(bad, 4) + ", zoom " + ofToString(z, 2) + ")");
+			ofSaveImage(got, outDir + std::string("/exact-hinge-") + c.name + ".png");
+		}
+	}
 	check(glGetError() == GL_NO_ERROR, "exact optical checks left no GL error");
 	r.exit();
 }
@@ -168,6 +259,9 @@ void timingChecks(const ofTexture& video) {
 			if (m == symbio::BasicMirror) d.setDial(m, 0, 3);
 			// Heaviest control settings.
 			if (m == symbio::MechanicalIris) { d.setDial(m, 0, 3); d.setDial(m, 1, 10); }
+			if (m == symbio::SymmetryLattice) d.setDial(m, 0, 2);
+			if (m == symbio::ReflectionHinge) d.setDial(m, 0, 1);
+			if (m == symbio::ReflectionStrata) { d.setDial(m, 0, 2); d.setDial(m, 1, 13); }
 			for (int i = 0; i < 400; ++i) d.update(1.f / 30.f);
 			int verts = 0, maxVerts = 0;
 			double overdraw = 0, descriptorMs = 0;
@@ -368,7 +462,7 @@ private:
 		act("baseline", [this] {
 			start_ = probe();
 			info("video " + text(start_));
-			check(manager().activeModeCatalog().size() == symbio::kModes, "two modes in the catalog");
+			check(manager().activeModeCatalog().size() == symbio::kModes, "five modes in the catalog");
 		});
 		// The fixed, repeatable video source for the pictures.
 		act("quality original", [this] {
@@ -412,7 +506,7 @@ private:
 			check(!manager().dispatchSceneOption(1, 1) && director().dial(0, 1) == 0, "inapplicable opacity cannot be stepped");
 		});
 
-		// -- Mechanical Iris ---------------------------------------------------------------
+		// -- Mechanical Iris and the three reflection modes --------------------------------
 		for (int m = 1; m < symbio::kModes; ++m) {
 			toMode(m);
 			hold(1.2);
@@ -446,9 +540,20 @@ private:
 			act("clamped low", [this, m] { for (int a = 0; a < 2; ++a) check(director().dial(m, a) == 0, std::string(Director::modeId(m)) + ": control " + ofToString(a) + " clamps low"); });
 			capture(std::string(Director::modeId(m)) + "-low");
 			act("restore", [this, m] {
-				const int mid[symbio::kModes][2] = {{0, 5}, {2, 7}};
+				const int mid[symbio::kModes][2] = {{0, 5}, {2, 7}, {1, 3}, {0, 3}, {0, 5}};
 				for (int a = 0; a < 2; ++a) director().setDial(m, a, mid[m][a]);
 			});
+		}
+
+		// -- One complete evolution event per new mode, as a numbered frame sequence (scene + HUD) -----------
+		for (int m = symbio::SymmetryLattice; m < symbio::kModes; ++m) {
+			toMode(m);
+			act("reseed for the sequence", [this] { manager().dispatchSceneCommand(SceneCommand::Regenerate); });
+			for (int i = 0; i < 48; ++i) {
+				capture(std::string("seq-") + Director::modeId(m) + "-" + (i < 10 ? "0" : "") + ofToString(i));
+				hold(0.45);
+				if (i % 8 == 0) act("log", [this, m] { info(std::string(Director::modeId(m)) + " HUD: " + schematicHead()); });
+			}
 		}
 
 		// -- Reseed ---------------------------------------------------------------------
@@ -501,6 +606,7 @@ private:
 			toMode(m);
 			act("max controls", [this, m] {
 				if (m == 1) director().setDial(m, 0, 3);
+				if (m == symbio::ReflectionHinge) director().setDial(m, 0, 1);
 				requested_ = {director().dial(m, 0), director().dial(m, 1)};
 			});
 			for (const char* q : {"performance", "balanced", "original"}) {
@@ -508,7 +614,7 @@ private:
 				setting(quality);
 				hold(2.5);
 				act("check tier", [this, m, quality] {
-					const std::string want = m == 0 || quality == "original" ? "original" : quality == "balanced" ? "balanced" : "aggressive";
+					const std::string want = !Director::modeHasQualityPaths(m) || quality == "original" ? "original" : quality == "balanced" ? "balanced" : "aggressive";
 					check(snap().effectiveProfileId == want && scene().effectiveQualityProfile() == want,
 						std::string(Director::modeId(m)) + " setting " + quality + " -> " + snap().effectiveProfileId);
 					check(director().dial(m, 0) == requested_.first && director().dial(m, 1) == requested_.second, "requested controls untouched by quality");
