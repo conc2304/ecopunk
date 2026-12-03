@@ -277,13 +277,17 @@ def p_integrity(ctx):
         str(ctx["normalized"])], "ffprobe of normalized clip")
     if bc.sha256_file(ctx["normalized"]) != ctx["sha256"]:
         raise IngestError("normalized clip changed after hashing")
+    if ctx.get("deferred"):
+        return "decodes (no preset yet: the device calibrates it while it plays)"
     if not COVERAGE_TOOL.exists():
         raise IngestError(f"coverage tool not built: make -C tools/blob-preset-coverage")
     with tempfile.TemporaryDirectory(prefix="ingest-verify-") as td:
         td = Path(td)
         (td / "media").mkdir()
         shutil.copyfile(ctx["normalized"], td / "media" / n)
-        doc = {"schemaVersion": PROFILE_SCHEMA, "profiles": {ctx["mediaId"]: profile_entry(ctx)}}
+        # The coverage tool builds its catalog from this temp folder, where the clip sits under its plain name: key the
+        # check by that id (the published id of a device-local clip carries a "local/" prefix the tool cannot know).
+        doc = {"schemaVersion": PROFILE_SCHEMA, "profiles": {"media.auto." + fnv1a32_hex(n): profile_entry(ctx)}}
         (td / "profiles.json").write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
         r = subprocess.run([str(COVERAGE_TOOL), "--media-root", str(td / "media"), "--profiles", str(td / "profiles.json")],
                            capture_output=True, text=True, stdin=subprocess.DEVNULL)
@@ -302,13 +306,14 @@ def p_publish(ctx):
     tmp_media = MEDIA / f".{ctx['name']}.part"
     done = []
     try:
-        # 1. profile
-        prof = json.loads(backups[PROFILES]) if backups[PROFILES] else {"schemaVersion": PROFILE_SCHEMA, "profiles": {}}
-        prof["schemaVersion"] = PROFILE_SCHEMA
-        prof["profiles"][ctx["mediaId"]] = profile_entry(ctx)
-        PROFILES.parent.mkdir(parents=True, exist_ok=True)
-        bc.atomic_write_json(PROFILES, prof, indent=2, sort_keys=True)
-        done.append(PROFILES)
+        # 1. profile (deferred: none is written; the runtime calibrates the clip on the device while it plays)
+        if not ctx.get("deferred"):
+            prof = json.loads(backups[PROFILES]) if backups[PROFILES] else {"schemaVersion": PROFILE_SCHEMA, "profiles": {}}
+            prof["schemaVersion"] = PROFILE_SCHEMA
+            prof["profiles"][ctx["mediaId"]] = profile_entry(ctx)
+            PROFILES.parent.mkdir(parents=True, exist_ok=True)
+            bc.atomic_write_json(PROFILES, prof, indent=2, sort_keys=True)
+            done.append(PROFILES)
         # 2. activity (same layout/format as generate-clip-activity.py)
         act = json.loads(backups[ACTIVITY]) if backups[ACTIVITY] else None
         if act is None:
@@ -423,13 +428,18 @@ def main():
                                         "the runtime never sees it. Use for trial runs.")
     ap.add_argument("--preview", action="store_true", help="also render a side-by-side tracking video (AUTO vs DEFAULTS, plus STORED if the clip has one)")
     ap.add_argument("--no-open", action="store_true", help="with --preview: do not open the video when done (it opens automatically in an interactive terminal)")
+    ap.add_argument("--defer-calibration", action="store_true",
+                    help="skip Blob calibration and publish no preset: the device calibrates the clip while it plays "
+                         "(BlobCalibrator). The default when publishing into assets/local.")
+    ap.add_argument("--calibrate-now", action="store_true", help="calibrate during ingest even when publishing into assets/local")
     ap.add_argument("--backfill-source-hashes", action="store_true")
     ap.add_argument("--machine", action="store_true",
                     help="also print '@@STAGE i n id' before each step and '@@RESULT {json}' at the end (used by the upload portal)")
     args = ap.parse_args()
 
-    global MEDIA, PROFILES, ACTIVITY
+    global MEDIA, PROFILES, ACTIVITY, ID_PREFIX
     if args.stage_dir:
+        ID_PREFIX = ""  # a staged trial is a private library, not the device-local tree: ids as for a deployed clip
         sd = Path(args.stage_dir).expanduser().resolve()
         if sd == (ROOT / "assets/shared").resolve() or sd == ROOT.resolve():
             print("error: --stage-dir must not be the real assets/shared tree (omit the flag to publish for real)", file=sys.stderr)
@@ -463,7 +473,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ingest-") as td:
         ctx = {"source": src, "name": name, "mediaId": media_id(name), "seed": args.seed, "stage": Path(td),
                "preview_dir": (Path(args.stage_dir).expanduser().resolve() if args.stage_dir else ROOT / "tools/ingest") / "previews"}
-        procs = PROCESSORS + ([PREVIEW_PROCESSOR] if args.preview else [])
+        # Device-local publishing defers calibration (hours of Pi CPU) to the runtime, unless asked otherwise.
+        deferred = args.defer_calibration or (bool(ID_PREFIX) and not args.calibrate_now and not args.stage_dir)
+        ctx["deferred"] = deferred
+        if deferred:
+            procs = [(pid, v, [d for d in deps if d != "blob-calibrate"], fn) for pid, v, deps, fn in PROCESSORS if pid != "blob-calibrate"]
+        else:
+            procs = PROCESSORS + ([PREVIEW_PROCESSOR] if args.preview else [])
         order = topo(procs)
         if args.plan:
             try:
@@ -487,12 +503,15 @@ def main():
                 print(f"FAILED\n    {e}\n    Nothing was published." if pid != "atomic-publish" else f"FAILED\n    {e}")
                 return 3
             print(f"{status}  ({time.time() - t:.1f}s)")
-        c = ctx["calibration"]["chosen"]
+        c = ctx["calibration"]["chosen"] if not deferred else {"confidence": "pending", "detector": None, "outsideReference": []}
         if args.machine:
             print("\n@@RESULT " + json.dumps({"name": name, "mediaId": ctx["mediaId"], "confidence": c["confidence"],
                                               "sha256": ctx["sha256"], "published": not args.stage_dir}), flush=True)
-        print(f"\nDone in {time.time() - t0:.0f}s. Preset: {c['detector']}")
-        print(f"Calibration confidence: {c['confidence']}" + (f"; differs from the reference corpus on: {c['outsideReference']}" if c["outsideReference"] else ""))
+        if deferred:
+            print(f"\nDone in {time.time() - t0:.0f}s. No preset yet: the device calibrates it while it plays.")
+        else:
+            print(f"\nDone in {time.time() - t0:.0f}s. Preset: {c['detector']}")
+            print(f"Calibration confidence: {c['confidence']}" + (f"; differs from the reference corpus on: {c['outsideReference']}" if c["outsideReference"] else ""))
         if args.preview and ctx.get("preview") and not args.no_open and sys.stdout.isatty():
             bc.open_file(ctx["preview"])
         if args.stage_dir:

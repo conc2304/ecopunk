@@ -5,6 +5,7 @@
 #include "ofxCvContourFinder.h"
 #include "ofxCvGrayscaleImage.h"
 #include "glm/vec2.hpp"
+#include <cstdint>
 #include <vector>
 
 // One detection, already in normalized [0,1] source-frame coordinates —
@@ -73,6 +74,9 @@ public:
 	const Config & getConfig() const { return config; }
 
 	float getLastProcessingTimeMs() const { return lastProcessingTimeMs; }
+	// Completed analysis passes since construction (never reset): a caller that wants to know whether update() ran
+	// the pipeline since it last looked compares this, without depending on update()'s return value.
+	uint64_t getRunCount() const { return runCount; }
 	int getAnalysisWidth() const { return config.analysisWidth; }
 	int getAnalysisHeight() const { return config.analysisHeight; }
 
@@ -100,6 +104,7 @@ private:
 	int allocatedH = -1;
 
 	int frameCounter = 0;
+	uint64_t runCount = 0;
 	float lastProcessingTimeMs = 0.0f;
 
 	std::vector<BlobDetection> detections;

@@ -33,6 +33,12 @@ from the development machine.
 
 Run by a developer without `INGEST_ASSETS_DIR`, `ingest_media.py` still publishes into `assets/shared` as before.
 
+## Blob presets for Pi uploads
+
+A Pi upload is published without a Blob preset (`--defer-calibration`, the default for `assets/local`): the upload takes
+seconds, and the Blob scene calibrates the clip on the device while it plays; see
+[`blob-on-device-calibration.md`](blob-on-device-calibration.md).
+
 ## Keeping a Pi upload
 
 `scripts/pull-device-assets.sh [--dry-run]` copies the Pi's `assets/local/` into the checkout's `assets/local/`
@@ -47,5 +53,5 @@ Its Blob preset is calibrated again and its mediaId changes (no `local/` prefix)
 - Not run on a Pi. Verified on the Mac: `shared/src/video-playback/test` (`make -f Makefile.tests test-local-root`),
   the Python suites for thumbnails, portal and import, and a syntax check of `ExperienceRuntime.cpp`; the full
   runtime was not rebuilt or launched.
-- The ingest's Blob calibration needs the calibration runner and ffmpeg on the Pi; that requirement is not new.
+- Uploads no longer need the calibration runner on the Pi (calibration is deferred to the runtime); `--calibrate-now` still does.
 - Per-clip Blob profile edits made on the Mac for a clip that exists only on the Pi do not apply (different ids).

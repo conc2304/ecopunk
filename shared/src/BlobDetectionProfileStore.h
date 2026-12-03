@@ -12,7 +12,9 @@
 //     -> BlobDetectionProfile -> BlobDetector::Config (BlobDetectionProfileApply.h)
 //
 // Authored by developer tooling (the standalone blob-region-prototype's
-// save key); read-only for the production runtime, which never writes it.
+// save key); read-only for the production runtime with ONE exception: BlobCalibrator writes the
+// device-local file (assets/local/blob/..., clips uploaded on the device) through save().
+// The deployed file is never written by the runtime.
 // File: assets/shared/blob/blob-detection-profiles.json
 //
 //   {

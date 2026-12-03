@@ -132,6 +132,7 @@ bool BlobDetector::update(const ofPixels & sourceFramePixels) {
 	}
 
 	prevGray = currentGray;
+	runCount++;
 
 	lastProcessingTimeMs = static_cast<float>(ofGetElapsedTimeMicros() - startMicros) / 1000.0f;
 	return true;

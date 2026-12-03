@@ -2,6 +2,7 @@
 
 #include "BlobAnalysisDirector.h"
 #include "BlobAnalysisOverlay.h"
+#include "BlobCalibrator.h"
 #include "BlobDetectionProfileStore.h"
 #include "BlobEffectBudget.h"
 #include "BlobEffectPolicy.h"
@@ -106,6 +107,15 @@ private:
 	BlobDetectionProfileStore detectionProfiles_;
 	BlobDetectionProfileStore localDetectionProfiles_; // device-local overlay (assets/local); wins over detectionProfiles_
 	BlobDetectionProfileTracker detectionProfileTracker_;
+	// On-device calibration of device-local clips that have no preset (see BlobCalibrator.h). One trial per loop.
+	BlobCalibrator calibrator_;
+	double lastVideoPosition_ = 0.0;
+	uint64_t lastDetectorRuns_ = 0;
+	// True once the calibrator has been told about the current clip (it needs the clip's duration, which the decoder
+	// reports a few frames after the media changes), or when there is nothing to tell it.
+	bool beginCalibrationClip();
+	bool calibClipBegun_ = false;
+	void applyCalibrationPreset(const blobcal::Candidate & c);
 	blobbudget::EffectBudget budget_;
 
 	// Real, scene-owned timing state for SceneSemanticData.timing — reset

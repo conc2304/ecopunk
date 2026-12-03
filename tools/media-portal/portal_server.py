@@ -609,9 +609,18 @@ class Portal:
         self.set(state=state, message=message, error=error, recoveryHint=hint,
                  job=None if state == "Cancelled" else {"failed": True})
 
+    def defers_calibration(self):
+        """Mirrors ingest_media.py: publishing into the device-local tree (assets/local) skips Blob calibration; the
+        runtime calibrates the clip while it plays. One stage fewer."""
+        if self.pipeline != "publish":
+            return False
+        local = Path(os.environ.get("ECOPUNK_LOCAL_ASSETS") or HERE.parent.parent / "assets" / "local").resolve()
+        target = Path(os.environ.get("INGEST_ASSETS_DIR") or HERE.parent.parent / "assets" / "shared").resolve()
+        return target == local
+
     def step_count(self):
         piped = self.pipeline in ("trial", "publish")
-        return len(self.processors) - (1 if piped else 0) + (INGEST_STEPS if piped else 0)
+        return len(self.processors) - (1 if piped else 0) + (INGEST_STEPS - (1 if self.defers_calibration() else 0) if piped else 0)
 
     def media_dir(self):
         if self.pipeline == "publish":

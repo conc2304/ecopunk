@@ -1,6 +1,7 @@
 #include "BlobProductionScene.h"
 #include "BlobSemanticMapping.h"
 #include "BlobDetectionProfileApply.h"
+#include "SharedMediaRoot.h"
 #include "ofAppRunner.h"
 #include "ofLog.h"
 #include "ofUtils.h"
@@ -66,6 +67,22 @@ void BlobProductionScene::setup(const SceneServices & services) {
 				ofLogWarning("BlobDetectionProfile") << m;
 			}
 		}
+
+		// On-device calibration for device-local clips without a preset. EXPERIENCE_RUNTIME_BLOB_CALIBRATION=off disables.
+		const char * calEnv = std::getenv("EXPERIENCE_RUNTIME_BLOB_CALIBRATION");
+		if (!(calEnv && std::string(calEnv) == "off")) {
+			BlobCalibrator::Config cc;
+			cc.referencePath = ofToDataPath("../../../../tools/blob-calibration/reference/corpus-reference.json", true);
+			cc.activitySharedPath = ofToDataPath("../../../../assets/shared/clip-activity/clip-activity.json", true);
+			cc.activityLocalPath = ecopunk::localAssetsRoot() + "/clip-activity/clip-activity.json";
+			cc.statePath = ecopunk::localAssetsRoot() + "/blob/calibration-state.json";
+			cc.profilesPath = localPath;
+			if (const char * w = std::getenv("EXPERIENCE_RUNTIME_BLOB_CALIBRATION_WINDOW")) { // dev/test: seconds per trial
+				const double v = std::atof(w);
+				if (v >= 3.0 && v <= 60.0) cc.windowSeconds = v;
+			}
+			calibrator_.setup(cc, &localDetectionProfiles_, [](const std::string & m) { ofLogNotice("BlobCalibration") << m; });
+		}
 	}
 
 	// Per-fragment treatments come from the production effect budget
@@ -107,6 +124,12 @@ void BlobProductionScene::setup(const SceneServices & services) {
 
 void BlobProductionScene::activate() {
 	core_.activate(); // also clears transient detector/tracker/fragment state — see BlobSceneCore::activate()
+	// Re-resolve the clip's preset (and any calibration in progress) from scratch: a trial preset left in the detector
+	// by the last activation must not outlive it.
+	calibrator_.endClip();
+	calibClipBegun_ = false;
+	detectionProfileTracker_.invalidate();
+	lastVideoPosition_ = 0.0;
 	activeSeconds_ = 0.0f;
 	generation_++;
 	if (analysisModeActive()) {
@@ -134,7 +157,8 @@ void BlobProductionScene::update(float dt) {
 	// New media -> new palette generation: new fragments draw fresh
 	// treatments; fragments already on screen keep theirs until they
 	// dissolve (VideoRegionController captures the treatment at creation).
-	std::optional<std::string> mediaId = video_.status().mediaId;
+	const VideoPlaybackStatus videoStatus = video_.status(); // once per update
+	std::optional<std::string> mediaId = videoStatus.mediaId;
 
 	// Detection preset for this media (once per media change, including the
 	// first media seen); no profile restores the canonical defaults so a
@@ -142,6 +166,8 @@ void BlobProductionScene::update(float dt) {
 	const BlobDetectionProfileStore & profileStore = (mediaId && localDetectionProfiles_.find(*mediaId)) ? localDetectionProfiles_ : detectionProfiles_;
 	if (auto applied = detectionProfileTracker_.observe(mediaId, profileStore, blobdetectionprofile::canonicalDefaults())) {
 		blobdetectionprofile::applyTo(core_.detectionConfig(), applied->effective);
+		calibrator_.endClip();
+		calibClipBegun_ = false;
 		// Clip boundary: drop the previous clip's tracks, fragments and the
 		// detector's frame-difference reference so nothing leaks into the new
 		// clip. Includes the region controller because its fragments are keyed
@@ -160,13 +186,71 @@ void BlobProductionScene::update(float dt) {
 		director_.update(dt * analysisTimeScale_);
 		applyAnalysisState();
 	}
+	if (mediaId && !calibClipBegun_ && beginCalibrationClip()) {
+		calibClipBegun_ = true;
+		if (calibrator_.status().measuring) core_.reset(); // a trial starts from a clean tracker
+	}
+	// A loop of a clip under calibration starts its next trial: back to a clean tracker with the trial's preset.
+	{
+		const double pos = videoStatus.positionSeconds ? static_cast<double>(*videoStatus.positionSeconds) : 0.0;
+		if (calibrator_.status().calibrating && pos + 0.75 < lastVideoPosition_) {
+			if (auto c = calibrator_.beginLoop(pos)) {
+				applyCalibrationPreset(*c);
+				core_.reset();
+			}
+		}
+		lastVideoPosition_ = pos;
+	}
 	core_.update(dt, destRect);
+	if (calibrator_.status().measuring) {
+		BlobCalibrator::Tick tk;
+		tk.dt = dt;
+		tk.positionSeconds = videoStatus.positionSeconds ? static_cast<double>(*videoStatus.positionSeconds) : 0.0;
+		const uint64_t runs = core_.detector().getRunCount();
+		tk.detectorRan = runs != lastDetectorRuns_;
+		lastDetectorRuns_ = runs;
+		tk.detections = core_.detector().getDetections().size();
+		tk.maxBlobs = core_.detectionConfig().maxBlobs;
+		tk.detectorMs = core_.detector().getLastProcessingTimeMs();
+		for (const VideoRegion & r : core_.activeRegions()) {
+			tk.regionIds.push_back(r.id);
+			const ofRectangle & b = r.smoothedNormalizedBounds;
+			tk.regionBounds.push_back({ b.x, b.y, b.width, b.height });
+		}
+		if (auto c = calibrator_.update(tk)) applyCalibrationPreset(*c);
+	} else {
+		lastDetectorRuns_ = core_.detector().getRunCount();
+	}
 	if (analysisModeActive()) {
 		float srcW = 0.0f, srcH = 0.0f;
 		if (core_.sourceSize(srcW, srcH)) {
 			overlay_.update(dt, core_.activeRegions(), srcW, srcH, destRect);
 		}
 	}
+}
+
+void BlobProductionScene::applyCalibrationPreset(const blobcal::Candidate & c) {
+	blobdetectionprofile::applyTo(core_.detectionConfig(), BlobCalibrator::profileOf(c));
+}
+
+// The current clip became active (media change, or this scene activated). Hands it to the calibrator, which only ever
+// takes device-local clips that have no preset; for those it returns the preset to run (the trial candidate when the
+// clip is at its first frame, else the best so far).
+bool BlobProductionScene::beginCalibrationClip() {
+	if (!calibrator_.enabled()) return true;
+	const VideoPlaybackStatus vs = video_.status();
+	if (!vs.mediaId || !vs.displayFileName || !vs.durationSeconds) return false; // not ready: try again next update
+	BlobCalibrator::Clip clip;
+	clip.mediaId = *vs.mediaId;
+	clip.fileName = *vs.displayFileName;
+	for (const auto & item : video_.catalogItems()) {
+		if (item.mediaId == clip.mediaId) { clip.local = item.relativePath.rfind("local/", 0) == 0; break; }
+	}
+	clip.hasDeployedProfile = detectionProfiles_.find(clip.mediaId) != nullptr;
+	const double pos = vs.positionSeconds ? static_cast<double>(*vs.positionSeconds) : 0.0;
+	lastVideoPosition_ = pos;
+	if (auto c = calibrator_.beginClip(clip, *vs.durationSeconds, pos)) applyCalibrationPreset(*c);
+	return true;
 }
 
 bool BlobProductionScene::analysisModeActive() const {
@@ -360,6 +444,8 @@ const std::string& BlobProductionScene::regionMap() const {
 	char l1[40], l2[40];
 	std::snprintf(l1, sizeof(l1), "%d REGIONS", core_.trackCount());
 	std::snprintf(l2, sizeof(l2), "%d FRAGS COV %d%%", core_.activeFragmentCount(), int(std::lround(std::clamp(core_.occupiedAreaFraction(), 0.f, 1.f) * 100.f)));
+	const std::string calibration = calibrator_.hudText(); // "CALIBRATING 2/12" while a clip without a preset is being tuned
+	if (!calibration.empty()) std::snprintf(l2, sizeof(l2), "%s", calibration.c_str());
 	regionMap_.begin(l1, l2);
 	const float aspect = float(kNativeWidth) / float(kNativeHeight);
 	for (const VideoRegion& r : core_.activeRegions()) {

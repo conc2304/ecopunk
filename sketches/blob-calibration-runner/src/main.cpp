@@ -27,6 +27,9 @@
 
 #include "ofMain.h"
 
+#include "../../../shared/src/BlobCalibrationMeter.h"
+#include "../../../shared/src/BlobCalibrationScore.h"
+#include "../../../shared/src/BlobCalibrationSearch.h"
 #include "../../../shared/src/BlobDetectionProfileApply.h"
 #include "../../../shared/src/BlobDetectionProfileStore.cpp"
 #include "../../../shared/src/BlobDetector.cpp"
@@ -63,6 +66,10 @@ struct Args {
 	bool direct = false;    // bypass the sampled-frame cache (validation only)
 	double renderFps = 60.0;
 	int loops = 1;
+	std::string search;     // --search <corpus-reference.json>: replay the on-device search (one candidate per window loop)
+	std::string activity;   // --activity <clip-activity.json> (search mode)
+	double window = 15.0;   // seconds of clip each search trial measures
+	int budget = 12;
 	std::optional<int> threshold, erode, dilate;
 	std::optional<double> minArea, maxArea;
 };
@@ -131,28 +138,6 @@ bool probe(const std::string & path, VideoInfo & v, std::string & err) {
 	return true;
 }
 
-double quantile(std::vector<double> v, double q) {
-	if (v.empty()) return 0.0;
-	std::sort(v.begin(), v.end());
-	double pos = q * (v.size() - 1);
-	size_t lo = static_cast<size_t>(std::floor(pos));
-	size_t hi = std::min(v.size() - 1, lo + 1);
-	return v[lo] + (v[hi] - v[lo]) * (pos - lo);
-}
-
-json quantiles(const std::vector<double> & v) {
-	json j;
-	j["p05"] = quantile(v, 0.05);
-	j["p25"] = quantile(v, 0.25);
-	j["p50"] = quantile(v, 0.50);
-	j["p75"] = quantile(v, 0.75);
-	j["p95"] = quantile(v, 0.95);
-	double sum = 0;
-	for (double x : v) sum += x;
-	j["mean"] = v.empty() ? 0.0 : sum / v.size();
-	return j;
-}
-
 double round6(double v) { return std::round(v * 1e6) / 1e6; }
 
 json roundAll(json j) {
@@ -177,6 +162,10 @@ bool parseArgs(int argc, char ** argv, Args & a, std::string & err) {
 		else if (k == "--profiles") { if (!next(a.profiles)) return false; }
 		else if (k == "--trace") { if (!next(a.trace)) return false; }
 		else if (k == "--candidates") { if (!next(a.candidates)) return false; }
+		else if (k == "--search") { if (!next(a.search)) return false; }
+		else if (k == "--activity") { if (!next(a.activity)) return false; }
+		else if (k == "--window") { if (!next(v)) return false; a.window = std::atof(v.c_str()); }
+		else if (k == "--budget") { if (!next(v)) return false; a.budget = std::atoi(v.c_str()); }
 		else if (k == "--direct") { a.direct = true; }
 		else if (k == "--label") { if (!next(a.label)) return false; }
 		else if (k == "--render") { if (!next(a.render)) return false; }
@@ -252,7 +241,8 @@ using TickHook = std::function<void(long long, long long, const std::vector<Vide
 // Replays decoded frames through a fresh production detector+tracker.
 // `frames` are whatever the detector should be fed (sampled or full).
 json evaluate(const Args & args, const VideoInfo & vi, const std::vector<ofPixels> & frames, const BlobDetector::Config & dc,
-	const std::string & traceFilePath, std::string & err, bool & ok, const TickHook & hook = TickHook()) {
+	const std::string & traceFilePath, std::string & err, bool & ok, const TickHook & hook = TickHook(),
+	blobcal::Metrics * metricsOut = nullptr) {
 	ok = false;
 	BlobDetector detector;
 	detector.setup(dc);
@@ -264,26 +254,16 @@ json evaluate(const Args & args, const VideoInfo & vi, const std::vector<ofPixel
 	if (ticksPerLoop < 2) { err = "clip too short to replay"; return json(); }
 	const long long nFrames = static_cast<long long>(frames.size());
 
-	constexpr int GW = 32, GH = 18;
-	std::vector<double> detCounts, trackCounts, occupancy, quadOcc[4], centroidSpread, detMs;
-	std::map<int, std::pair<long long, long long>> live; // id -> first,last tick
-	std::vector<double> lifetimes;
-	long long births = 0, deaths = 0, zeroTicks = 0, atMax = 0, analyzed = 0, ticks = 0;
-	long long curZeroRun = 0, longestZeroRun = 0;
-	double absDeltaSum = 0;
-	int prevCount = -1;
-	std::set<int> prevIds;
+	// Metrics come from the shared meter (shared/src/BlobCalibrationMeter.h), the same code the runtime's on-device
+	// calibration uses, so the two cannot disagree about what a "track count" or "occupancy" is.
+	blobcal::Meter meter;
+	meter.begin(vi.durationSeconds, args.renderFps);
 	FILE * traceFile = nullptr;
 	if (!traceFilePath.empty()) {
 		traceFile = std::fopen(traceFilePath.c_str(), "w");
 		if (!traceFile) { err = "cannot open trace file " + traceFilePath; return json(); }
 		std::fprintf(traceFile, "tick,t,detections,tracks,occupancy\n");
 	}
-
-	// Per-0.1s series aligned with clip-activity.json's raw[] bins (bin k spans [k*0.1,(k+1)*0.1) of clip time).
-	const int nBins = static_cast<int>(std::ceil(vi.durationSeconds * 10.0)) + 1;
-	std::vector<double> binTracks(nBins, 0.0), binOcc(nBins, 0.0), binDet(nBins, 0.0);
-	std::vector<int> binN(nBins, 0), binDetN(nBins, 0);
 
 	long long tickBase = 0;
 	for (int loop = 0; loop < args.loops; loop++) {
@@ -292,115 +272,63 @@ json evaluate(const Args & args, const VideoInfo & vi, const std::vector<ofPixel
 			// decoder ran short of the probed duration.
 			long long fi = std::min(nFrames - 1, static_cast<long long>(std::floor(tick / args.renderFps * vi.fps)));
 			bool ran = detector.update(frames[static_cast<size_t>(fi)]);
-			const int bin = std::min(nBins - 1, static_cast<int>(std::floor(tick / args.renderFps * 10.0)));
-			if (ran) {
-				binDet[bin] += static_cast<double>(detector.getDetections().size());
-				binDetN[bin]++;
-				analyzed++;
-				detCounts.push_back(static_cast<double>(detector.getDetections().size()));
-				detMs.push_back(detector.getLastProcessingTimeMs());
-				if (static_cast<int>(detector.getDetections().size()) >= dc.maxBlobs) atMax++;
-			}
+			const double binTime = tick / args.renderFps;
+			if (ran) meter.analyzed(binTime, detector.getDetections().size(), dc.maxBlobs, detector.getLastProcessingTimeMs());
 			tracker.update(detector.getDetections(), dt);
 
 			const auto & regions = tracker.getActiveRegions();
 			if (hook) hook(tick, fi, regions, detector.getDetections());
 			long long gTick = tickBase + tick;
-			std::set<int> ids;
-			bool cells[GH][GW] = {};
-			std::vector<std::pair<double, double>> centers;
+			std::vector<int> ids;
+			std::vector<blobcal::Rect> bounds;
 			for (const VideoRegion & r : regions) {
-				ids.insert(r.id);
+				ids.push_back(r.id);
 				const ofRectangle & b = r.smoothedNormalizedBounds;
-				centers.emplace_back(b.x + b.width * 0.5, b.y + b.height * 0.5);
-				int x0 = std::max(0, static_cast<int>(std::floor(b.x * GW)));
-				int x1 = std::min(GW - 1, static_cast<int>(std::ceil((b.x + b.width) * GW)) - 1);
-				int y0 = std::max(0, static_cast<int>(std::floor(b.y * GH)));
-				int y1 = std::min(GH - 1, static_cast<int>(std::ceil((b.y + b.height) * GH)) - 1);
-				for (int y = y0; y <= y1; y++)
-					for (int x = x0; x <= x1; x++) cells[y][x] = true;
+				bounds.push_back({ b.x, b.y, b.width, b.height });
 			}
-			int covered = 0, q[4] = { 0, 0, 0, 0 };
-			for (int y = 0; y < GH; y++)
-				for (int x = 0; x < GW; x++)
-					if (cells[y][x]) { covered++; q[(y >= GH / 2) * 2 + (x >= GW / 2)]++; }
-			double occ = static_cast<double>(covered) / (GW * GH);
-			occupancy.push_back(occ);
-			for (int k = 0; k < 4; k++) quadOcc[k].push_back(static_cast<double>(q[k]) / (GW * GH / 4));
-			trackCounts.push_back(static_cast<double>(regions.size()));
-			binTracks[bin] += static_cast<double>(regions.size());
-			binOcc[bin] += occ;
-			binN[bin]++;
-
-			if (centers.size() >= 2) {
-				double mx = 0, my = 0;
-				for (auto & c : centers) { mx += c.first; my += c.second; }
-				mx /= centers.size(); my /= centers.size();
-				double var = 0;
-				for (auto & c : centers) var += (c.first - mx) * (c.first - mx) + (c.second - my) * (c.second - my);
-				centroidSpread.push_back(std::sqrt(var / centers.size()));
-			}
-			if (regions.empty()) { zeroTicks++; curZeroRun++; longestZeroRun = std::max(longestZeroRun, curZeroRun); }
-			else curZeroRun = 0;
-			if (prevCount >= 0) absDeltaSum += std::abs(static_cast<int>(regions.size()) - prevCount);
-			prevCount = static_cast<int>(regions.size());
-
-			for (int id : ids) {
-				auto it = live.find(id);
-				if (it == live.end()) { live[id] = { gTick, gTick }; births++; }
-				else it->second.second = gTick;
-			}
-			for (int id : prevIds) {
-				if (!ids.count(id)) {
-					lifetimes.push_back((live[id].second - live[id].first + 1) / args.renderFps);
-					live.erase(id);
-					deaths++;
-				}
-			}
-			prevIds = ids;
-			ticks++;
+			meter.tick(binTime, ids, bounds);
 			if (traceFile)
 				std::fprintf(traceFile, "%lld,%.4f,%zu,%zu,%.4f\n", gTick, gTick / args.renderFps,
-					detector.getDetections().size(), regions.size(), occ);
+					detector.getDetections().size(), regions.size(), meter.lastOccupancy());
 		}
 		tickBase += ticksPerLoop;
 	}
-	for (auto & kv : live) lifetimes.push_back((kv.second.second - kv.second.first + 1) / args.renderFps);
 	if (traceFile) std::fclose(traceFile);
 
-	double minutes = ticks / args.renderFps / 60.0;
+	const blobcal::Metrics mm = meter.finish();
+	if (metricsOut) *metricsOut = mm;
+	auto q = [](const blobcal::Quantiles & x) {
+		json j;
+		j["p05"] = x.p05; j["p25"] = x.p25; j["p50"] = x.p50; j["p75"] = x.p75; j["p95"] = x.p95; j["mean"] = x.mean;
+		return j;
+	};
 	json m;
-	m["ticks"] = ticks;
-	m["analyzedFrames"] = analyzed;
-	m["detectionsPerAnalyzedFrame"] = quantiles(detCounts);
-	m["activeTracksPerTick"] = quantiles(trackCounts);
-	m["unionOccupancyFraction"] = quantiles(occupancy);
+	m["ticks"] = mm.ticks;
+	m["analyzedFrames"] = mm.analyzedFrames;
+	m["detectionsPerAnalyzedFrame"] = q(mm.detectionsPerAnalyzedFrame);
+	m["activeTracksPerTick"] = q(mm.activeTracksPerTick);
+	m["unionOccupancyFraction"] = q(mm.unionOccupancyFraction);
 	m["quadrantOccupancyMean"] = json::array();
-	for (int k = 0; k < 4; k++) {
-		double sum = 0;
-		for (double x : quadOcc[k]) sum += x;
-		m["quadrantOccupancyMean"].push_back(quadOcc[k].empty() ? 0.0 : sum / quadOcc[k].size());
-	}
-	m["centroidSpread"] = quantiles(centroidSpread);
-	m["trackLifetimeSeconds"] = quantiles(lifetimes);
-	m["tracksCompleted"] = static_cast<long long>(lifetimes.size());
-	m["birthsPerMinute"] = minutes > 0 ? births / minutes : 0.0;
-	m["deathsPerMinute"] = minutes > 0 ? deaths / minutes : 0.0;
-	m["zeroTrackTickFraction"] = ticks ? static_cast<double>(zeroTicks) / ticks : 0.0;
-	m["longestZeroTrackRunSeconds"] = longestZeroRun / args.renderFps;
-	m["meanAbsTrackCountDeltaPerTick"] = ticks > 1 ? absDeltaSum / (ticks - 1) : 0.0;
-	m["fractionAnalyzedAtMaxBlobs"] = analyzed ? static_cast<double>(atMax) / analyzed : 0.0;
-	m["detectorMs"] = quantiles(detMs);
-	// Series (first loop's clip time; later loops average into the same bins).
+	for (int k = 0; k < 4; k++) m["quadrantOccupancyMean"].push_back(mm.quadrantOccupancyMean[k]);
+	m["centroidSpread"] = q(mm.centroidSpread);
+	m["trackLifetimeSeconds"] = q(mm.trackLifetimeSeconds);
+	m["tracksCompleted"] = mm.tracksCompleted;
+	m["birthsPerMinute"] = mm.birthsPerMinute;
+	m["deathsPerMinute"] = mm.deathsPerMinute;
+	m["zeroTrackTickFraction"] = mm.zeroTrackTickFraction;
+	m["longestZeroTrackRunSeconds"] = mm.longestZeroTrackRunSeconds;
+	m["meanAbsTrackCountDeltaPerTick"] = mm.meanAbsTrackCountDeltaPerTick;
+	m["fractionAnalyzedAtMaxBlobs"] = mm.fractionAnalyzedAtMaxBlobs;
+	m["detectorMs"] = q(mm.detectorMs);
 	json series;
 	series["stepSeconds"] = 0.1;
 	series["tracks"] = json::array();
 	series["occupancy"] = json::array();
 	series["detections"] = json::array();
-	for (int k = 0; k < nBins; k++) {
-		series["tracks"].push_back(binN[k] ? std::round(binTracks[k] / binN[k] * 1000.0) / 1000.0 : 0.0);
-		series["occupancy"].push_back(binN[k] ? std::round(binOcc[k] / binN[k] * 1000.0) / 1000.0 : 0.0);
-		series["detections"].push_back(binDetN[k] ? std::round(binDet[k] / binDetN[k] * 1000.0) / 1000.0 : 0.0);
+	for (size_t k = 0; k < mm.seriesTracks.size(); k++) {
+		series["tracks"].push_back(mm.seriesTracks[k]);
+		series["occupancy"].push_back(mm.seriesOccupancy[k]);
+		series["detections"].push_back(mm.seriesDetections[k]);
 	}
 	m["series"] = series;
 	ok = true;
@@ -553,6 +481,73 @@ json describeDetector(const BlobDetector::Config & dc) {
 
 // Returns 0 on success; non-zero is a technical failure (never a judgement of
 // the clip's content).
+// --search: what the device does, offline. One search trial per loop of the first `window` seconds of the clip, each trial
+// scored with the shared meter/score/search headers; then the winner is re-scored over the WHOLE clip and compared with
+// the production default, so the quality of a short on-device search can be judged against the full-clip scoring.
+int searchReplay(const Args & args, const VideoInfo & vi, const std::vector<ofPixels> & frames, json & out, std::string & err) {
+	blobcal::Envelope env;
+	{
+		std::ifstream in(args.search);
+		if (!env.load(json::parse(in, nullptr, false))) { err = "cannot read the corpus reference: " + args.search; return 8; }
+	}
+	std::vector<double> activity;
+	{
+		std::ifstream in(args.activity);
+		json doc = json::parse(in, nullptr, false);
+		const std::string name = args.video.substr(args.video.find_last_of('/') + 1);
+		if (doc.is_discarded() || !doc.contains("clips") || !doc["clips"].contains(name)) { err = "no clip-activity entry for " + name; return 9; }
+		activity = doc["clips"][name]["raw"].get<std::vector<double>>();
+	}
+	auto toConfig = [](const blobcal::Candidate & c) {
+		BlobDetector::Config dc;
+		dc.threshold = c.threshold;
+		dc.minBlobAreaNormalized = static_cast<float>(c.minBlobAreaNormalized);
+		dc.maxBlobAreaNormalized = static_cast<float>(c.maxBlobAreaNormalized);
+		dc.erodeIterations = c.erodeIterations;
+		dc.dilateIterations = c.dilateIterations;
+		return dc;
+	};
+	auto candJson = [](const blobcal::Candidate & c) {
+		return json { { "threshold", c.threshold }, { "dilateIterations", c.dilateIterations }, { "erodeIterations", c.erodeIterations },
+			{ "minBlobAreaNormalized", c.minBlobAreaNormalized }, { "maxBlobAreaNormalized", c.maxBlobAreaNormalized } };
+	};
+	VideoInfo wvi = vi;
+	wvi.durationSeconds = std::min(vi.durationSeconds, args.window);
+	const int windowBins = static_cast<int>(std::floor(wvi.durationSeconds * 10.0));
+	bool ok = false;
+	blobcal::Search search(args.budget);
+	json trials = json::array();
+	while (!search.settled()) {
+		const blobcal::Candidate c = search.next();
+		blobcal::Metrics m;
+		evaluate(args, wvi, frames, toConfig(c), "", err, ok, TickHook(), &m);
+		if (!ok) return 7;
+		const blobcal::Summary su = blobcal::summarise(m, activity, windowBins);
+		const blobcal::Score sc = blobcal::score(su, env);
+		search.report(sc, su);
+		trials.push_back({ { "candidate", candJson(c) }, { "windowScore", sc.total }, { "inRange", sc.inRange() },
+			{ "confidence", blobcal::confidence(sc) } });
+	}
+	auto fullScore = [&](const blobcal::Candidate & c) {
+		blobcal::Metrics m;
+		bool fok = false;
+		std::string ferr;
+		evaluate(args, vi, frames, toConfig(c), "", ferr, fok, TickHook(), &m);
+		const blobcal::Score sc = blobcal::score(blobcal::summarise(m, activity), env);
+		return json { { "score", sc.total }, { "confidence", blobcal::confidence(sc) }, { "inRange", sc.inRange() } };
+	};
+	json s;
+	s["windowSeconds"] = wvi.durationSeconds;
+	s["trials"] = trials;
+	s["trialCount"] = search.trialsDone();
+	s["settledInRange"] = search.settledInRange();
+	s["best"] = candJson(search.best());
+	s["bestFullClip"] = fullScore(search.best());
+	s["defaultFullClip"] = fullScore(blobcal::Candidate());
+	out["search"] = s;
+	return 0;
+}
+
 int replay(const Args & args, json & out, std::string & err) {
 	VideoInfo vi;
 	if (!probe(args.video, vi, err)) return 2;
@@ -592,6 +587,7 @@ int replay(const Args & args, json & out, std::string & err) {
 	out["trackerConfig"] = tcfg;
 
 	bool ok = false;
+	if (!args.search.empty()) return searchReplay(args, vi, frames, out, err);
 	if (!args.candidates.empty()) {
 		// Batch mode: every candidate starts from the production defaults (NOT the
 		// stored profile) so results never depend on the clip's current preset.
