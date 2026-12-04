@@ -277,7 +277,7 @@ void testProfileAndRegions() {
 	}
 	// Blueprint 3 geometry (1280x720).
 	const auto* r7 = catalog.find("universal.activity_trace");
-	CHECK(r7 && near(r7->bounds.x * 1280, 844.8f) && near(r7->bounds.y * 720, 324.0f) && near(r7->bounds.width * 1280, 409.6f) && near(r7->bounds.height * 720, 230.4f), "frame metrics blueprint 3 bounds (three Orbit rows)");
+	CHECK(r7 && near(r7->bounds.x * 1280, 844.8f) && near(r7->bounds.y * 720, 325.0f) && near(r7->bounds.width * 1280, 409.6f) && near(r7->bounds.height * 720, 230.4f), "frame metrics blueprint 3 bounds (three Orbit rows)");
 	CHECK(catalog.all().size() == 14, "blueprint 3 has 14 regions");
 	CHECK(HudWireframeRenderer::regionInMinimalSlice("universal.activity_trace") && !catalog.find("universal.secondary_trace"), "one frame metrics region, in the production set");
 	CHECK(std::string(HudWireframeRenderer::productionProvenance("universal.activity_trace")) == "system_telemetry", "provenance system_telemetry");

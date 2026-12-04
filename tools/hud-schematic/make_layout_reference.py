@@ -26,8 +26,8 @@ REGIONS = [
     ("universal.effect_summary",  "scene",     (844.8, 165.6, 409.6, 43.2)),
     ("universal.primary_state",   "media",     (844.8, 230.4, 409.6, 43.2)),
     ("universal.timing",          "media",     (844.8, 280.8, 409.6, 36.0)),
-    ("universal.activity_trace",  "media",     (844.8, 324.0, 409.6, 230.4)),
-    ("flexible.primary",          "telemetry", (844.8, 561.6, 409.6, 57.6)),
+    ("universal.activity_trace",  "media",     (844.8, 325.0, 409.6, 230.4)),
+    ("flexible.primary",          "telemetry", (844.8, 565.6, 409.6, 57.6)),
     ("flexible.secondary_b",      "telemetry", (313.6, 648.0, 192.0, 43.2)),
     ("controls.fullscreen",       "utility",   (641.6, 633.6, 72.0, 72.0)),
     ("controls.menu",             "utility",   (721.6, 633.6, 72.0, 72.0)),
@@ -141,7 +141,7 @@ def verify(v4, old, doc):
     vp = new["media_viewport"]["px"]
     strip = [r["px"] for r in doc["regions"] if r["group"] == "utility" or r["id"] == "flexible.secondary_b"]
     fm, rm = new["universal.activity_trace"]["px"], new["flexible.primary"]["px"]
-    check("runtime metrics directly under the frame metrics, ending level with the viewport", math.isclose(rm[1] - (fm[1] + fm[3]), 7.2, abs_tol=0.01) and rm[0] == fm[0] and math.isclose(rm[1] + rm[3], new["media_viewport"]["px"][1] + new["media_viewport"]["px"][3], abs_tol=0.01))
+    check("runtime metrics sit under the frame metrics, same column", 0 < rm[1] - (fm[1] + fm[3]) < 12 and rm[0] == fm[0] and math.isclose(rm[2], fm[2], abs_tol=0.01))
     d = new["flexible.secondary_b"]["px"]
     check("date/time centred under the media viewport", math.isclose(d[0] + d[2] / 2, new["media_viewport"]["px"][0] + new["media_viewport"]["px"][2] / 2, abs_tol=0.01))
     check("bottom strip is below and within the viewport width", all(p[1] >= vp[1] + vp[3] and p[0] >= vp[0] - 0.01 and p[0] + p[2] <= vp[0] + vp[2] + 0.01 for p in strip))

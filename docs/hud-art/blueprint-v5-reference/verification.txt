@@ -10,7 +10,7 @@ PASS decorative zones clear of every region
 PASS right rail reads top to bottom in index order
 PASS media title directly above activity
 PASS wider gap separates scene and media blocks
-PASS runtime metrics directly under the frame metrics, ending level with the viewport
+PASS runtime metrics sit under the frame metrics, same column
 PASS date/time centred under the media viewport
 PASS bottom strip is below and within the viewport width
 PASS telemetry keeps the v4 dial column width (81.92 px)

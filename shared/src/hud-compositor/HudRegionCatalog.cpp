@@ -76,7 +76,7 @@ HudRegionCatalog::HudRegionCatalog() {
 	// Color Observatory (Orbit): one region for all frame metrics, three 72 px rows 7.2 px apart
 	// (Vibrant, Dominant, Average with the frame thumbnail and "Now" breakdown).
 	regions_.push_back(makeRegion("universal.activity_trace", HudRegionRole::Universal,
-		{844.8f / 1280.0f, 324.0f / 720.0f, 409.6f / 1280.0f, 230.4f / 720.0f}, {W::Sparkline}, 1, true));
+		{844.8f / 1280.0f, 325.0f / 720.0f, 409.6f / 1280.0f, 230.4f / 720.0f}, {W::Sparkline}, 1, true));
 
 	// -- Controls: the two global utility buttons at the right end of the bottom strip. Scene, mode and
 	// media are stepped on their own right-rail selectors.
@@ -90,7 +90,7 @@ HudRegionCatalog::HudRegionCatalog() {
 	// rule HudProfileCompiler's "mutually exclusive flexible-region
 	// occupancy" check enforces.
 	regions_.push_back(makeRegion("flexible.primary", HudRegionRole::Flexible,
-		{844.8f / 1280.0f, 561.6f / 720.0f, 409.6f / 1280.0f, 57.6f / 720.0f},
+		{844.8f / 1280.0f, 565.6f / 720.0f, 409.6f / 1280.0f, 57.6f / 720.0f},
 		{W::MetadataCard, W::ChannelStrip, W::EffectChips, W::ProgressRing, W::Sparkline, W::Timeline, W::AmbientField},
 		5, true));
 

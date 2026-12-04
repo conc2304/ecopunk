@@ -12,7 +12,7 @@ Canvas 1280×720. Region IDs are the existing ones; none are new.
 - **Media viewport** (unchanged, same mesh).
 - **Right rail, scene block:** `scene_title`, `scene_mode`, `scene_primary_state`, `scene_secondary_state`.
 - **Right rail, media block**, after a 21.6 px break: `media_title`, `activity_meter`, `frame_metrics`.
-- **Right rail, below that:** `runtime_metrics` (FPS, FRAME MAX, CPU, GPU TEMP, RSS as small quiet dials), ending level with the viewport.
+- **Right rail, below that:** `runtime_metrics` (FPS, FRAME MAX, CPU, GPU TEMP, RSS as small quiet dials), 10.2 px below the frame metrics.
 - **Bottom strip** under the viewport: `date_time` centred on the viewport, then Fullscreen and Menu.
 
 **Names:** `media_title` here is region ID `universal.primary_state` (called `media_state` in v4). The region ID `universal.media_title` is the **scene mode** line. Use IDs, not names, as keys.
@@ -25,8 +25,8 @@ Canvas 1280×720. Region IDs are the existing ones; none are new.
 | 4 | `universal.effect_summary` | scene_secondary_state | 844.8, 216, 409.6, 43.2 | 844.8, 165.6, 409.6, 43.2 | now in the scene block |
 | 5 | `universal.primary_state` | media_title | 844.8, 115.2, 409.6, 43.2 | 844.8, 230.4, 409.6, 43.2 | starts the media block |
 | 6 | `universal.timing` | activity_meter | 844.8, 266.4, 409.6, 36 | 844.8, 280.8, 409.6, 36 | directly under the media title |
-| 7 | `universal.activity_trace` | frame_metrics | 844.8, 309.6, 409.6, 72 | 844.8, 324, 409.6, **230.4** | one region, three stacked rows |
-| 8 | `flexible.primary` | runtime_metrics | 844.8, 460.8, 409.6, 83.2 | 844.8, **561.6**, 409.6, **57.6** | quiet dials, same column width |
+| 7 | `universal.activity_trace` | frame_metrics | 844.8, 309.6, 409.6, 72 | 844.8, 325, 409.6, **230.4** | one region, three stacked rows |
+| 8 | `flexible.primary` | runtime_metrics | 844.8, 460.8, 409.6, 83.2 | 844.8, **565.6**, 409.6, **57.6** | quiet dials, same column width |
 | 9 | `flexible.secondary_b` | date_time | 1062.4, 551.2, 192, 43.2 | **313.6**, 648, 192, 43.2 | centred under the viewport |
 | 10 | `controls.fullscreen` | | 488, 633.6, 72, 72 | 641.6, 633.6, 72, 72 | face rect 638, 630, 80, 80 |
 | 11 | `controls.menu` | | 619, 633.6, 72, 72 | 721.6, 633.6, 72, 72 | face rect 718, 630, 80, 80 |
