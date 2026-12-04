@@ -134,12 +134,17 @@ struct ThemeSet {
 		};
 		t.light.hues = hues;
 		t.dark.hues = hues;
+		// Monochrome: pure black ink on the light group, pure white on the dark group.
+		t.light.hues.push_back({"mono", "Mono", {0x00, 0x00, 0x00}});
+		t.dark.hues.push_back({"mono", "Mono", {0xFF, 0xFF, 0xFF}});
 		// Light: slightly tinted, very light greys (not bright white).
 		t.light.backgrounds = {
 			{"Mist", {224, 228, 226}}, {"Paper", {232, 232, 228}}, {"Cloud", {222, 224, 230}}, {"Sage", {222, 228, 222}},
+			{"White", {255, 255, 255}},
 		};
 		t.dark.backgrounds = {
 			{"Ink", {12, 12, 12}}, {"Graphite", {24, 26, 28}}, {"Deep Blue", {10, 14, 22}}, {"Deep Green", {10, 18, 14}},
+			{"Black", {0, 0, 0}},
 		};
 		return t;
 	}

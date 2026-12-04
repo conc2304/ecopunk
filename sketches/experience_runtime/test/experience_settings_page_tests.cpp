@@ -322,13 +322,13 @@ void test_system_mode_and_minimal_theme() {
 	using namespace minimaltheme;
 	const ThemeSet themes = ThemeSet::defaults();
 	const auto options = modeOptions({"plywood-marble", "dark-moss-experimental"}, themes);
-	check(options.size() == 1 + 2 + 7 + 7, "options: auto + 2 skins + 7 light + 7 dark");
+	check(options.size() == 1 + 2 + 8 + 8, "options: auto + 2 skins + 8 light + 8 dark");
 	check(options[0].id == "auto" && options[0].group == "AUTOMATIC", "first option is Auto");
 	check(options[1].id == "plywood-marble" && options[1].label == "Wood" && options[1].group == "SKINS", "skins follow Auto with friendly labels");
 	check(skinLabel("corroded-circuit") == "Circuit", "corroded-circuit has a friendly label");
 	check(skinLabel("slime-containment") == "Slime Containment", "slime-containment uses its display name");
 	check(options[3].id == "minimal.light.red" && options[3].group == "MINIMAL - LIGHT", "light group follows the skins");
-	check(options.back().id == "minimal.dark.violet", "dark group is last");
+	check(options.back().id == "minimal.dark.mono", "dark group is last");
 
 	check(parseMinimalId("minimal.dark.blue") && parseMinimalId("minimal.dark.blue")->group == Group::Dark, "parse minimal dark id");
 	check(!parseMinimalId("plywood-marble") && !parseMinimalId("minimal.") , "skin ids and bare prefixes are not minimal ids");
@@ -368,7 +368,7 @@ void test_system_mode_and_minimal_theme() {
 	press(q, Dpad::Ok);
 	press(q, Dpad::Left); // wraps to the last option
 	auto b = press(q, Dpad::Ok);
-	check(b.size() == 1 && b[0].text == "minimal.dark.violet", "Left from the first option wraps to the last");
+	check(b.size() == 1 && b[0].text == "minimal.dark.mono", "Left from the first option wraps to the last");
 
 	// Minimal background row: disabled outside minimal modes, edits the active group inside.
 	Page r;
