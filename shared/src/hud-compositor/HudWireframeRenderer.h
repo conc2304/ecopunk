@@ -236,6 +236,7 @@ public:
 	// Region to outline as focused, or nullopt for none (the default — the
 	// HUD is unchanged until something sets focus). Drawn after all widgets.
 	void setFocusedControl(const std::optional<std::string>& regionId) {
+		if (regionId != focusedControl_) focusChangedAt_ = elapsedSeconds_; // restarts the focus arrival cue
 		focusedControl_ = regionId;
 		orbitDraw_.focusA = regionId && *regionId == kOrbitFocusA; // OC-005: observation focus is presentation state
 		orbitDraw_.focusB = regionId && *regionId == kOrbitFocusB;
@@ -418,6 +419,8 @@ private:
 	float canvasWidth_ = 1280.0f;
 	float canvasHeight_ = 720.0f;
 	float elapsedSeconds_ = 0.0f;
+	float focusChangedAt_ = -1.0e9f; // elapsedSeconds_ when focus last moved
+	float focusAge() const { return elapsedSeconds_ - focusChangedAt_; }
 	uint64_t lastGeneration_ = 0;
 	bool haveLastGeneration_ = false;
 

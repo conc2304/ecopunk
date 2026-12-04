@@ -7,7 +7,8 @@
 // outer brackets, and dim to kNestedFocusNavEmphasis while a slot holds focus.
 //
 //   Blurred          faint corner ticks + marker dot (steady)
-//   Focused          faint full frame + heavier corners + marker, pulsing
+//   Focused          faint wash + framed halo'd corners + marker, pulsing; on arrival the corners start long
+//                    and the wash bright, easing to rest in kFocusArriveSeconds
 //   FocusedDisabled  the focused shape in the disabled colour, steady
 //   Active           heavy frame + marker, pulsing (the slot is capturing input)
 //
@@ -21,8 +22,11 @@
 
 namespace hudpresent {
 
+constexpr float kFocusArriveSeconds = 0.25f;
+
+// sinceFocus: seconds since this slot gained focus (drives the arrival cue); large = at rest.
 inline void drawSlotChrome(const ofRectangle& b, const HudInteractionStyle& st, HudSlotChromeState state,
-	float elapsedSeconds, bool marker = true) {
+	float elapsedSeconds, bool marker = true, float sinceFocus = 1.0e9f) {
 	if (state == HudSlotChromeState::None || b.width <= 0.0f || b.height <= 0.0f) return;
 	const auto g = HudInteractionStyle::geometry();
 	const bool pulses = state == HudSlotChromeState::Focused || state == HudSlotChromeState::Active;
@@ -55,16 +59,41 @@ inline void drawSlotChrome(const ofRectangle& b, const HudInteractionStyle& st, 
 	} else { // Focused / FocusedDisabled
 		const HudRgba8 strong = state == HudSlotChromeState::Focused ? st.focus : st.disabled;
 		markerCol = strong;
+		// Arrival cue: 0 = just focused, 1 = at rest (eased).
+		const float t = state == HudSlotChromeState::Focused ? std::min(1.0f, std::max(0.0f, sinceFocus / kFocusArriveSeconds)) : 1.0f;
+		const float away = (1.0f - t) * (1.0f - t); // 1 -> 0
+		// Small slots (parameter rows) get proportionally lighter strokes.
+		const float sc = std::min(1.0f, std::max(0.5f, b.height / 30.0f));
+		const float frameW = std::max(1.0f, g.focusStroke * sc), cornerW = std::max(1.0f, g.focusCornerStroke * sc + away);
+		const float haloExtra = 2.0f * sc;
+		const float arm = std::min(g.focusArm * (1.0f + away), std::min(b.width, b.height) * 0.5f - 1.0f);
+		// Contrast halo: dark under a light mark, light under a dark one, so the mark reads on any art.
+		const bool lightMark = (0.2126f * strong.r + 0.7152f * strong.g + 0.0722f * strong.b) / 255.0f > 0.5f;
+		const uint8_t hv = lightMark ? 0 : 255;
+		const ofColor halo(hv, hv, hv, static_cast<unsigned char>(170.0f * pulse));
+		// Faint wash over the whole slot: an area cue that survives busy art.
+		ofFill();
+		const HudRgba8 wash = strong;
+		ofSetColor(wash.r, wash.g, wash.b, static_cast<unsigned char>(26.0f + 70.0f * away));
+		ofDrawRectangle(b.x + 1.0f, b.y + 1.0f, b.width - 2.0f, b.height - 2.0f);
+		ofNoFill();
 		// 0.85, not fainter: at 0.55 the frame all but vanished on the light day skins.
 		HudRgba8 faint = strong; faint.a = static_cast<uint8_t>(faint.a * 0.85f);
+		// Strokes are centred on their path: inset by half the (halo'd) stroke so everything stays inside the slot.
+		const float fh = (frameW + haloExtra) * 0.5f;
+		const ofRectangle frame(b.x + fh, b.y + fh, b.width - 2.0f * fh, b.height - 2.0f * fh);
+		ofSetColor(halo);
+		ofSetLineWidth(frameW + haloExtra);
+		ofDrawRectangle(frame);
 		ofSetColor(col(faint));
-		ofSetLineWidth(g.focusStroke);
-		ofDrawRectangle(in);
+		ofSetLineWidth(frameW);
+		ofDrawRectangle(frame);
+		const float ch = (cornerW + haloExtra) * 0.5f;
+		const ofRectangle cornerBox(b.x + ch, b.y + ch, b.width - 2.0f * ch, b.height - 2.0f * ch);
+		ofSetColor(halo);
+		corners(cornerBox, arm, cornerW + haloExtra);
 		ofSetColor(col(strong));
-		// A 2 px stroke is centred on its path: inset by half the stroke so it stays inside the region
-		// (measured against the Dark Moss shell rails: a 0.5 px inset spilled 1 px onto them).
-		const float h = g.focusCornerStroke * 0.5f;
-		corners(ofRectangle(b.x + h, b.y + h, b.width - 2.0f * h, b.height - 2.0f * h), g.focusArm, g.focusCornerStroke);
+		corners(cornerBox, arm, cornerW);
 	}
 	if (marker) { // small "controls" dot (top-right, inside the slot)
 		ofFill();

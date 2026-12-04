@@ -43,8 +43,8 @@ struct HudInteractionStyle {
 	// Non-colour cues (constants, shared by every skin).
 	struct Geometry {
 		float idleStroke = 1.0f;   float idleArm = 4.0f;    // corner ticks only
-		float focusStroke = 1.0f;  float focusArm = 9.0f;   // thin full frame + longer, heavier corners
-		float focusCornerStroke = 2.0f;
+		float focusStroke = 2.0f;  float focusArm = 14.0f;  // full frame + long, heavy corners
+		float focusCornerStroke = 3.0f;
 		float activeStroke = 2.0f;                          // heavier full frame
 		float rowBarWidth = 3.0f;                           // selected-row marker
 	};

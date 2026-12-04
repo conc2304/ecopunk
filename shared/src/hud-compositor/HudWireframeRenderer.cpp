@@ -201,7 +201,7 @@ void HudWireframeRenderer::drawInteractionAffordance() const {
 		for (int row = 0; row < rows; ++row) {
 			const bool focused = focusedControl_ && *focusedControl_ == parameterRowFocusId(static_cast<int>(i), row);
 			drawSlotChrome(ofRectangle(b.x, b.y + rowH * float(row), b.width, rowH), interactionStyle_,
-				slotChromeState(true, true, focused), elapsedSeconds_);
+				slotChromeState(true, true, focused), elapsedSeconds_, true, focusAge());
 		}
 	}
 }
@@ -213,12 +213,12 @@ void HudWireframeRenderer::drawSlotFocusChrome() const {
 		if (!selectorKindForRegion(id, kind)) continue;
 		const HudSelectorState& s = selectors_[selectorIndex(kind)];
 		const bool focused = focusedControl_ && *focusedControl_ == id;
-		drawSlotChrome(pixelBoundsFor(id), interactionStyle_, slotChromeState(s.present, s.navigable(), focused), elapsedSeconds_);
+		drawSlotChrome(pixelBoundsFor(id), interactionStyle_, slotChromeState(s.present, s.navigable(), focused), elapsedSeconds_, true, focusAge());
 	}
 	if (focusedControl_ && *focusedControl_ == kBrightnessFocus && brightnessGaugeAvailable()) { // gauge visible always; chrome only when focused
 		ofRectangle frame = brightnessgauge::panelRect(pixelBoundsFor(kBrightnessFocus)); // the slot panel only, 4 px padding all round
 		frame.x -= 4.0f; frame.y -= 4.0f; frame.width += 8.0f; frame.height += 8.0f;
-		drawSlotChrome(frame, interactionStyle_, HudSlotChromeState::Focused, elapsedSeconds_, false); // same pulsing Focused chrome as the other slots
+		drawSlotChrome(frame, interactionStyle_, HudSlotChromeState::Focused, elapsedSeconds_, false, focusAge()); // same pulsing Focused chrome as the other slots
 	}
 	if (!kOrbitMetricSelectionEnabled) return; // all Orbit rows are fixed: nothing to select
 	if (!orbitObservationsPresent() || orbitDraw_.ui.isOpen()) return; // the open editor draws its own frames
@@ -226,7 +226,7 @@ void HudWireframeRenderer::drawSlotFocusChrome() const {
 		const bool focused = upper ? orbitDraw_.focusA : orbitDraw_.focusB;
 		// A focused observation shows its "ENTER=EDIT" tag where the marker dot would sit.
 		drawSlotChrome(orbitObservationBounds(upper), interactionStyle_,
-			slotChromeState(true, true, focused), elapsedSeconds_, !focused);
+			slotChromeState(true, true, focused), elapsedSeconds_, !focused, focusAge());
 	}
 }
 
