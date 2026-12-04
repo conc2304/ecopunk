@@ -11,7 +11,8 @@
   "night": {
     "skins": [
       "dark-moss-experimental",
-      "abyssal-bioluminescence"
+      "abyssal-bioluminescence",
+      "corroded-circuit"
     ],
     "palette": "night"
   }

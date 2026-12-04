@@ -4,6 +4,7 @@
             "color": "",
             "colorDay": "",
             "colors": {
+                "corroded-circuit": "#E8C9A0",
                 "dark-moss-experimental": "#C9D8B8",
                 "plywood-marble": "#3A3A3A"
             },
@@ -36,6 +37,7 @@
             "colorDay": "",
             "colors": {
                 "abyssal-bioluminescence": "#D6E4B0",
+                "corroded-circuit": "#FFE9A0",
                 "plywood-marble": "#7A5A18"
             },
             "font": "Fliped",

@@ -3,6 +3,7 @@
     "skins": {
         "dark-moss-experimental": {"mode": "dark", "primary": "#79C356", "secondary": "#D2B66A", "surface": "#201E19"},
         "abyssal-bioluminescence": {"mode": "dark", "primary": "#4FD1C5", "secondary": "#8FB4FF", "surface": "#181C20"},
+        "corroded-circuit": {"mode": "dark", "primary": "#E8A33D", "secondary": "#5FB39A", "surface": "#1E211A"},
         "plywood-marble": {"mode": "light", "primary": "#7A4B12", "secondary": "#3F6B3A", "surface": "#F3E4C9"}
     }
 }
