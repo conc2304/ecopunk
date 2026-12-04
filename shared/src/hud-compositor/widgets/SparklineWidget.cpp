@@ -31,7 +31,7 @@ void SparklineWidget::drawVitals(const ofRectangle& bounds, const HudWidgetColor
 
 	constexpr float kRadius = 17.0f, kThickness = 2.0f;
 	const float cx = bounds.x + bounds.width * 0.5f;
-	const float labelBaseline = bounds.y + kBitmapCapHeight;
+	const float labelBaseline = bounds.y + 6.0f + kBitmapCapHeight; // content sits 6 px below the region's top
 	const float arcTop = labelBaseline + 6.0f;
 	const float r = std::max(8.0f, std::min(kRadius, bounds.width * 0.5f - 8.0f));
 	const float cy = arcTop + r;
