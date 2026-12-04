@@ -216,7 +216,9 @@ void HudWireframeRenderer::drawSlotFocusChrome() const {
 		drawSlotChrome(pixelBoundsFor(id), interactionStyle_, slotChromeState(s.present, s.navigable(), focused), elapsedSeconds_);
 	}
 	if (focusedControl_ && *focusedControl_ == kBrightnessFocus && brightnessGaugeAvailable()) { // gauge visible always; chrome only when focused
-		drawSlotChrome(pixelBoundsFor(kBrightnessFocus), interactionStyle_, HudSlotChromeState::Focused, elapsedSeconds_, false);
+		ofRectangle frame = brightnessgauge::panelRect(pixelBoundsFor(kBrightnessFocus)); // the slot panel only, 4 px padding all round
+		frame.x -= 4.0f; frame.y -= 4.0f; frame.width += 8.0f; frame.height += 8.0f;
+		drawSlotChrome(frame, interactionStyle_, HudSlotChromeState::Focused, elapsedSeconds_, false); // same pulsing Focused chrome as the other slots
 	}
 	if (!kOrbitMetricSelectionEnabled) return; // all Orbit rows are fixed: nothing to select
 	if (!orbitObservationsPresent() || orbitDraw_.ui.isOpen()) return; // the open editor draws its own frames
