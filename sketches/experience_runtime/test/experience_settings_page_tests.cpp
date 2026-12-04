@@ -326,6 +326,7 @@ void test_system_mode_and_minimal_theme() {
 	check(options[0].id == "auto" && options[0].group == "AUTOMATIC", "first option is Auto");
 	check(options[1].id == "plywood-marble" && options[1].label == "Wood" && options[1].group == "SKINS", "skins follow Auto with friendly labels");
 	check(skinLabel("corroded-circuit") == "Circuit", "corroded-circuit has a friendly label");
+	check(skinLabel("slime-containment") == "Slime Containment", "slime-containment uses its display name");
 	check(options[3].id == "minimal.light.red" && options[3].group == "MINIMAL - LIGHT", "light group follows the skins");
 	check(options.back().id == "minimal.dark.violet", "dark group is last");
 

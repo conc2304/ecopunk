@@ -22,7 +22,8 @@
             "colorDay": "",
             "colors": {
                 "dark-moss-experimental": "#EDE6CF",
-                "neon-noir": ""
+                "neon-noir": "",
+                "slime-containment": ""
             },
             "font": "Calculator",
             "fontFile": "fonts/Calculator.ttf",

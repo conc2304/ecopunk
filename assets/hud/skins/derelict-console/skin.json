@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "skinId": "derelict-console",
   "displayName": "Derelict Console",
-  "skinVersion": "1.1.0",
+  "skinVersion": "1.2.0",
   "blueprintId": "ecopunk-hud-blueprint",
   "blueprintVersion": 4,
   "assets": {

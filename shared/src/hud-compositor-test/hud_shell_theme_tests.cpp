@@ -54,13 +54,14 @@ int main() {
 	}
 
 	// Shipped skins with pinned role colours (keep in sync with shell-palettes.json "overrides"):
-	// text -> primary, label -> caption, primary -> accent, secondary -> secondary + dataB, alert -> warning, dim -> muted.
-	struct Pinned { const char* name; Mode mode; const char* surface; const char* text; const char* label; const char* primary; const char* secondary; const char* alert; const char* dim; };
+	// text -> primary, label -> caption, primary -> accent, secondary -> secondary, series2 -> dataB, alert -> warning, dim -> muted.
+	struct Pinned { const char* name; Mode mode; const char* surface; const char* text; const char* label; const char* primary; const char* secondary; const char* series2; const char* alert; const char* dim; };
 	const Pinned pinned[] = {
-		{"derelict-console", Mode::Light, "#D4CFC3", "#24211C", "#5C554A", "#D0661E", "#B8902A", "#B83A20", "#A39B8C"},
-		{"birch-lichen", Mode::Light, "#E4DCCD", "#1F2A30", "#55626A", "#2F7FA8", "#8A3A3A", "#B8392F", "#A7B2B6"},
-		{"terracotta-greenhouse", Mode::Light, "#ECE3D1", "#2A1F18", "#6B5444", "#1D7A58", "#C0603A", "#B8392F", "#B9A994"},
-		{"neon-noir", Mode::Dark, "#0B0914", "#F2EAFF", "#A89CC8", "#FF2BD6", "#22E6FF", "#FFB020", "#3A3150"},
+		{"derelict-console", Mode::Light, "#D4CFC3", "#24211C", "#5C554A", "#D0661E", "#B8902A", "#B8902A", "#B83A20", "#A39B8C"},
+		{"birch-lichen", Mode::Light, "#E4DCCD", "#1F2A30", "#55626A", "#2F7FA8", "#8A3A3A", "#8A3A3A", "#B8392F", "#A7B2B6"},
+		{"terracotta-greenhouse", Mode::Light, "#ECE3D1", "#2A1F18", "#6B5444", "#1D7A58", "#C0603A", "#C0603A", "#B8392F", "#B9A994"},
+		{"neon-noir", Mode::Dark, "#0B0914", "#F2EAFF", "#A89CC8", "#FF2BD6", "#22E6FF", "#22E6FF", "#FFB020", "#3A3150"},
+		{"slime-containment", Mode::Dark, "#0B1F3A", "#D5E8F5", "#8CAAC8", "#8CFF1A", "#E6FF2E", "#3D6FA8", "#FF7A1A", "#58748F"},
 	};
 	for (const Pinned& p : pinned) {
 		Seeds s;
@@ -69,7 +70,7 @@ int main() {
 		s.secondary = parseHex(p.secondary);
 		s.surface = *parseHex(p.surface);
 		const std::pair<const char*, const char*> roles[] = {{"primary", p.text}, {"caption", p.label}, {"accent", p.primary},
-			{"secondary", p.secondary}, {"dataB", p.secondary}, {"warning", p.alert}, {"muted", p.dim}};
+			{"secondary", p.secondary}, {"dataB", p.series2}, {"warning", p.alert}, {"muted", p.dim}};
 		for (const auto& [token, hex] : roles) {
 			const auto rgb = parseHex(hex);
 			check(rgb.has_value(), std::string(p.name) + ": " + token + " is #RRGGBB");
@@ -81,7 +82,7 @@ int main() {
 		check(same(t.primary, p.text), n + ": text pinned");
 		check(same(t.caption, p.label), n + ": label pinned");
 		check(same(t.accent, p.primary) && same({t.border.r, t.border.g, t.border.b, 255}, p.primary), n + ": primary pinned (focus + border)");
-		check(same(t.secondary, p.secondary) && same(t.dataB, p.secondary), n + ": secondary pinned");
+		check(same(t.secondary, p.secondary) && same(t.dataB, p.series2), n + ": secondary + second series pinned");
 		check(same(t.warning, p.alert), n + ": alert pinned");
 		check(same(t.muted, p.dim), n + ": dim pinned");
 		check(contrastOn(t.dataA, s.surface) >= kGraphicContrast - 0.05f, n + ": unpinned dataA still fitted");
