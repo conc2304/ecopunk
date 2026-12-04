@@ -107,13 +107,14 @@ nohup env EXPERIENCE_RUNTIME_HUD_SKIN=dark-moss-experimental ./bin/experience_ru
 
 ### HUD skins: day/night schedule and switching
 
-Three Blueprint v2 skin packages are installed in `assets/hud/skins/`:
+Four skin packages are installed in `assets/hud/skins/`:
 
 | Skin ID                   | Look                           | Period          | Text palette                       |
 | ------------------------- | ------------------------------ | --------------- | ---------------------------------- |
 | `plywood-marble`          | Plywood + Marble (light)       | day             | dark ink, with light button labels |
 | `dark-moss-experimental`  | Dark Moss (dark)               | night (default) | light text                         |
 | `abyssal-bioluminescence` | Abyssal Bioluminescence (dark) | night           | light text                         |
+| `corroded-circuit`        | Corroded Circuit (dark)        | night           | light text                         |
 
 **Automatic (normal runs).** `assets/hud/skins/skin-schedule.json` picks the skin by local time. It shows the first listed day skin from `dayStart` (07:00) and the first night skin from `nightStart` (19:00). It checks about once a second and switches only when the period changes. To change the times or the order, edit that file and restart the app.
 
@@ -123,7 +124,7 @@ Three Blueprint v2 skin packages are installed in `assets/hud/skins/`:
   "nightStart": "19:00",
   "day": { "skins": ["plywood-marble"], "palette": "day" },
   "night": {
-    "skins": ["dark-moss-experimental", "abyssal-bioluminescence"],
+    "skins": ["dark-moss-experimental", "abyssal-bioluminescence", "corroded-circuit"],
     "palette": "night"
   }
 }

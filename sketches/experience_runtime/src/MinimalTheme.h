@@ -171,6 +171,7 @@ inline bool validModeId(const std::string& id) {
 inline std::string skinLabel(const std::string& skinId) {
 	if (skinId == "dark-moss-experimental") return "Moss";
 	if (skinId == "abyssal-bioluminescence") return "Abyss";
+	if (skinId == "corroded-circuit") return "Circuit";
 	if (skinId == "plywood-marble") return "Wood";
 	return skinId;
 }

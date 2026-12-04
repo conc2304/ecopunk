@@ -4,7 +4,10 @@
   "nightStart": "19:00",
   "day": {
     "skins": [
-      "plywood-marble"
+      "plywood-marble",
+      "derelict-console",
+      "birch-lichen",
+      "terracotta-greenhouse"
     ],
     "palette": "day"
   },
@@ -12,7 +15,8 @@
     "skins": [
       "dark-moss-experimental",
       "abyssal-bioluminescence",
-      "corroded-circuit"
+      "corroded-circuit",
+      "neon-noir"
     ],
     "palette": "night"
   }

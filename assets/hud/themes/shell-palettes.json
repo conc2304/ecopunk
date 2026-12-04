@@ -4,6 +4,10 @@
         "dark-moss-experimental": {"mode": "dark", "primary": "#79C356", "secondary": "#D2B66A", "surface": "#201E19"},
         "abyssal-bioluminescence": {"mode": "dark", "primary": "#4FD1C5", "secondary": "#8FB4FF", "surface": "#181C20"},
         "corroded-circuit": {"mode": "dark", "primary": "#E8A33D", "secondary": "#5FB39A", "surface": "#1E211A"},
-        "plywood-marble": {"mode": "light", "primary": "#7A4B12", "secondary": "#3F6B3A", "surface": "#F3E4C9"}
+        "plywood-marble": {"mode": "light", "primary": "#7A4B12", "secondary": "#3F6B3A", "surface": "#F3E4C9"},
+        "derelict-console": {"mode": "light", "primary": "#D0661E", "secondary": "#B8902A", "surface": "#D4CFC3", "overrides": {"primary": "#24211C", "caption": "#5C554A", "accent": "#D0661E", "secondary": "#B8902A", "dataB": "#B8902A", "warning": "#B83A20", "muted": "#A39B8C"}},
+        "birch-lichen": {"mode": "light", "primary": "#2F7FA8", "secondary": "#8A3A3A", "surface": "#E4DCCD", "overrides": {"primary": "#1F2A30", "caption": "#55626A", "accent": "#2F7FA8", "secondary": "#8A3A3A", "dataB": "#8A3A3A", "warning": "#B8392F", "muted": "#A7B2B6"}},
+        "terracotta-greenhouse": {"mode": "light", "primary": "#1D7A58", "secondary": "#C0603A", "surface": "#ECE3D1", "overrides": {"primary": "#2A1F18", "caption": "#6B5444", "accent": "#1D7A58", "secondary": "#C0603A", "dataB": "#C0603A", "warning": "#B8392F", "muted": "#B9A994"}},
+        "neon-noir": {"mode": "dark", "primary": "#FF2BD6", "secondary": "#22E6FF", "surface": "#0B0914", "overrides": {"primary": "#F2EAFF", "caption": "#A89CC8", "accent": "#FF2BD6", "secondary": "#22E6FF", "dataB": "#22E6FF", "warning": "#FFB020", "muted": "#3A3150"}}
     }
 }

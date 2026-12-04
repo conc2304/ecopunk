@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "skinId": "dark-moss-experimental",
   "displayName": "Dark Moss Experimental",
-  "skinVersion": "2.1.1",
+  "skinVersion": "3.1.0",
   "blueprintId": "ecopunk-hud-blueprint",
-  "blueprintVersion": 3,
+  "blueprintVersion": 4,
   "assets": {
     "shell": {
       "path": "shell.png",

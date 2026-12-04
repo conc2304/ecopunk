@@ -34,6 +34,7 @@ int main() {
 	const Case cases[] = {
 		{"dark-moss-experimental", Mode::Dark, "#79C356", "#D2B66A", "#201E19"},
 		{"abyssal-bioluminescence", Mode::Dark, "#4FD1C5", "#8FB4FF", "#181C20"},
+		{"corroded-circuit", Mode::Dark, "#E8A33D", "#5FB39A", "#1E211A"},
 		{"plywood-marble", Mode::Light, "#7A4B12", "#3F6B3A", "#F3E4C9"},
 	};
 	for (const Case& c : cases) {
@@ -50,6 +51,40 @@ int main() {
 			check(contrastOn(tok, s.surface) >= kGraphicContrast - 0.05f, n + ": " + label + " >= 3:1");
 		check(t.muted.a < t.primary.a, n + ": muted stays more translucent than primary");
 		check(t.border.a == 255 && t.border.r == t.accent.r, n + ": border follows accent");
+	}
+
+	// Shipped skins with pinned role colours (keep in sync with shell-palettes.json "overrides"):
+	// text -> primary, label -> caption, primary -> accent, secondary -> secondary + dataB, alert -> warning, dim -> muted.
+	struct Pinned { const char* name; Mode mode; const char* surface; const char* text; const char* label; const char* primary; const char* secondary; const char* alert; const char* dim; };
+	const Pinned pinned[] = {
+		{"derelict-console", Mode::Light, "#D4CFC3", "#24211C", "#5C554A", "#D0661E", "#B8902A", "#B83A20", "#A39B8C"},
+		{"birch-lichen", Mode::Light, "#E4DCCD", "#1F2A30", "#55626A", "#2F7FA8", "#8A3A3A", "#B8392F", "#A7B2B6"},
+		{"terracotta-greenhouse", Mode::Light, "#ECE3D1", "#2A1F18", "#6B5444", "#1D7A58", "#C0603A", "#B8392F", "#B9A994"},
+		{"neon-noir", Mode::Dark, "#0B0914", "#F2EAFF", "#A89CC8", "#FF2BD6", "#22E6FF", "#FFB020", "#3A3150"},
+	};
+	for (const Pinned& p : pinned) {
+		Seeds s;
+		s.mode = p.mode;
+		s.primary = *parseHex(p.primary);
+		s.secondary = parseHex(p.secondary);
+		s.surface = *parseHex(p.surface);
+		const std::pair<const char*, const char*> roles[] = {{"primary", p.text}, {"caption", p.label}, {"accent", p.primary},
+			{"secondary", p.secondary}, {"dataB", p.secondary}, {"warning", p.alert}, {"muted", p.dim}};
+		for (const auto& [token, hex] : roles) {
+			const auto rgb = parseHex(hex);
+			check(rgb.has_value(), std::string(p.name) + ": " + token + " is #RRGGBB");
+			if (rgb) s.overrides[token] = *rgb;
+		}
+		const Tokens t = derive(s);
+		auto same = [](const Rgba& a, const char* hex) { const Rgb b = *parseHex(hex); return a.r == b.r && a.g == b.g && a.b == b.b; };
+		const std::string n = p.name;
+		check(same(t.primary, p.text), n + ": text pinned");
+		check(same(t.caption, p.label), n + ": label pinned");
+		check(same(t.accent, p.primary) && same({t.border.r, t.border.g, t.border.b, 255}, p.primary), n + ": primary pinned (focus + border)");
+		check(same(t.secondary, p.secondary) && same(t.dataB, p.secondary), n + ": secondary pinned");
+		check(same(t.warning, p.alert), n + ": alert pinned");
+		check(same(t.muted, p.dim), n + ": dim pinned");
+		check(contrastOn(t.dataA, s.surface) >= kGraphicContrast - 0.05f, n + ": unpinned dataA still fitted");
 	}
 
 	// Distinct skins get distinct palettes.

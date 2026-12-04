@@ -21,7 +21,8 @@
             "color": "#EDE6CF",
             "colorDay": "",
             "colors": {
-                "dark-moss-experimental": "#EDE6CF"
+                "dark-moss-experimental": "#EDE6CF",
+                "neon-noir": ""
             },
             "font": "Calculator",
             "fontFile": "fonts/Calculator.ttf",
