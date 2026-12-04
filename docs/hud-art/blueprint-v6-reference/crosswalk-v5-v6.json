@@ -1,0 +1,261 @@
+{
+  "from": "blueprint-v5-reference",
+  "to": "hud-layout-balanced-observatory-v6",
+  "regions": [
+    {
+      "id": "universal.scene_title",
+      "name": "scene_title",
+      "v5px": [
+        844.8,
+        21.6,
+        409.6,
+        43.2
+      ],
+      "v6px": [
+        844.8,
+        21.6,
+        409.6,
+        43.2
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "universal.media_title",
+      "name": "scene_mode",
+      "v5px": [
+        844.8,
+        72.0,
+        409.6,
+        36.0
+      ],
+      "v6px": [
+        844.8,
+        72.0,
+        409.6,
+        36.0
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "universal.activity",
+      "name": "scene_primary_state",
+      "v5px": [
+        844.8,
+        115.2,
+        409.6,
+        43.2
+      ],
+      "v6px": [
+        844.8,
+        115.2,
+        409.6,
+        43.2
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "universal.effect_summary",
+      "name": "scene_secondary_state",
+      "v5px": [
+        844.8,
+        165.6,
+        409.6,
+        43.2
+      ],
+      "v6px": [
+        844.8,
+        165.6,
+        409.6,
+        43.2
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "universal.primary_state",
+      "name": "media_state",
+      "v5px": [
+        844.8,
+        230.4,
+        409.6,
+        43.2
+      ],
+      "v6px": [
+        844.8,
+        230.4,
+        409.6,
+        43.2
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "universal.timing",
+      "name": "activity_meter",
+      "v5px": [
+        844.8,
+        280.8,
+        409.6,
+        36.0
+      ],
+      "v6px": [
+        844.8,
+        280.8,
+        409.6,
+        36.0
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "universal.activity_trace",
+      "name": "frame_metrics_a",
+      "v5px": [
+        844.8,
+        325.0,
+        409.6,
+        230.4
+      ],
+      "v6px": [
+        844.8,
+        325.0,
+        409.6,
+        230.4
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "flexible.primary",
+      "name": "runtime_metrics",
+      "v5px": [
+        844.8,
+        565.6,
+        409.6,
+        57.6
+      ],
+      "v6px": [
+        844.8,
+        565.6,
+        409.6,
+        57.6
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "flexible.secondary_b",
+      "name": "date_time",
+      "v5px": [
+        313.6,
+        648.0,
+        192.0,
+        43.2
+      ],
+      "v6px": [
+        25.6,
+        648.0,
+        192.0,
+        43.2
+      ],
+      "change": "moved"
+    },
+    {
+      "id": "controls.fullscreen",
+      "name": "controls.fullscreen",
+      "v5px": [
+        641.6,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v6px": [
+        641.6,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "controls.menu",
+      "name": "controls.menu",
+      "v5px": [
+        721.6,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "v6px": [
+        721.6,
+        633.6,
+        72.0,
+        72.0
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "overlay.health",
+      "name": "transition_state",
+      "v5px": [
+        25.6,
+        21.6,
+        256.0,
+        43.2
+      ],
+      "v6px": [
+        25.6,
+        21.6,
+        256.0,
+        43.2
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "overlay.transition",
+      "name": "runtime_log",
+      "v5px": [
+        25.6,
+        72.0,
+        256.0,
+        57.6
+      ],
+      "v6px": [
+        25.6,
+        72.0,
+        256.0,
+        57.6
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "media_viewport",
+      "name": "media_viewport",
+      "v5px": [
+        25.6,
+        115.2,
+        768.0,
+        504.0
+      ],
+      "v6px": [
+        25.6,
+        115.2,
+        768.0,
+        504.0
+      ],
+      "change": "unchanged"
+    },
+    {
+      "id": "controls.brightness",
+      "name": "controls.brightness",
+      "v5px": [
+        449.6,
+        633.6,
+        184.0,
+        72.0
+      ],
+      "v6px": [
+        449.6,
+        633.6,
+        184.0,
+        72.0
+      ],
+      "change": "added"
+    }
+  ]
+}

@@ -19,6 +19,8 @@
 // runtime state.
 // ============================================================================
 
+#include "BrightnessModel.h"
+
 #include <algorithm>
 #include <cmath>
 #include <mutex>
@@ -41,6 +43,8 @@ struct Settings {
 	AutoCycle modeAutoCycle{true, 60.0f};
 	bool launchFullscreen = false;
 	float energyTarget = 0.5f;
+	// Global software brightness, the ONE user value (brightness::kMin..1). Not an ENERGY/scene parameter; zero is reserved for sleep.
+	float brightness = brightness::kDefault;
 	bool clock24Hour = true; // app-owned time display preference (Experience Settings page); never changes the OS clock
 	// System Mode (Experience Settings page): "auto" (day/night skin schedule), a skin
 	// package id, or "minimal.light.<hue>" / "minimal.dark.<hue>" (see MinimalTheme.h),
@@ -122,6 +126,8 @@ struct Request {
 		ToggleFullscreen,
 		SetEnergyTarget,   // value
 		StepEnergy,        // steps (encoder detents, signed)
+		SetBrightness,     // value in [brightness::kMin, 1] (admin: any value)
+		StepBrightness,    // steps (sign only): next strictly higher/lower HUD detent from the actual value
 		BeginEnergyAdjust,
 		EndEnergyAdjust,
 	};
@@ -135,7 +141,7 @@ struct Request {
 
 struct Result {
 	bool accepted = false;
-	std::string code; // "ok", "invalid_duration", "invalid_energy", "not_adjusting"
+	std::string code; // "ok", "invalid_duration", "invalid_energy", "invalid_brightness", "not_adjusting"
 };
 
 class Controller {
@@ -177,6 +183,8 @@ public:
 		else rejected.push_back("orbitObservations.b.metric");
 		if (validEnergy(candidate.energyTarget)) s.energyTarget = candidate.energyTarget;
 		else rejected.push_back("energy.target");
+		if (brightness::valid(candidate.brightness)) s.brightness = candidate.brightness; // nonfinite/out of range -> 100 %
+		else rejected.push_back("brightness");
 		settings_ = s;
 		energySmoothed_ = settings_.energyTarget;
 		sceneElapsed_ = 0.0f;
@@ -259,6 +267,14 @@ public:
 				if (!energyAdjusting_) return {false, "not_adjusting"};
 				settings_.energyTarget = std::clamp(settings_.energyTarget + kEnergyStep * static_cast<float>(r.steps), 0.0f, 1.0f);
 				settingsChanged_ = true;
+				return {true, "ok"};
+			case K::SetBrightness:
+				if (!brightness::valid(r.value)) return {false, "invalid_brightness"};
+				setBrightness(brightness::clampToRange(r.value));
+				return {true, "ok"};
+			case K::StepBrightness:
+				// Bounds clamp (no wrap): at a bound nothing changes and nothing is persisted.
+				setBrightness(brightness::stepDetent(settings_.brightness, r.steps));
 				return {true, "ok"};
 			case K::BeginEnergyAdjust:
 				energyAdjusting_ = true;
@@ -354,6 +370,8 @@ public:
 	}
 
 	const Settings& settings() const { return settings_; }
+	// True once after a brightness change: the runtime debounces its persistence (held input must not write per key repeat).
+	bool takeBrightnessChanged() { const bool c = brightnessChanged_; brightnessChanged_ = false; return c; }
 	float energySmoothed() const { return energySmoothed_; }
 	bool energyAdjusting() const { return energyAdjusting_; }
 	float sceneCycleElapsed() const { return sceneElapsed_; }
@@ -367,6 +385,12 @@ private:
 	bool energyAdjusting_ = false;
 	bool fullscreenToggleRequested_ = false;
 	bool settingsChanged_ = false;
+	bool brightnessChanged_ = false;
+	void setBrightness(float v) {
+		if (brightness::toPermille(v) == brightness::toPermille(settings_.brightness)) return; // unchanged: no write
+		settings_.brightness = v;
+		brightnessChanged_ = true; // NOT settingsChanged_: persistence is debounced separately
+	}
 	bool automationSuspended_ = false;
 	std::mutex queueMutex_;
 	std::vector<Request> queue_;

@@ -62,6 +62,11 @@
       "y": 621
     },
     {
+      "regionId": "controls.brightness",
+      "x": 748,
+      "y": 621
+    },
+    {
       "regionId": "controls.menu",
       "x": 1032,
       "y": 631

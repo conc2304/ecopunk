@@ -429,6 +429,14 @@ private:
 	PresentationTransform presentation_;
 	glm::vec2 lastPointerCanvas_{-1.0f, -1.0f};
 	void drawComposition();               // the canonical-canvas HUD composition, into the current target
+	// Global software brightness: the runtime OWNS the value (installation_.settings().brightness) and the final
+	// attenuation. tickBrightness() eases the applied value toward it and debounces persistence; the overlay is one
+	// screen-space black quad after every other draw (skipped at 100 %). No FBO, no readback, no scene shader change.
+	void tickBrightness(float dt);
+	void drawBrightnessOverlay() const;
+	bool stepBrightness(int dir);          // HUD gauge Left/Right: next strictly higher/lower detent
+	float brightnessApplied_ = -1.0f;      // eased value actually drawn; <0 = not initialised (first frame snaps: no startup flash)
+	double brightnessSaveDueAt_ = -1.0;    // steady-clock time the debounced save fires; <0 = none pending
 	void presentComposedFrame();          // presentationFbo_ -> framebuffer (contain, one draw)
 	uint64_t frameNumber_ = 0;
 

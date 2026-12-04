@@ -60,6 +60,9 @@ void HudCompositorBridge::refreshFocus() {
 		if (isOrbitFocusId(regionId)) { // observations: focusable once their regions are laid out and the HUD is shown
 			return (hudpresent::kOrbitMetricSelectionEnabled && visible_ && renderer_.orbitObservationsPresent()) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
 		}
+		if (regionId == hudpresent::HudWireframeRenderer::kBrightnessFocus) { // gauge: HUD shown
+			return (visible_ && renderer_.brightnessGaugeAvailable()) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
+		}
 		if (int region = 0, row = 0; hudpresent::parameterRowForFocusId(regionId, region, row)) {
 			return parameterRowAvailable(region, row) ? HudControlAvailability::Enabled : HudControlAvailability::Hidden;
 		}

@@ -1,0 +1,17 @@
+PASS 15 regions; v6 adds exactly controls.brightness
+PASS top bar, viewport, scene block, right rail identical to v5
+PASS media viewport mesh identical to v5
+PASS every region inside 1280x720
+PASS no region overlap except the canonical log/viewport one
+PASS decorative zones clear of every region
+PASS date/time left-aligned with the media viewport
+PASS bottom-strip controls share y and height (72)
+PASS fullscreen and menu are the same size
+PASS even gaps between brightness, fullscreen and menu (8 px)
+PASS control strip ends at the viewport right edge
+PASS brightness cell holds [pad][18 icon][pad][124 panel][pad][18 icon][pad]
+PASS bottom strip is below and within the viewport width
+PASS date/time clear of the brightness cell
+PASS media title directly above activity
+PASS only fullscreen and menu have button faces; faces do not overlap
+RESULT: 16 passed, 0 failed

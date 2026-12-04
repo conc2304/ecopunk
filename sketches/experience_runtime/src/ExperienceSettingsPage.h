@@ -49,6 +49,7 @@ enum class RowId {
 	SystemMode,
 	MinimalBackground,
 	ButtonLabels,
+	Brightness,
 	ClockFormat,
 	PerformanceProfile,
 	Timezone,
@@ -72,6 +73,7 @@ inline const char* rowKey(RowId r) {
 		case RowId::SystemMode: return "settings.system_mode";
 		case RowId::MinimalBackground: return "settings.minimal_background";
 		case RowId::ButtonLabels: return "settings.button_labels";
+		case RowId::Brightness: return "settings.brightness";
 		case RowId::ClockFormat: return "settings.clock_format";
 		case RowId::PerformanceProfile: return "settings.performance_profile";
 		case RowId::Timezone: return "settings.timezone";
@@ -84,7 +86,7 @@ inline const char* rowKey(RowId r) {
 	}
 	return "";
 }
-constexpr int kRowCount = 19;
+constexpr int kRowCount = 20;
 
 // Tabs: Left/Right (when not editing) switch between them. Each tab shows only its own rows
 // (plus the two Return rows, which every tab carries), so the page never outgrows its frame.
@@ -105,7 +107,7 @@ inline bool isReturnRow(RowId r) { return r == RowId::ReturnTop || r == RowId::R
 // The tab a (non-Return) row lives on; Return rows report Automation but appear on every tab.
 inline Tab tabOf(RowId r) {
 	switch (r) {
-		case RowId::SystemMode: case RowId::MinimalBackground: case RowId::ButtonLabels: case RowId::ClockFormat: case RowId::PerformanceProfile: return Tab::Display;
+		case RowId::SystemMode: case RowId::MinimalBackground: case RowId::ButtonLabels: case RowId::Brightness: case RowId::ClockFormat: case RowId::PerformanceProfile: return Tab::Display;
 		case RowId::Timezone: case RowId::TimeSync: case RowId::DateTime: case RowId::ApplyClock: return Tab::DateTime;
 		case RowId::ImportMedia: case RowId::UploadMedia: return Tab::Media;
 		default: return Tab::Automation;
@@ -190,10 +192,11 @@ struct Context {
 };
 
 struct Action {
-	enum class Kind { Close, SetSceneAuto, SetSceneInterval, SetModeAuto, SetModeInterval, SetMediaAuto, SetMediaInterval, SetClock24, ApplyClock, SetSystemMode, SetMinimalBackground, SetButtonLabels, SetPerformanceProfile, OpenUploadMedia, OpenImportMedia };
+	enum class Kind { Close, SetSceneAuto, SetSceneInterval, SetModeAuto, SetModeInterval, SetMediaAuto, SetMediaInterval, SetClock24, ApplyClock, SetSystemMode, SetMinimalBackground, SetButtonLabels, SetBrightness, SetPerformanceProfile, OpenUploadMedia, OpenImportMedia };
 	Kind kind = Kind::Close;
 	bool flag = false;
 	float seconds = 0.0f;
+	float value = 0.0f;   // SetBrightness: normalized 0.10..1.00
 	std::string text;     // SetSystemMode: mode id
 	int index = 0;        // SetMinimalBackground: preset index
 	bool dark = false;    // SetMinimalBackground: which minimal group
@@ -324,6 +327,7 @@ private:
 	bool editing_ = false;
 	bool confirming_ = false;
 	int slot_ = 0;
+	int brightnessOriginPct_ = 100; // value when editing began: CANCEL / Esc restore it (Brightness applies live while editing)
 	int pendingIdx_ = 0;          // interval step index / system-mode option index / background index
 	size_t zoneIdx_ = 0;          // timezone editor position in ctx_.zones
 	bool pendingNtp_ = false;
@@ -337,6 +341,7 @@ private:
 		for (int i = 0; i < kRowCount; ++i) ids.push_back(rowKey(RowId(i)));
 		return ids;
 	}
+	static Action brightnessAction(int pct) { Action a; a.kind = Action::Kind::SetBrightness; a.value = brightness::fromPermille(pct * 10); return a; }
 	static Action closeAction() { Action a; a.kind = Action::Kind::Close; return a; }
 
 	// -- System Mode helpers ------------------------------------------------------
@@ -434,6 +439,7 @@ private:
 				break;
 			}
 			case RowId::ButtonLabels: pendingIdx_ = buttonLabelIndex(ctx_.settings.buttonLabels); break;
+			case RowId::Brightness: pendingIdx_ = brightness::percent(ctx_.settings.brightness); brightnessOriginPct_ = pendingIdx_; break;
 			case RowId::PerformanceProfile: pendingIdx_ = performanceProfileIndex(ctx_.settings.performanceProfile); break;
 			case RowId::SystemMode: pendingIdx_ = currentModeIndex(); if (ctx_.modeOptions.empty()) editing_ = false; break;
 			case RowId::MinimalBackground:
@@ -472,13 +478,19 @@ private:
 		const auto row = focusedRow();
 		if (!row) { editing_ = false; return out; }
 		switch (d) {
-			case Dpad::Back: editing_ = false; break;
+			case Dpad::Back:
+				if (*row == RowId::Brightness) out.push_back(brightnessAction(brightnessOriginPct_)); // abandon: restore
+				editing_ = false;
+				break;
 			case Dpad::Up: slot_ = (slot_ - 1 + slotCount(*row)) % slotCount(*row); break;
 			case Dpad::Down: slot_ = (slot_ + 1) % slotCount(*row); break;
-			case Dpad::Left: adjust(*row, -1); break;
-			case Dpad::Right: adjust(*row, +1); break;
+			case Dpad::Left: adjust(*row, -1); if (*row == RowId::Brightness && !onCancelSlot(*row)) out.push_back(brightnessAction(pendingIdx_)); break;
+			case Dpad::Right: adjust(*row, +1); if (*row == RowId::Brightness && !onCancelSlot(*row)) out.push_back(brightnessAction(pendingIdx_)); break;
 			case Dpad::Ok:
-				if (onCancelSlot(*row)) editing_ = false;
+				if (onCancelSlot(*row)) {
+					if (*row == RowId::Brightness) out.push_back(brightnessAction(brightnessOriginPct_));
+					editing_ = false;
+				}
 				else commit(*row, out);
 				break;
 		}
@@ -494,6 +506,8 @@ private:
 				pendingIdx_ = std::clamp(pendingIdx_ + dir, 0, int(modeIntervalSteps().size()) - 1); break;
 			case RowId::MediaInterval:
 				pendingIdx_ = std::clamp(pendingIdx_ + dir, 0, int(mediaIntervalSteps().size()) - 1); break;
+			case RowId::Brightness:
+				pendingIdx_ = std::clamp(pendingIdx_ + dir, brightness::percent(brightness::kMin), 100); break; // 1 % per press
 			case RowId::ButtonLabels: { const int n = int(buttonLabelOptions().size()); pendingIdx_ = ((pendingIdx_ + dir) % n + n) % n; break; }
 			case RowId::PerformanceProfile: { const int n = int(performanceProfileOptions().size()); pendingIdx_ = ((pendingIdx_ + dir) % n + n) % n; break; }
 			case RowId::SystemMode:
@@ -566,6 +580,7 @@ private:
 			case RowId::MediaInterval: {
 				Action a; a.kind = Action::Kind::SetMediaInterval; a.seconds = mediaIntervalSteps()[size_t(pendingIdx_)]; out.push_back(a); break;
 			}
+			case RowId::Brightness: out.push_back(brightnessAction(pendingIdx_)); break;
 			case RowId::ButtonLabels: {
 				Action a; a.kind = Action::Kind::SetButtonLabels; a.text = buttonLabelOptions()[size_t(std::clamp(pendingIdx_, 0, int(buttonLabelOptions().size()) - 1))].first; out.push_back(a); break;
 			}
@@ -669,6 +684,10 @@ private:
 				r.value = buttonLabelOptions()[size_t(buttonLabelIndex(s.buttonLabels))].second;
 				r.note = "OK to choose: text, icons, or icons above text on the navigation buttons. Saved on confirm.";
 				break;
+			case RowId::Brightness:
+				r.label = "Brightness"; r.value = std::to_string(brightness::percent(s.brightness)) + "%";
+				r.note = "OK to edit; Left/Right = 1 % (10-100 %), applied live. HUD gauge shows the nearest of 7 steps.";
+				break;
 			case RowId::ClockFormat:
 				r.label = "Time display"; r.value = s.clock24Hour ? "24-hour" : "12-hour";
 				r.note = "App preference (saved). It does not change the OS clock.";
@@ -736,6 +755,7 @@ private:
 				const auto& names = activeBackgrounds();
 				return names.empty() ? std::string() : "< " + bracket(slot_ == 0, names[size_t(std::clamp(pendingIdx_, 0, int(names.size()) - 1))]) + " >" + cancel();
 			}
+			case RowId::Brightness: return "< " + bracket(slot_ == 0, std::to_string(pendingIdx_) + "%") + " >" + cancel();
 			case RowId::ButtonLabels:
 				return "< " + bracket(slot_ == 0, buttonLabelOptions()[size_t(std::clamp(pendingIdx_, 0, int(buttonLabelOptions().size()) - 1))].second) + " >" + cancel();
 			case RowId::PerformanceProfile:

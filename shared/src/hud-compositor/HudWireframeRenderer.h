@@ -322,6 +322,12 @@ public:
 	// Focus ids of the two observations (extra stops after the HUD-006 controls).
 	static constexpr const char* kOrbitFocusA = "orbit.a";
 	static constexpr const char* kOrbitFocusB = "orbit.b";
+	// Global-brightness gauge (HUD art v6): the catalog region "controls.brightness" (blueprint 4), a focus stop in
+	// the bottom strip. The runtime owns the value; the renderer only draws the lit-slot count it was handed in
+	// HudFrameData::installation. Drawn with or without a skin shell (its outline is part of this draw, not art).
+	static constexpr const char* kBrightnessFocus = "controls.brightness";
+	// Focusable whenever the runtime published its status (the geometry no longer depends on baked recesses).
+	bool brightnessGaugeAvailable() const { return brightnessPresent_; }
 	OrbitConfigEditor& orbitUi() { return orbitDraw_.ui; }
 	const OrbitConfigEditor& orbitUi() const { return orbitDraw_.ui; }
 	// True once the orbit regions have a built layout (the observations are drawn and may take focus).
@@ -460,6 +466,8 @@ private:
 	// unordered_map nodes are address-stable, so widgetInputs_ can point at them.
 	std::unordered_map<std::string, HudVitalsDrawData> vitalsDraw_;
 	OrbitDrawData orbitDraw_;
+	bool brightnessPresent_ = false; // HudFrameData::installation was published this frame
+	int brightnessLevel_ = 0;        // lit gauge slots 1..7 (runtime-computed)
 	HudVisualActivityBallistics visualActivity_; // OC-004: HUD-owned smoothing of scene.visual.activity
 	const OrbitSeriesView* orbitOverride_ = nullptr;
 	const OrbitSeriesView* orbitRawOverride_ = nullptr;

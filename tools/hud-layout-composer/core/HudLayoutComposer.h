@@ -68,7 +68,7 @@ struct Footprint {
 	const std::string& label() const { return displayName.empty() ? id : displayName; } // UI/message name
 };
 
-// Parse the HUD-006 blueprint reference (docs/hud-art/blueprint-v5-reference/regions.json) into
+// Parse the HUD-006 blueprint reference (docs/hud-art/blueprint-v6-reference/regions.json) into
 // canonical footprints. Reading order = "index"; media_viewport is z=0 (drawn first in production);
 // conditional = !production. Never mutates anything; errors leave `footprints` empty.
 struct BlueprintLoad {

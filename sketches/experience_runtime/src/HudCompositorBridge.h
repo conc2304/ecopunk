@@ -219,6 +219,9 @@ private:
 		hudpresent::parameterRowFocusId(0, 0), hudpresent::parameterRowFocusId(0, 1),
 		hudpresent::parameterRowFocusId(0, 2), hudpresent::parameterRowFocusId(0, 3),
 		hudpresent::kMediaSelectorRegionId,
+		// Bottom strip, left to right: the brightness gauge (v6: left of FULLSCREEN), FULLSCREEN, MENU. The first-press entry
+		// (scene selector) is unchanged.
+		hudpresent::HudWireframeRenderer::kBrightnessFocus,
 		"controls.fullscreen", "controls.menu",
 		hudpresent::HudWireframeRenderer::kOrbitFocusA, hudpresent::HudWireframeRenderer::kOrbitFocusB}};
 

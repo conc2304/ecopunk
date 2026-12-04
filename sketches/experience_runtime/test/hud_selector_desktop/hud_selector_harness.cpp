@@ -165,11 +165,11 @@ private:
 			bool rowsOnly = true;
 			for (long i = at(kMode) + 1; i < at(kMedia) && i < long(ring.size()); ++i) rowsOnly = rowsOnly && ring[size_t(i)].rfind("interactive.region", 0) == 0;
 			check(rowsOnly, "only parameter rows sit between the mode and media selectors (scene block above media block)");
-			check(at("controls.fullscreen") == at(kMedia) + 1, "FULLSCREEN follows the media selector");
+			check(at("controls.brightness") == at(kMedia) + 1 && at("controls.fullscreen") == at("controls.brightness") + 1, "v6 bottom strip: BRIGHTNESS follows the media selector, then FULLSCREEN");
 			for (const char* c : {"controls.fullscreen", "controls.menu"})
 				check(at(c) < long(ring.size()), std::string("utility stop reachable: ") + c);
 			check(at(kScene) == 0 && at("controls.menu") == at("controls.fullscreen") + 1 && at("controls.menu") == long(ring.size()) - 1,
-				"blueprint 3 ring: starts on the scene selector, ends FULLSCREEN then MENU");
+				"blueprint 4 ring: starts on the scene selector, ends BRIGHTNESS, FULLSCREEN, MENU");
 			for (const char* c : {"controls.scene_previous", "controls.scene_next", "controls.mode", "controls.media_previous", "controls.media_next"})
 				check(at(c) == long(ring.size()), std::string("removed control is not a stop: ") + c);
 			for (const char* c : {"orbit.a", "orbit.b"})

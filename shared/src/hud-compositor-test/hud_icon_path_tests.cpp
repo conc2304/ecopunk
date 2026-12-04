@@ -31,6 +31,16 @@ int main() {
 	bounds(moon, x0, y0, x1, y1);
 	check(x0 >= 2.9f && x1 <= 21.1f && y0 >= 2.9f && y1 <= 21.1f, "moon stays inside its 3..21 box");
 
+	{
+		std::vector<Contour> lo, hi;
+		check(parse(brightnessLowPath(), lo), "brightness_low path parses (arc-free)");
+		check(lo.size() == 4, "hollow bulb = outer + inner + 2 base bars, got " + std::to_string(lo.size()));
+		check(parse(brightnessHighPath(), hi), "brightness_high path parses (arc-free)");
+		check(hi.size() == 10, "solid bulb = outline + 2 base bars + 7 rays, got " + std::to_string(hi.size()));
+		bounds(hi, x0, y0, x1, y1);
+		check(x0 >= 0.0f && y0 >= 0.0f && x1 <= 24.0f && y1 <= 24.0f, "bulb + rays stay inside the 24 viewBox");
+	}
+
 	check(parse("M0 0h10v10H0z", t) && t.size() == 1 && t[0].pts.size() == 4 && t[0].closed, "h/v/H/z square");
 	check(parse("m1 1 2 0 0 2z", t) && t[0].pts.size() == 3 && t[0].pts[1].x == 3.0f && t[0].pts[2].y == 3.0f, "relative m with implicit lineto pairs");
 	check(!parse("M0 0a5 5 0 0 1 10 0", t) && t.empty(), "arcs are rejected, not drawn wrong");

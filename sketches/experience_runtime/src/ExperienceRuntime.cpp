@@ -12,6 +12,7 @@
 #include "MediaImportScreenView.h"
 
 #include "SceneRenderGuard.h"
+#include "BrightnessModel.h"
 
 #include "ofAppRunner.h"
 #include "ofFileUtils.h"
@@ -20,6 +21,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <limits>
 #include <cstdlib> // std::getenv (EXPERIENCE_RUNTIME_HUD_SKIN)
 #include <unistd.h> // access (upload portal tool lookup)
 #include <ctime>   // localtime_r (day/night skin schedule)
@@ -225,6 +227,8 @@ void ExperienceRuntime::performSettingsAction(const settingspage::Action& a) {
 			r.kind = installation::Request::Kind::SetMediaAutoCycle; r.flag = a.flag; break;
 		case K::SetMediaInterval:
 			r.kind = installation::Request::Kind::SetMediaAutoCycle; r.flag = s.mediaAutoCycle.enabled; r.durationSeconds = a.seconds; break;
+		case K::SetBrightness:
+			r.kind = installation::Request::Kind::SetBrightness; r.value = a.value; break;
 		case K::SetClock24:
 			r.kind = installation::Request::Kind::SetClock24Hour; r.flag = a.flag; break;
 		case K::SetSystemMode:
@@ -489,6 +493,8 @@ void ExperienceRuntime::loadInstallationSettings() {
 			s.minimalBackgroundDark = idx(j["minimalBackground"], "dark", s.minimalBackgroundDark);
 		}
 		if (j.contains("energy") && j["energy"].is_object()) s.energyTarget = num(j["energy"], "target", s.energyTarget);
+		// Brightness: a missing key keeps the 100 % default; a mistyped/NaN/out-of-range value is rejected by installation_.load() below.
+		if (j.contains("brightness")) s.brightness = j["brightness"].is_number() ? j["brightness"].get<float>() : std::numeric_limits<float>::quiet_NaN();
 		// OC-005 Stage 2: committed Orbit observations. A missing/mistyped value keeps the documented default
 		// (A = fx/avg, B = raw/avg) for that field; an unknown token is rejected by installation_.load() below.
 		if (j.contains("orbitObservations") && j["orbitObservations"].is_object()) {
@@ -547,6 +553,7 @@ void ExperienceRuntime::saveInstallationSettings() {
 	j["mediaAutoCycle"] = {{"enabled", s.mediaAutoCycle.enabled}, {"durationSeconds", s.mediaAutoCycle.durationSeconds}};
 	j["launchFullscreen"] = s.launchFullscreen;
 	j["energy"] = {{"target", s.energyTarget}};
+	j["brightness"] = brightness::toPermille(s.brightness) / 1000.0; // normalized 0.10..1.00, exact decimal
 	j["clock24Hour"] = s.clock24Hour;
 	j["buttonLabels"] = s.buttonLabels;
 	j["renderQuality"] = s.performanceProfile;
@@ -636,6 +643,8 @@ InstallationStatus ExperienceRuntime::buildInstallationStatus() const {
 	st.energyTarget = s.energyTarget;
 	st.energy = installation_.energySmoothed();
 	st.energyAdjusting = installation_.energyAdjusting();
+	st.brightness = s.brightness;
+	st.brightnessLevel = brightness::levelFor(s.brightness);
 	return st;
 }
 
@@ -791,7 +800,7 @@ void ExperienceRuntime::setup() {
 		hudPaths.skinsRoot = ofToDataPath("../../../../assets/hud/skins", true);
 		hudskin::SkinManifestValidationPolicy expected;
 		expected.expectedBlueprintId = "ecopunk-hud-blueprint";
-		expected.expectedBlueprintVersion = 3u; // blueprint 3: older skins are rejected (SKIN_BLUEPRINT_VERSION_MISMATCH)
+		expected.expectedBlueprintVersion = 4u; // blueprint 4 (HUD art v6): older skins are rejected (SKIN_BLUEPRINT_VERSION_MISMATCH)
 		hudCompositorBridge_.configureSkins(hudPaths, expected);
 
 		// Shell palettes must be loaded before the first applySkin() below.
@@ -1221,6 +1230,7 @@ void ExperienceRuntime::update(float dt) {
 		ofSetEscapeQuitsApp(true);
 		escapeQuitSuppressed_ = false;
 	}
+	tickBrightness(dt);
 	lastDt_ = dt; // reused by draw() (step 14) — see this member's own comment
 	// Day/night skin schedule: checked about once a second (cheap; switches
 	// only when the period changes, and only while following the schedule).
@@ -1536,7 +1546,56 @@ void ExperienceRuntime::draw() {
 	lastHudOnlyNewCount_ = alloccounter::newCount() - hudAllocBefore;
 	lastHudOnlyDeleteCount_ = alloccounter::deleteCount() - hudDeallocBefore;
 
+	// Final global brightness attenuation: AFTER the scene, shell, widgets, emission and every ordinary admin/overlay
+	// screen has drawn, on all three presentation branches (immersive, direct, composed). Metrics and Orbit histories
+	// were sampled upstream (CPU RAW grid, scene FBO) and never read the screen, so they are unattenuated.
+	drawBrightnessOverlay();
+
 	// Step 15: present — openFrameworks swaps buffers after draw() returns.
+}
+
+// -- Global software brightness --------------------------------------------------------------------------------
+void ExperienceRuntime::tickBrightness(float dt) {
+	const float target = installation_.settings().brightness;
+	if (brightnessApplied_ < 0.0f) brightnessApplied_ = target; // first frame / settings load: no flash
+	else brightnessApplied_ = brightness::easeToward(brightnessApplied_, target, dt);
+	if (installation_.takeBrightnessChanged()) {
+		interactionPending_ = true;
+		brightnessSaveDueAt_ = steadySeconds() + 0.6; // coalesce held input / admin steps into one write after a quiet moment
+	}
+	if (brightnessSaveDueAt_ >= 0.0 && steadySeconds() >= brightnessSaveDueAt_) {
+		brightnessSaveDueAt_ = -1.0;
+		saveInstallationSettings();
+	}
+}
+
+bool ExperienceRuntime::stepBrightness(int dir) {
+	installation::Request r;
+	r.kind = installation::Request::Kind::StepBrightness;
+	r.steps = dir;
+	const bool ok = installation_.submit(r).accepted;
+	ofLogNotice("Brightness") << "step " << (dir > 0 ? "+" : "-") << " -> " << brightness::percent(installation_.settings().brightness)
+		<< "% (" << brightness::levelFor(installation_.settings().brightness) << "/" << brightness::kDetentCount << ")";
+	return ok;
+}
+
+void ExperienceRuntime::drawBrightnessOverlay() const {
+	const float alpha = brightness::overlayAlpha(brightnessApplied_ < 0.0f ? 1.0f : brightnessApplied_);
+	if (alpha <= 0.0f) return; // 100 %: skipped entirely, output identical to baseline
+	const int w = ofGetWidth(), h = ofGetHeight(); // actual framebuffer extent (GLFW: framebuffer pixels), not the 1280x720 canvas
+	const GLboolean depthWas = glIsEnabled(GL_DEPTH_TEST);
+	ofPushStyle();
+	ofPushView();
+	ofViewport(0, 0, w, h, false);
+	ofSetupScreenOrtho(w, h, -1.0f, 1.0f);
+	if (depthWas) glDisable(GL_DEPTH_TEST);
+	ofEnableBlendMode(OF_BLENDMODE_ALPHA);
+	ofFill();
+	ofSetColor(0, 0, 0, static_cast<unsigned char>(std::lround(alpha * 255.0f)));
+	ofDrawRectangle(0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h));
+	if (depthWas) glEnable(GL_DEPTH_TEST);
+	ofPopView();
+	ofPopStyle();
 }
 
 // CPU RAW sampling. Consumes VideoPlaybackService::currentPixels() -- the decoder's CPU-resident frame -- on the main thread in
@@ -1631,6 +1690,7 @@ void ExperienceRuntime::presentComposedFrame() {
 }
 
 void ExperienceRuntime::exit() {
+	if (brightnessSaveDueAt_ >= 0.0) { brightnessSaveDueAt_ = -1.0; saveInstallationSettings(); } // flush a debounced brightness write
 	importSvc_.stop(); // same for the import service (and any copy it is running)
 	removableWatch_.stop();
 	portal_.stop(); // never leave the upload portal (listener, worker, ffprobe) running after the runtime
@@ -1731,6 +1791,9 @@ void ExperienceRuntime::handleFocusInput(const HudFocusInput& input) {
 		return;
 	}
 
+	// The brightness gauge is adjusted with Left/Right only; Enter on it does nothing (no refusal flash).
+	if (*target == hudpresent::HudWireframeRenderer::kBrightnessFocus) return;
+
 	// Control region -> existing command. Same meanings the HUD's availability
 	// sources use (HudRealFrameResolver control.* sources).
 	if (HudCompositorBridge::isOrbitFocusId(*target)) {
@@ -1786,6 +1849,18 @@ bool ExperienceRuntime::handleSelectorInput(DpadInput input) {
 		return true;
 	}
 	const auto& focused = hudCompositorBridge_.focus().focused();
+	// Brightness gauge: Left/Right change the ONE runtime-owned value immediately (no wrap, no confirmation); it is the
+	// only consumer, and only while the gauge holds focus - an unfocused Left/Right never reaches here.
+	if (focused && *focused == hudpresent::HudWireframeRenderer::kBrightnessFocus) {
+		FocusActivationRecord rec;
+		rec.serial = lastFocusActivation_.serial + 1;
+		rec.region = *focused;
+		rec.command = "Runtime::StepBrightness";
+		hudCompositorBridge_.confirmFocus();
+		rec.accepted = stepBrightness(input == DpadInput::Left ? -1 : +1);
+		lastFocusActivation_ = rec;
+		return true;
+	}
 	hudpresent::HudSelectorKind kind;
 	if (!focused || !hudpresent::selectorKindForRegion(*focused, kind)) return false;
 

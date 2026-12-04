@@ -28,11 +28,11 @@ HudRegionDescriptor makeRegion(
 HudRegionCatalog::HudRegionCatalog() {
 	using W = HudWidgetType;
 
-	// -- Blueprint ecopunk-hud-blueprint / 3 ("hud-layout-balanced-observatory"). Geometry authority:
-	// docs/hud-art/blueprint-v5-reference/regions.json (checked by hud_layout_profile_tests); bounds are
+	// -- Blueprint ecopunk-hud-blueprint / 4 (HUD art v6, "hud-layout-balanced-observatory-v6"; v5 was blueprint 3). Geometry authority:
+	// docs/hud-art/blueprint-v6-reference/regions.json (checked by hud_layout_profile_tests); bounds are
 	// 1280x720 px / canvas size. Right rail: scene block (title, mode), then the media block (title,
 	// media title, activity, Color Observatory, runtime metrics). Bottom strip under the viewport: date/time
-	// (centred on the viewport), FULLSCREEN, MENU.
+	// (left-aligned with the viewport), then BRIGHTNESS gauge, FULLSCREEN, MENU at the right end.
 	//   scene_title    scene title + [EXP x/y]        media_title   "Mode: <name>   x/y"
 	//   primary_state  media title + progress           timing        measured visual activity
 	//   activity       scene primary-state badge        effect_summary scene status / effects / rows
@@ -80,6 +80,12 @@ HudRegionCatalog::HudRegionCatalog() {
 
 	// -- Controls: the two global utility buttons at the right end of the bottom strip. Scene, mode and
 	// media are stepped on their own right-rail selectors.
+	// v6: the global-brightness gauge cell, left of FULLSCREEN on the same baseline and height as the two buttons:
+	// [icon 18][gauge panel 124x20][icon 18]. A focus stop with its own presentation (HudBrightnessGauge.h), not a
+	// nav button: no widget binding (like media_viewport) and not a Controls-role region (no button face art).
+	regions_.push_back(makeRegion("controls.brightness", HudRegionRole::Universal,
+		{449.6f / 1280.0f, 633.6f / 720.0f, 184.0f / 1280.0f, 72.0f / 720.0f}, {}, 0, false));
+
 	regions_.push_back(makeRegion("controls.fullscreen", HudRegionRole::Controls,
 		{641.6f / 1280.0f, 633.6f / 720.0f, 72.0f / 1280.0f, 72.0f / 720.0f}, {W::Label}, 1, false));
 
@@ -95,7 +101,7 @@ HudRegionCatalog::HudRegionCatalog() {
 		5, true));
 
 	regions_.push_back(makeRegion("flexible.secondary_b", HudRegionRole::Flexible,
-		{313.6f / 1280.0f, 648.0f / 720.0f, 192.0f / 1280.0f, 43.2f / 720.0f},
+		{25.6f / 1280.0f, 648.0f / 720.0f, 192.0f / 1280.0f, 43.2f / 720.0f}, // v6: left-aligned with the media viewport
 		{W::NumericValue, W::ProgressBar, W::ProgressRing, W::StatusBadge, W::Sparkline, W::AmbientField},
 		1, true));
 

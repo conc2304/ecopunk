@@ -196,6 +196,14 @@ wall-clock: $(WALL_CLOCK_BIN)
 installation: $(INSTALLATION_BIN)
 	./$(INSTALLATION_BIN)
 
+# Global software brightness: detent/clamp/easing rules (OF-free, header-only).
+BRIGHTNESS_BIN = brightness_model_tests
+$(BRIGHTNESS_BIN): brightness_model_tests.cpp ../../../shared/src/hud-runtime/BrightnessModel.h
+	$(CXX) $(CXXFLAGS) -I../../../shared/src/hud-runtime brightness_model_tests.cpp -o $(BRIGHTNESS_BIN)
+
+brightness: $(BRIGHTNESS_BIN)
+	./$(BRIGHTNESS_BIN)
+
 MEDIA_PORTAL_BIN = media_portal_session_tests
 $(MEDIA_PORTAL_BIN): media_portal_session_tests.cpp ../src/MediaPortalSession.h ../src/MediaUploadScreen.h ../src/DpadInput.h
 	$(CXX) $(CXXFLAGS) -I../src -pthread media_portal_session_tests.cpp -o $(MEDIA_PORTAL_BIN)
@@ -225,11 +233,11 @@ $(SCHEDULE_BIN): $(SCHEDULE_SRC) ../src/HudSkinSchedule.h
 $(PRESENTATION_BIN): $(PRESENTATION_SRC) ../src/PresentationTransform.h
 	$(CXX) $(CXXFLAGS) -I../src $(PRESENTATION_SRC) -o $(PRESENTATION_BIN)
 
-$(INSTALLATION_BIN): $(INSTALLATION_SRC) ../src/InstallationControl.h
-	$(CXX) $(CXXFLAGS) -I../src -pthread $(INSTALLATION_SRC) -o $(INSTALLATION_BIN)
+$(INSTALLATION_BIN): $(INSTALLATION_SRC) ../../../shared/src/hud-runtime/BrightnessModel.h ../src/InstallationControl.h
+	$(CXX) $(CXXFLAGS) -I../src -I../../../shared/src/hud-runtime -pthread $(INSTALLATION_SRC) -o $(INSTALLATION_BIN)
 
-$(SETTINGS_PAGE_BIN): $(SETTINGS_PAGE_SRC) ../src/ExperienceSettingsPage.h ../src/SystemClockService.h ../src/InstallationControl.h ../src/DpadInput.h
-	$(CXX) $(CXXFLAGS) -I../src -pthread $(SETTINGS_PAGE_SRC) -o $(SETTINGS_PAGE_BIN)
+$(SETTINGS_PAGE_BIN): $(SETTINGS_PAGE_SRC) ../../../shared/src/hud-runtime/BrightnessModel.h ../src/ExperienceSettingsPage.h ../src/SystemClockService.h ../src/InstallationControl.h ../src/DpadInput.h
+	$(CXX) $(CXXFLAGS) -I../src -I../../../shared/src/hud-runtime -pthread $(SETTINGS_PAGE_SRC) -o $(SETTINGS_PAGE_BIN)
 
 $(SYSTEM_VITALS_BIN): $(SYSTEM_VITALS_SRC) ../src/SystemVitals.h
 	$(CXX) $(CXXFLAGS) -I../src -I../../../shared/src/hud-runtime $(SYSTEM_VITALS_SRC) -o $(SYSTEM_VITALS_BIN)
@@ -305,7 +313,7 @@ $(ADAPTIVE_BIN): adaptive_quality_tests.cpp ../src/SceneQualityRegistry.h ../src
 adaptive-quality: $(ADAPTIVE_BIN)
 	./$(ADAPTIVE_BIN)
 
-test: $(SHRED_ENGINE_BIN) $(MOSAIC_ENGINE_BIN) $(SESSION2_BIN) $(BLOB_SEMANTIC_BIN) $(BLOB_EFFECT_POLICY_BIN) $(BLOB_ANALYSIS_DIRECTOR_BIN) $(BLOB_EFFECT_BUDGET_BIN) $(BLOB_DETECTION_PROFILE_BIN) $(BLOB_CALIBRATION_BIN) $(BLOB_CALIBRATOR_BIN) $(TEMPORAL_SEMANTIC_BIN) $(BLUEPRINT_SEMANTIC_BIN) $(FRAGMENT_SEMANTIC_BIN) $(QUADRANT_SEMANTIC_BIN) $(SCENE_SWITCH_BIN) $(SKIN_LOADER_BIN) $(FOCUS_BIN) $(WALL_CLOCK_BIN) $(SYSTEM_VITALS_BIN) $(INSTALLATION_BIN) $(SETTINGS_PAGE_BIN) $(PRESENTATION_BIN) $(SCHEDULE_BIN) $(SCENE_COLOR_BIN) $(VISUAL_ACTIVITY_BIN) $(CLIP_ACTIVITY_BIN) $(PHC_BIN) $(RAW_VIDEO_BIN) $(ADAPTIVE_BIN)
+test: $(BRIGHTNESS_BIN) $(SHRED_ENGINE_BIN) $(MOSAIC_ENGINE_BIN) $(SESSION2_BIN) $(BLOB_SEMANTIC_BIN) $(BLOB_EFFECT_POLICY_BIN) $(BLOB_ANALYSIS_DIRECTOR_BIN) $(BLOB_EFFECT_BUDGET_BIN) $(BLOB_DETECTION_PROFILE_BIN) $(BLOB_CALIBRATION_BIN) $(BLOB_CALIBRATOR_BIN) $(TEMPORAL_SEMANTIC_BIN) $(BLUEPRINT_SEMANTIC_BIN) $(FRAGMENT_SEMANTIC_BIN) $(QUADRANT_SEMANTIC_BIN) $(SCENE_SWITCH_BIN) $(SKIN_LOADER_BIN) $(FOCUS_BIN) $(WALL_CLOCK_BIN) $(SYSTEM_VITALS_BIN) $(INSTALLATION_BIN) $(SETTINGS_PAGE_BIN) $(PRESENTATION_BIN) $(SCHEDULE_BIN) $(SCENE_COLOR_BIN) $(VISUAL_ACTIVITY_BIN) $(CLIP_ACTIVITY_BIN) $(PHC_BIN) $(RAW_VIDEO_BIN) $(ADAPTIVE_BIN)
 	./$(ADAPTIVE_BIN)
 	./$(SHRED_ENGINE_BIN)
 	./$(MOSAIC_ENGINE_BIN)
@@ -332,6 +340,7 @@ test: $(SHRED_ENGINE_BIN) $(MOSAIC_ENGINE_BIN) $(SESSION2_BIN) $(BLOB_SEMANTIC_B
 	./$(WALL_CLOCK_BIN)
 	./$(SYSTEM_VITALS_BIN)
 	./$(INSTALLATION_BIN)
+	./$(BRIGHTNESS_BIN)
 	./$(SETTINGS_PAGE_BIN)
 	./$(PRESENTATION_BIN)
 	./$(SCHEDULE_BIN)

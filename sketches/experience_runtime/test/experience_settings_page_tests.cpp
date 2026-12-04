@@ -127,7 +127,7 @@ void test_tabs() {
 
 	p.handle(Dpad::Right);
 	check(p.tab() == Tab::Display && p.focusedRow() == RowId::SystemMode, "Right -> DISPLAY, focus on its first real row");
-	check(has(p, RowId::ClockFormat) && has(p, RowId::ButtonLabels) && !has(p, RowId::SceneAuto) && listed(p).size() == 7, "DISPLAY lists its 5 rows + 2 Return");
+	check(has(p, RowId::ClockFormat) && has(p, RowId::ButtonLabels) && has(p, RowId::Brightness) && !has(p, RowId::SceneAuto) && listed(p).size() == 8, "DISPLAY lists its 6 rows (incl. Brightness) + 2 Return");
 	p.handle(Dpad::Right);
 	check(p.tab() == Tab::DateTime && p.focusedRow() == RowId::Timezone, "Right -> DATE & TIME, focus on Timezone");
 	check(has(p, RowId::ApplyClock) && listed(p).size() == 6, "DATE & TIME lists its 4 rows + 2 Return");
@@ -518,7 +518,41 @@ void test_clock_service() {
 
 } // namespace
 
+void test_brightness_row() {
+	Page p;
+	Context c = makeContext(false);
+	c.settings.brightness = 0.63f; // arbitrary intermediate: the admin page shows the exact value
+	p.open(c);
+	gotoRow(p, RowId::Brightness);
+	check(p.tab() == Tab::Display && p.focusedRow() == RowId::Brightness, "Brightness lives on the DISPLAY tab");
+	std::string v;
+	for (const auto& r : p.rows()) if (r.id == RowId::Brightness) v = r.value;
+	check(v == "63%", "admin shows the exact percentage, not the nearest detent");
+	press(p, Dpad::Ok);
+	check(p.editing(), "OK begins editing");
+	auto a = press(p, Dpad::Right);
+	check(a.size() == 1 && a[0].kind == Action::Kind::SetBrightness && a[0].value > 0.639f && a[0].value < 0.641f, "Right = +1 %, applied live");
+	a = press(p, Dpad::Left, 3);
+	check(a.size() == 3 && a.back().value > 0.609f && a.back().value < 0.611f, "held Left emits one action per step (61 % after 3 more... from 64)");
+	a = press(p, Dpad::Left, 100);
+	check(a.back().value > 0.0999f && a.back().value < 0.1001f, "clamps at 10 %, never reaches 0");
+	a = press(p, Dpad::Right, 200);
+	check(a.back().value > 0.9999f && a.back().value <= 1.0001f, "clamps at 100 %, no wrap");
+	// Esc abandons: restores the value editing began with.
+	a = press(p, Dpad::Back);
+	check(a.size() == 1 && a[0].value > 0.629f && a[0].value < 0.631f && !p.editing(), "Back restores the original value");
+	// OK confirms and leaves the live value.
+	press(p, Dpad::Ok); press(p, Dpad::Right, 2);
+	a = press(p, Dpad::Ok);
+	check(!p.editing() && a.size() == 1 && a[0].value > 0.649f && a[0].value < 0.651f, "OK confirms 65 %");
+	// CANCEL slot restores.
+	press(p, Dpad::Ok); press(p, Dpad::Left, 5); press(p, Dpad::Down);
+	a = press(p, Dpad::Ok);
+	check(!p.editing() && a.size() == 1 && a[0].value > 0.629f && a[0].value < 0.631f, "CANCEL slot restores the original value");
+}
+
 int main() {
+	test_brightness_row();
 	test_tabs();
 	test_import_media_row();
 	test_upload_media_row();

@@ -819,7 +819,7 @@ void ofApp::buildComposer() {
 		std::error_code ec;
 		fs::path p = fs::absolute(ofFilePath::getCurrentExeDir(), ec);
 		for (int i = 0; i < 12 && !p.empty(); ++i) {
-			fs::path c = p / "docs" / "hud-art" / "blueprint-v5-reference" / "regions.json";
+			fs::path c = p / "docs" / "hud-art" / "blueprint-v6-reference" / "regions.json";
 			if (fs::is_regular_file(c, ec)) { path = c.string(); break; }
 			if (p == p.parent_path()) break;
 			p = p.parent_path();

@@ -1,5 +1,6 @@
 #include "HudWireframeRenderer.h"
 #include "HudSlotChrome.h"
+#include "HudBrightnessGauge.h"
 #include "OrbitSnapshotAdapter.h"
 #include "HudReactiveControlArt.h"
 #include "widgets/HudWidgetDrawUtils.h" // hudTextShadowColor()
@@ -148,6 +149,7 @@ int HudWireframeRenderer::regionSlotCount(const std::string& regionId) const {
 bool HudWireframeRenderer::nestedFocusActive() const {
 	if (!focusedControl_) return false;
 	const auto* region = regions_.find(*focusedControl_);
+	if (*focusedControl_ == kBrightnessFocus) return false; // the gauge is a peer of the buttons: it never dims the nav labels
 	return region == nullptr || region->role != HudRegionRole::Controls; // interactive.region / orbit.a / orbit.b are not catalog nav controls
 }
 
@@ -212,6 +214,9 @@ void HudWireframeRenderer::drawSlotFocusChrome() const {
 		const HudSelectorState& s = selectors_[selectorIndex(kind)];
 		const bool focused = focusedControl_ && *focusedControl_ == id;
 		drawSlotChrome(pixelBoundsFor(id), interactionStyle_, slotChromeState(s.present, s.navigable(), focused), elapsedSeconds_);
+	}
+	if (focusedControl_ && *focusedControl_ == kBrightnessFocus && brightnessGaugeAvailable()) { // gauge visible always; chrome only when focused
+		drawSlotChrome(pixelBoundsFor(kBrightnessFocus), interactionStyle_, HudSlotChromeState::Focused, elapsedSeconds_, false);
 	}
 	if (!kOrbitMetricSelectionEnabled) return; // all Orbit rows are fixed: nothing to select
 	if (!orbitObservationsPresent() || orbitDraw_.ui.isOpen()) return; // the open editor draws its own frames
@@ -456,6 +461,8 @@ void HudWireframeRenderer::resolveBinding(const HudCompiledBinding& compiled, co
 }
 
 void HudWireframeRenderer::update(float dt, const HudFrameData& frame) {
+	brightnessPresent_ = frame.installation.has_value();
+	brightnessLevel_ = frame.installation ? frame.installation->brightnessLevel : 0;
 	// Scene epoch: a change in the ONE approved, already-existing signal
 	// for "which scene is active" (SceneManagerStatus::activeSceneId) —
 	// no new field invented, per this task's §3. setScene() itself is a
@@ -1024,6 +1031,13 @@ void HudWireframeRenderer::draw() const {
 		ofSetColor(255, 255, 255, 255);
 		shellTexture_->draw(0.0f, 0.0f, canvasWidth_, canvasHeight_);
 		ofPopStyle();
+	}
+	// Global-brightness gauge (v6): outlined slots in the controls.brightness region, above the shell, below every
+	// widget and focus chrome. Independent of the shell (works in the wireframe too).
+	if (brightnessPresent_) {
+		const ofRectangle gaugeRegion = pixelBoundsFor(kBrightnessFocus);
+		brightnessgauge::drawIcons(gaugeRegion, colors_);
+		brightnessgauge::drawLitSlots(brightnessgauge::panelRect(gaugeRegion), brightnessLevel_, colors_);
 	}
 
 	// Reactive Control Artwork v0.1 — the optional pressed sprite, above the

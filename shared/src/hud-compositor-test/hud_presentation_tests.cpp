@@ -1020,12 +1020,18 @@ void test_flexible_secondary_regions_exact_bounds_and_no_overlap() {
 	HUD_CHECK(approxEq(primary->bounds.y * kCanvasH, 565.6f));
 	HUD_CHECK(approxEq(primary->bounds.width * kCanvasW, 409.6f));
 	HUD_CHECK(approxEq(primary->bounds.height * kCanvasH, 57.6f));
-	HUD_CHECK(approxEq(date->bounds.x * kCanvasW, 313.6f));
+	HUD_CHECK(approxEq(date->bounds.x * kCanvasW, 25.6f)); // v6: left-aligned with the media viewport
 	HUD_CHECK(approxEq(date->bounds.y * kCanvasH, 648.0f));
 	HUD_CHECK(approxEq(date->bounds.width * kCanvasW, 192.0f));
 	HUD_CHECK(approxEq(date->bounds.height * kCanvasH, 43.2f));
-	const auto* viewport = catalog.find("media_viewport"); // date/time is centred under it
-	HUD_CHECK(viewport && approxEq((date->bounds.x + date->bounds.width * 0.5f) * kCanvasW, (viewport->bounds.x + viewport->bounds.width * 0.5f) * kCanvasW));
+	const auto* viewport = catalog.find("media_viewport"); // date/time's left edge is the viewport's
+	HUD_CHECK(viewport && approxEq(date->bounds.x * kCanvasW, viewport->bounds.x * kCanvasW));
+	// v6: the brightness cell sits left of FULLSCREEN with the buttons' height/baseline and an 8 px gap.
+	const auto* br = catalog.find("controls.brightness");
+	const auto* fs = catalog.find("controls.fullscreen");
+	HUD_CHECK(br && fs && approxEq(br->bounds.x * kCanvasW, 449.6f) && approxEq(br->bounds.width * kCanvasW, 184.0f));
+	HUD_CHECK(br && fs && approxEq(br->bounds.y, fs->bounds.y) && approxEq(br->bounds.height * kCanvasH, 72.0f));
+	HUD_CHECK(br && fs && approxEq((fs->bounds.x - br->bounds.x - br->bounds.width) * kCanvasW, 8.0f));
 }
 
 // HudTextMetricsCache::truncateToWidth()'s own core invariant, fuzzed

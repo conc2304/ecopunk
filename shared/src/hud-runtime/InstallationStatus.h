@@ -23,4 +23,10 @@ struct InstallationStatus {
 	float energyTarget = 0.5f;               // [0,1]
 	float energy = 0.5f;                     // smoothed value scenes receive
 	bool energyAdjusting = false;            // encoder steps adjust ENERGY, not focus
+
+	// Global software brightness (runtime-owned; the HUD gauge only DRAWS these, it owns no brightness state).
+	// brightness = the user value [0.10, 1.00] (what the admin page shows); brightnessLevel = lit gauge slots
+	// 1..7 (nearest detent, ties brighter), computed by the runtime so HUD and admin share one authority.
+	float brightness = 1.0f;
+	int brightnessLevel = 7;
 };

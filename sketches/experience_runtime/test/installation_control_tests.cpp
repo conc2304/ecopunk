@@ -285,7 +285,46 @@ void test_mode_cycle_and_interaction() {
 	check(d.load(bad).size() == 1 && d.settings().modeAutoCycle.durationSeconds == 60.0f, "load rejects invalid mode duration, keeps default");
 }
 
+void test_brightness_controller() {
+	Controller c;
+	check(c.settings().brightness == 1.0f, "default brightness 100 % (absent setting preserves output)");
+	// Load validation: nonfinite / out-of-range / zero are rejected and keep the default; valid arbitrary values are kept.
+	for (float bad : {NAN, INFINITY, -INFINITY, 0.0f, 0.05f, 1.5f, -1.0f}) {
+		Settings s; s.brightness = bad;
+		auto rej = c.load(s);
+		check(rej.size() == 1 && rej[0] == "brightness" && c.settings().brightness == 1.0f, "load rejects invalid brightness -> 100 %");
+	}
+	Settings ok; ok.brightness = 0.37f;
+	check(c.load(ok).empty() && c.settings().brightness == 0.37f, "load keeps an arbitrary valid intermediate (not quantized)");
+
+	// SetBrightness: any value 10..100 %, rejects bad input without changing state.
+	Request r = req(Request::Kind::SetBrightness);
+	r.value = NAN; check(!c.submit(r).accepted && c.settings().brightness == 0.37f, "SetBrightness NaN rejected");
+	r.value = 0.0f; check(!c.submit(r).accepted && c.settings().brightness == 0.37f, "SetBrightness 0 rejected (reserved for sleep)");
+	r.value = 1.01f; check(!c.submit(r).accepted, "SetBrightness > 1 rejected");
+	r.value = 0.10f; check(c.submit(r).accepted && c.settings().brightness == 0.10f && c.takeBrightnessChanged(), "SetBrightness min accepted");
+	check(!c.takeBrightnessChanged(), "takeBrightnessChanged is one-shot");
+	r.value = 0.10f; c.submit(r); check(!c.takeBrightnessChanged(), "same value: no change flagged, no write");
+
+	// StepBrightness from an off-detent value: next strictly higher / lower detent, clamped, no wrap.
+	Controller d; Settings m; m.brightness = 0.47f; d.load(m);
+	Request up = req(Request::Kind::StepBrightness); up.steps = +1;
+	Request dn = req(Request::Kind::StepBrightness); dn.steps = -1;
+	d.submit(up); check(d.settings().brightness == 0.55f, "0.47 + step -> 0.55");
+	d.submit(dn); check(d.settings().brightness == 0.40f, "0.55 - step -> 0.40");
+	Settings m2; m2.brightness = 0.55f; d.load(m2);
+	d.submit(dn); check(d.settings().brightness == 0.40f, "on-detent down goes to the previous detent");
+	for (int i = 0; i < 10; ++i) d.submit(up);
+	check(d.settings().brightness == 1.0f, "ten ups clamp at 100 % (no wrap)");
+	d.takeBrightnessChanged();
+	d.submit(up); check(!d.takeBrightnessChanged() && d.settings().brightness == 1.0f, "step at max: accepted, unchanged, nothing persisted");
+	for (int i = 0; i < 10; ++i) d.submit(dn);
+	check(d.settings().brightness == 0.10f, "ten downs clamp at 10 % (no wrap, never 0)");
+	check(!d.takeSettingsChanged(), "brightness does not use the immediate-save flag (persistence is debounced by the runtime)");
+}
+
 int main() {
+	test_brightness_controller();
 	test_mode_cycle_and_interaction();
 	test_orbit_observations();
 	test_automation_suspension();

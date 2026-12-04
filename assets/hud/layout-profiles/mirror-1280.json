@@ -53,12 +53,17 @@
     },
     {
       "regionId": "flexible.secondary_b",
-      "x": 774.4,
+      "x": 1062.4,
       "y": 648.0
     },
     {
       "regionId": "controls.fullscreen",
       "x": 566.4,
+      "y": 633.6
+    },
+    {
+      "regionId": "controls.brightness",
+      "x": 646.4,
       "y": 633.6
     },
     {

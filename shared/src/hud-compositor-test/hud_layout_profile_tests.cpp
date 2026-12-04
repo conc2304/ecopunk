@@ -34,13 +34,13 @@ static void expectReject(const HudRegionCatalog& cat, const std::string& text, c
 
 int main() {
 	HudRegionCatalog cat;
-	CHECK(cat.all().size() == 14);
+	CHECK(cat.all().size() == 15);
 
 #ifdef BLUEPRINT_REGIONS_PATH
 	{ // the catalog IS the published blueprint: same IDs, same geometry (0.01 px)
 		std::ifstream in(BLUEPRINT_REGIONS_PATH);
 		const nlohmann::json doc3 = nlohmann::json::parse(in, nullptr, false);
-		CHECK(!doc3.is_discarded() && doc3.value("blueprintVersion", 0) == 3 && doc3["regions"].size() == cat.all().size());
+		CHECK(!doc3.is_discarded() && doc3.value("blueprintVersion", 0) == 4 && doc3["regions"].size() == cat.all().size());
 		if (!doc3.is_discarded()) for (const auto& r : doc3["regions"]) {
 			const HudRegionDescriptor* d = cat.find(r["id"].get<std::string>());
 			CHECK(d != nullptr);
@@ -108,7 +108,7 @@ int main() {
 		ss << in.rdbuf();
 		HudLayoutParseResult r = parseLayoutProfile(ss.str(), cat);
 		if (!r.ok) for (auto& e : r.errors) std::printf("  %s: %s\n", name, e.c_str());
-		CHECK(r.ok && r.profile.placements.size() == 14 && r.profile.profileId == name);
+		CHECK(r.ok && r.profile.placements.size() == 15 && r.profile.profileId == name);
 	}
 #endif
 
