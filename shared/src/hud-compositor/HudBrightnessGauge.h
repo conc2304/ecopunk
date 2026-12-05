@@ -91,9 +91,11 @@ constexpr unsigned char kOnFillAlpha = 235;
 inline void drawLitSlots(const ofRectangle& panel, int litCount, const HudWidgetColors& colors) {
 	ofPushStyle();
 	ofEnableBlendMode(OF_BLENDMODE_ALPHA);
-	ofColor outline = colors.primary;
+	// The slots sit in the shell's DARK recesses, so they use the theme's light-on-dark token (buttonText: = primary in
+	// the night palettes, light cream in the day palette whose primary is dark ink for the cream panels).
+	ofColor outline = colors.buttonText;
 	outline.a = 255;
-	ofColor on = colors.primary;
+	ofColor on = colors.buttonText;
 	on.a = kOnFillAlpha;
 	const ofColor off(0, 0, 0, static_cast<unsigned char>(std::lround(kOffFillAlpha * 255.0f)));
 	for (int i = 0; i < kSlotCount; ++i) {

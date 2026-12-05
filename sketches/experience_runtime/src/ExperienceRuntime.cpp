@@ -2118,6 +2118,13 @@ void ExperienceRuntime::keyPressed(int key) {
 	// (all unbound elsewhere); absent in production.
 	if (typography_ && typography_->handleKey(key)) return;
 
+	// Global brightness: '+' ('=' is the unshifted key) / '-' ('_') step to the next higher/lower detent from anywhere,
+	// whatever holds HUD focus (Settings/upload/catalog above keep precedence and consume their own keys).
+	if (key == '+' || key == '=' || key == '-' || key == '_') {
+		stepBrightness((key == '+' || key == '=') ? +1 : -1);
+		return;
+	}
+
 	// OC-005: Escape/back cancels an open Orbit editor (restoring the prior configuration) and is consumed;
 	// it never reaches the runtime exit binding while the editor is open.
 	if (hudCompositorBridge_.orbitEditorOpen()) {
