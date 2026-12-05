@@ -94,6 +94,20 @@ struct HudSkinSchedule {
 		target.tm_isdst = -1;
 		return std::mktime(&target);
 	}
+	// Wall-clock instant the CURRENT period began (the most recent changeover at or before `now`).
+	// The rotation stamps its pick with this, so one period == one draw.
+	std::time_t periodStartEpoch(std::time_t now) const {
+		std::tm lt{};
+		localtime_r(&now, &lt);
+		const int cur = lt.tm_hour * 60 + lt.tm_min;
+		auto since = [&](int boundary) { return (cur - boundary + 1440) % 1440; }; // 0 == a boundary exactly now
+		const int back = std::min(since(dayStartMinute), since(nightStartMinute));
+		std::tm target = lt;
+		target.tm_min -= back;
+		target.tm_sec = 0;
+		target.tm_isdst = -1;
+		return std::mktime(&target);
+	}
 	static std::string formatClock(int minute) {
 		char b[8];
 		std::snprintf(b, sizeof(b), "%02d:%02d", ((minute % 1440) + 1440) % 1440 / 60, ((minute % 1440) + 1440) % 1440 % 60);

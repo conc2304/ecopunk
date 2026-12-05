@@ -77,7 +77,7 @@ int main() {
 	p.handle(D::Back);
 	CHECK(!p.inDetail() && p.focusedControl()->kind == K::Tile && p.focusedControl()->index == 1);
 	// Detail: Back button also returns.
-	okOn(p); press(p, D::Right); okOn(p);
+	okOn(p); press(p, D::Right, 2); okOn(p); // detail row: Use now, rotation, Back
 	CHECK(!p.inDetail());
 	// Resume is disabled unless a manual choice is holding.
 	moveTo(p, K::Resume);
@@ -119,6 +119,72 @@ int main() {
 	// Esc in the gallery returns to the Settings page (Close); Esc while editing only cancels the edit.
 	p.open(ctx);
 	{ const auto a = p.handle(D::Back); CHECK(a.size() == 1 && a[0].kind == Action::Kind::Close); }
+	// --- rotation membership (Include in Light/Dark rotation) ---
+	{
+		Context rc = makeCtx();
+		rc.onScreenId = "plywood-marble";                         // on screen: a LIGHT skin
+		rc.collections[collectionIndex(Presentation::Skins, Period::Light)] = {"birch-lichen"}; // member that is neither on screen nor focused
+		Page q; q.open(rc);
+		CHECK(q.presentation() == Presentation::Skins && q.period() == Period::Light && q.currentCollection() == 0);
+		{
+			const auto t = q.tiles();
+			// plywood: on screen + focused, not a member; birch: member only; derelict: nothing
+			CHECK(t.size() == 2 && t[0].theme.id == "plywood-marble" && t[0].onScreen && t[0].focused && !t[0].member);
+			CHECK(t[1].theme.id == "birch-lichen" && t[1].member && !t[1].onScreen && !t[1].focused);
+		}
+		CHECK(q.rotationCount() == 1);
+		// The same theme in a different collection is not a member there (membership is per collection).
+		moveTo(q, K::FilterPeriod); okOn(q);
+		CHECK(q.currentCollection() == 1 && q.rotationCount() == 0);
+		moveTo(q, K::FilterPeriod); okOn(q);
+		// Open the on-screen (non-member) theme: the action is "Include in Light rotation" and emits include=true.
+		moveTo(q, K::Tile, 0); okOn(q);
+		CHECK(q.inDetail() && q.rotationLabel() == "Include in Light rotation");
+		moveTo(q, K::Rotation);
+		{
+			const auto a = okOn(q);
+			CHECK(a.size() == 1 && a[0].kind == Action::Kind::ToggleRotation && a[0].themeId == "plywood-marble" && a[0].collection == 0 && a[0].include);
+		}
+		q.handle(D::Back);
+		// A member: the action reads Remove, and with TWO members removal is allowed.
+		rc.collections[0] = {"birch-lichen", "plywood-marble"}; q.setContext(rc);
+		moveTo(q, K::Tile, 1); okOn(q);
+		CHECK(q.rotationLabel() == "Remove from Light rotation" && q.rotationBlockedReason().empty());
+		moveTo(q, K::Rotation);
+		{ const auto a = okOn(q); CHECK(a.size() == 1 && !a[0].include && a[0].themeId == "birch-lichen"); }
+		q.handle(D::Back);
+		// The last eligible member cannot be removed: no action, a reason is shown.
+		rc.collections[0] = {"birch-lichen"}; q.setContext(rc);
+		moveTo(q, K::Tile, 1); okOn(q);
+		moveTo(q, K::Rotation);
+		CHECK(!q.rotationBlockedReason().empty());
+		CHECK(okOn(q).empty() && !q.message().empty());
+		// An unavailable id stored in the collection does not count as an eligible member.
+		rc.collections[0] = {"birch-lichen", "removed-skin"}; q.setContext(rc);
+		CHECK(q.rotationCount() == 1 && !q.rotationBlockedReason().empty());
+		// Dark and Minimal collections have their own numbering.
+		CHECK(collectionIndex(Presentation::Skins, Period::Dark) == 1 && collectionIndex(Presentation::Minimal, Period::Light) == 2 && collectionIndex(Presentation::Minimal, Period::Dark) == 3);
+	}
+	// --- interval shuffle control ---
+	{
+		Context sc = makeCtx();
+		Page q; q.open(sc);
+		CHECK(q.shuffleLine() == "Interval shuffle: off");
+		moveTo(q, K::Shuffle);
+		{ const auto a = okOn(q); CHECK(a.size() == 1 && a[0].kind == Action::Kind::SetShuffle && a[0].minutes == 15); }
+		// The control cycles through the offered steps from whatever the runtime reports as current, and wraps to OFF.
+		int cur = 0; std::vector<int> seen;
+		for (int i = 0; i < 6; ++i) { sc.shuffleMinutes = cur; q.setContext(sc); const auto a = okOn(q); cur = a[0].minutes; seen.push_back(cur); }
+		CHECK(seen == std::vector<int>({15, 30, 60, 120, 240, 0}));
+		sc.shuffleMinutes = 30; sc.nextShuffleMinutes = 12; q.setContext(sc);
+		CHECK(q.shuffleLine() == "Interval shuffle: every 30 min, next pick in 12 min");
+		sc.nextShuffleMinutes = -1; q.setContext(sc);
+		CHECK(q.shuffleLine().find("after the changeover") != std::string::npos);
+		sc.held = true; q.setContext(sc);
+		CHECK(q.shuffleLine().find("paused") != std::string::npos);
+		sc.shuffleMinutes = 120; sc.held = false; sc.nextShuffleMinutes = 59; q.setContext(sc);
+		CHECK(q.shuffleLine() == "Interval shuffle: every 2 h, next pick in 59 min");
+	}
 	std::cout << (g_total - g_failures) << "/" << g_total << " checks passed\n";
 	return g_failures == 0 ? 0 : 1;
 }

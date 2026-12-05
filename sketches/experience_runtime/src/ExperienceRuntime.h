@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <random>
 
 #include "AllocationCounter.h"
 #include "BlobProductionScene.h"
@@ -333,6 +334,9 @@ public:
 	// Preview capture / harness: apply a theme by stable id through the same path as Use now, without a hold.
 	bool applyThemeForTesting(const std::string& id) { return applySystemMode(id, "harness"); }
 	std::vector<appearance::Theme> appearanceInventoryForTesting() const { return appearanceInventory(); }
+	void setClockForTesting(std::function<std::time_t()> f) { clockOverride_ = std::move(f); }
+	const rotation::CollectionState& collectionForTesting(int ci) const { return installation_.settings().collections[ci]; }
+	std::string currentSkinForTesting() const { return currentSkin_; }
 	std::string systemModeForTesting() const { return installation_.settings().systemMode; }
 	// HUD-007 catalog (tests / thumbnail capture): read-only state, and the owners' direct selection.
 	const hudpresent::HudCatalogModel& catalogForTesting() const { return catalog_; }
@@ -610,7 +614,19 @@ private:
 	void tickThemeFile(float dt);
 	ofColor canvasBackground_ = ofColor(12, 12, 12);
 	void tickSkinSchedule(bool force);
-	static int localMinuteNow();
+	int localMinuteNow() const;
+	std::time_t nowEpoch() const;   // the one clock the schedule, hold and rotation stamps read (overridable for tests)
+	std::function<std::time_t()> clockOverride_;
+	std::mt19937 rotationRng_{std::random_device{}()};
+	std::vector<std::string> availableThemeIds(appearance::Presentation pres, appearance::Period per) const;
+	std::string scheduledThemeFor(HudSkinSchedule::Period p);
+	void seedCollections();
+	// Interval shuffle: whole intervals elapsed since the current period began (0 while shuffle is off).
+	long long rotationSlot() const;
+	int nextShuffleMinutes() const;                 // -1 when none is pending in this period (off, held, or the changeover comes first)
+	void rebaseRotation(long long oldStamp);        // an edit alone (schedule times, interval) must never count as a draw
+	std::optional<long long> skinSlot_;
+	void saveCollection(int collection, const rotation::CollectionState& state);
 	bool installationLoaded_ = false;
 	// Set by every input entry point (key, pointer, encoder/D-pad, accepted remote request); consumed
 	// once per frame in tickInstallation() to restart the scene/mode/media autoplay periods.

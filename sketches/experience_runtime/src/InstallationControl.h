@@ -20,6 +20,7 @@
 // ============================================================================
 
 #include "BrightnessModel.h"
+#include "ThemeRotation.h"
 
 #include <algorithm>
 #include <cmath>
@@ -58,6 +59,12 @@ struct Settings {
 	int darkStartMinute = -1;
 	// Manual look (Appearance > Use now) holds until this epoch second (the next changeover); 0 = no hold.
 	long long manualHoldUntil = 0;
+	// Rotation collections by stable theme id: Skins-Light, Skins-Dark, Minimal-Light, Minimal-Dark
+	// (appearance::collectionIndex). Empty members == not seeded yet (the runtime seeds them once).
+	rotation::CollectionState collections[rotation::kCollectionCount];
+	// Interval shuffle: every N minutes inside a Light/Dark period the active collection draws its next member.
+	// 0 = off (the default): only the Light/Dark changeover draws.
+	int shuffleIntervalMinutes = 0;
 	// Navigation-button labels: "text" (default), "icon" (icon only) or "both" (icon above text).
 	std::string buttonLabels = "text";
 	// Render quality (Experience Settings page): "dynamic" (default: adapts to frame time and temperature) or a
@@ -100,6 +107,19 @@ inline bool validSystemModeId(const std::string& id) {
 }
 // A saved changeover pair: both minutes of a day and different from each other.
 inline bool validScheduleMinutes(int light, int dark) { return light >= 0 && light < 1440 && dark >= 0 && dark < 1440 && light != dark; }
+// A collection as stored: ids are well-formed mode ids, no duplicates, bounded size. `allowEmpty` is for the
+// unseeded state read at load; a request must carry at least one member.
+inline bool validCollection(const rotation::CollectionState& c, bool allowEmpty) {
+	if ((!allowEmpty && c.members.empty()) || c.members.size() > rotation::kMaxMembers || c.bag.size() > rotation::kMaxMembers) return false;
+	if (c.stamp < 0 || c.slot < 0) return false;
+	for (size_t i = 0; i < c.members.size(); ++i) {
+		if (!validSystemModeId(c.members[i])) return false;
+		for (size_t j = 0; j < i; ++j) if (c.members[j] == c.members[i]) return false;
+	}
+	for (const auto& b : c.bag) if (!validSystemModeId(b)) return false;
+	return c.pick.empty() || validSystemModeId(c.pick);
+}
+inline bool validShuffleInterval(int minutes) { return minutes == 0 || minutes == 15 || minutes == 30 || minutes == 60 || minutes == 120 || minutes == 240; }
 inline bool validBackgroundIndex(int i) { return i >= 0 && i < kMaxMinimalBackgrounds; }
 
 constexpr float kMinSceneCycleSeconds = 10.0f;
@@ -130,6 +150,8 @@ struct Request {
 		SetMinimalBackground, // flag = dark group (else light), steps = preset index
 		SetSchedule,       // lightMinute + darkMinute, saved together (must differ)
 		SetManualHold,     // holdUntil epoch seconds (0 clears)
+		SetShuffleInterval, // steps = minutes (0, 15, 30, 60, 120 or 240)
+		SetCollection,     // collection + collectionState: members / scheduled pick / stamp / shuffle bag, saved together
 		SetButtonLabels,   // text = "text" | "icon" | "both"
 		SetPerformanceProfile, // text = "dynamic" | "original" | "balanced" | "performance"
 		SetOrbitObservation, // flag = observation B (else A), text = "<source>.<metric>" (OC-005 Stage 2)
@@ -148,6 +170,8 @@ struct Request {
 	int lightMinute = 0;
 	int darkMinute = 0;
 	long long holdUntil = 0;
+	int collection = 0;
+	rotation::CollectionState collectionState;
 	std::string text;
 	std::optional<float> durationSeconds;
 };
@@ -192,6 +216,12 @@ public:
 			s.darkStartMinute = candidate.darkStartMinute;
 		} else rejected.push_back("schedule");
 		s.manualHoldUntil = candidate.manualHoldUntil > 0 ? candidate.manualHoldUntil : 0;
+		if (validShuffleInterval(candidate.shuffleIntervalMinutes)) s.shuffleIntervalMinutes = candidate.shuffleIntervalMinutes;
+		else rejected.push_back("shuffleIntervalMinutes");
+		for (int i = 0; i < rotation::kCollectionCount; ++i) { // each collection stands alone; a bad one is simply unseeded
+			if (validCollection(candidate.collections[i], true)) s.collections[i] = candidate.collections[i];
+			else rejected.push_back("collections." + std::to_string(i));
+		}
 		// Each invalid orbit field falls back to its documented default on its own.
 		if (validOrbitSource(candidate.orbitA.source)) s.orbitA.source = candidate.orbitA.source;
 		else rejected.push_back("orbitObservations.a.source");
@@ -280,6 +310,17 @@ public:
 				settings_.lightStartMinute = r.lightMinute;
 				settings_.darkStartMinute = r.darkMinute;
 				settingsChanged_ = true;
+				return {true, "ok"};
+			case K::SetShuffleInterval:
+				if (!validShuffleInterval(r.steps)) return {false, "invalid_shuffle_interval"};
+				if (settings_.shuffleIntervalMinutes != r.steps) { settings_.shuffleIntervalMinutes = r.steps; settingsChanged_ = true; }
+				return {true, "ok"};
+			case K::SetCollection:
+				if (r.collection < 0 || r.collection >= rotation::kCollectionCount || !validCollection(r.collectionState, false)) return {false, "invalid_collection"};
+				if (!(settings_.collections[r.collection] == r.collectionState)) { // no change -> no write
+					settings_.collections[r.collection] = r.collectionState;
+					settingsChanged_ = true;
+				}
 				return {true, "ok"};
 			case K::SetManualHold:
 				if (r.holdUntil < 0) return {false, "invalid_hold"};

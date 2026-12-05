@@ -68,6 +68,13 @@ int main() {
 		CHECK(a.nextChangeEpoch(noon) == noon + 7 * 3600);                       // 19:00 same day
 		CHECK(a.nextChangeEpoch(noon + 7 * 3600) == noon + 19 * 3600);           // at 19:00 -> 07:00 next day
 		CHECK(a.nextChangeEpoch(noon + 7 * 3600 - 60) == noon + 7 * 3600);       // 18:59 -> 19:00
+		// Period start (the rotation stamp): constant inside a period, new exactly at the boundary.
+		CHECK(a.periodStartEpoch(noon) == noon - 5 * 3600);                       // 12:00 -> light began 07:00
+		CHECK(a.periodStartEpoch(noon + 7 * 3600 - 60) == noon - 5 * 3600);       // 18:59 still the same period
+		CHECK(a.periodStartEpoch(noon + 7 * 3600) == noon + 7 * 3600);            // 19:00 -> a new period (dark) began now
+		CHECK(a.periodStartEpoch(noon + 7 * 3600 + 3 * 3600) == noon + 7 * 3600); // 22:00 same dark period
+		CHECK(a.periodStartEpoch(noon + 12 * 3600 + 30) == noon + 7 * 3600);      // 00:00:30 next day still dark (spans midnight)
+		CHECK(a.periodStartEpoch(noon + 19 * 3600) == noon + 19 * 3600);          // 07:00 next day -> light began now
 	}
 	std::cout << (g_total - g_failures) << "/" << g_total << " checks passed\n";
 	return g_failures == 0 ? 0 : 1;

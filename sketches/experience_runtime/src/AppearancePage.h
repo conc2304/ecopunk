@@ -24,6 +24,7 @@
 
 #include "DpadInput.h"
 #include "HudSkinSchedule.h"
+#include "ThemeRotation.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -38,12 +39,32 @@ using Dpad = DpadInput;
 enum class Presentation { Skins, Minimal };
 enum class Period { Light, Dark }; // Light == HudSkinSchedule::Period::Day
 
+// Offered interval-shuffle steps, in cycling order (0 = off, the default).
+inline const std::vector<int>& shuffleSteps() { static const std::vector<int> v = {0, 15, 30, 60, 120, 240}; return v; }
+inline int nextShuffleStep(int current) {
+	const auto& v = shuffleSteps();
+	for (size_t i = 0; i < v.size(); ++i) if (v[i] == current) return v[(i + 1) % v.size()];
+	return v.front();
+}
+inline std::string shuffleText(int minutes) {
+	if (minutes <= 0) return "OFF";
+	char b[24];
+	if (minutes % 60 == 0) std::snprintf(b, sizeof(b), "%d h", minutes / 60); else std::snprintf(b, sizeof(b), "%d min", minutes);
+	return b;
+}
 constexpr int kColumns = 3;
 constexpr int kTileRows = 2;
 constexpr int kPageSize = kColumns * kTileRows;
 
 inline const char* presentationName(Presentation p) { return p == Presentation::Skins ? "SKINS" : "MINIMAL"; }
 inline const char* periodName(Period p) { return p == Period::Light ? "LIGHT" : "DARK"; }
+// Stable collection numbering shared with ThemeRotation / installation settings:
+// 0 Skins-Light, 1 Skins-Dark, 2 Minimal-Light, 3 Minimal-Dark.
+inline int collectionIndex(Presentation p, Period q) { return (p == Presentation::Skins ? 0 : 2) + (q == Period::Light ? 0 : 1); }
+inline const char* collectionName(int c) {
+	static const char* n[] = {"Skins-Light", "Skins-Dark", "Minimal-Light", "Minimal-Dark"};
+	return n[c < 0 || c > 3 ? 0 : c];
+}
 inline Period toPeriod(HudSkinSchedule::Period p) { return p == HudSkinSchedule::Period::Day ? Period::Light : Period::Dark; }
 
 struct Theme {
@@ -63,21 +84,27 @@ struct Context {
 	int nowMinute = 0;                   // installation-local minute of day
 	int lightStartMinute = HudSkinSchedule::kDefaultDayStartMinute;  // saved schedule
 	int darkStartMinute = HudSkinSchedule::kDefaultNightStartMinute;
+	std::vector<std::string> collections[4]; // rotation members by theme id (see collectionIndex)
+	int shuffleMinutes = 0;              // interval shuffle: 0 = off
+	int nextShuffleMinutes = -1;         // minutes to the next interval pick inside this period; -1 = none (off, held, or the changeover comes first)
 	bool held = false;                   // a manual choice is holding until the next changeover
 	std::string status;                  // last runtime outcome ("Applied ...", "REJECTED (...)")
 	bool statusFailed = false;
 };
 
 struct Action {
-	enum class Kind { Close, UseNow, ResumeSchedule, SaveSchedule };
+	enum class Kind { Close, UseNow, ResumeSchedule, SaveSchedule, ToggleRotation, SetShuffle };
 	Kind kind = Kind::Close;
-	std::string themeId; // UseNow
+	std::string themeId; // UseNow / ToggleRotation
+	int collection = 0;  // ToggleRotation: collectionIndex()
+	bool include = false; // ToggleRotation: true = add to the collection, false = remove
+	int minutes = 0;      // SetShuffle: 0 = off
 	int lightMinute = 0; // SaveSchedule
 	int darkMinute = 0;
 };
 
 struct Ctl {
-	enum class Kind { Return, FilterType, FilterPeriod, Resume, LightStart, DarkStart, Save, Tile, Prev, Next, UseNow, Back };
+	enum class Kind { Return, FilterType, FilterPeriod, Resume, Shuffle, LightStart, DarkStart, Save, Tile, Prev, Next, UseNow, Rotation, Back };
 	Kind kind = Kind::Return;
 	int index = 0; // Tile: index within the filtered list
 	bool operator==(const Ctl& o) const { return kind == o.kind && index == o.index; }
@@ -98,6 +125,7 @@ struct TileView {
 	int col = 0, row = 0; // position on the page
 	bool focused = false;
 	bool onScreen = false;
+	bool member = false; // in the rotation of the collection being browsed; independent of focus and onScreen
 };
 
 inline std::string clockText(int minute) { return HudSkinSchedule::formatClock(minute); }
@@ -151,6 +179,21 @@ public:
 	int stagedLightMinute() const { return lightMin_; }
 	int stagedDarkMinute() const { return darkMin_; }
 	const std::string& message() const { return message_; }
+	int currentCollection() const { return collectionIndex(presentation_, period_); }
+	bool isMember(const std::string& id) const { return rotation::contains(ctx_.collections[currentCollection()], id); }
+	// How many themes of the browsed collection are in its rotation (installed members only).
+	int rotationCount() const { int n = 0; for (const Theme* t : filtered()) if (isMember(t->id)) ++n; return n; }
+	// Why the rotation action cannot remove the focused theme ("" when it can / when adding).
+	std::string rotationBlockedReason() const {
+		const auto t = detailTheme();
+		if (!t || !isMember(t->id)) return std::string();
+		return rotationCount() <= 1 ? "At least one theme must stay in the rotation." : std::string();
+	}
+	std::string rotationLabel() const {
+		const auto t = detailTheme();
+		const char* p = period_ == Period::Light ? "Light" : "Dark";
+		return t && isMember(t->id) ? std::string("Remove from ") + p + " rotation" : std::string("Include in ") + p + " rotation";
+	}
 
 	// -- summary (uses the one schedule calculation) -------------------------------------------
 	HudSkinSchedule schedule() const {
@@ -186,6 +229,13 @@ public:
 		return b;
 	}
 
+	std::string shuffleLine() const {
+		if (ctx_.shuffleMinutes <= 0) return "Interval shuffle: off";
+		if (ctx_.held) return "Interval shuffle: every " + shuffleText(ctx_.shuffleMinutes) + " (paused while a manual choice holds)";
+		if (ctx_.nextShuffleMinutes < 0) return "Interval shuffle: every " + shuffleText(ctx_.shuffleMinutes) + " (next pick after the changeover)";
+		return "Interval shuffle: every " + shuffleText(ctx_.shuffleMinutes) + ", next pick in " + untilText(std::max(1, ctx_.nextShuffleMinutes));
+	}
+
 	// Why Save cannot run right now; empty when it can.
 	std::string saveBlockedReason() const {
 		if (!HudSkinSchedule::validTimes(lightMin_, darkMin_)) {
@@ -207,6 +257,7 @@ public:
 			t.col = (i - first) % kColumns;
 			t.row = (i - first) / kColumns;
 			t.onScreen = t.theme.id == ctx_.onScreenId;
+			t.member = isMember(t.theme.id);
 			t.focused = !detail_ && !editing_ && focus() == Ctl{Ctl::Kind::Tile, i};
 			v.push_back(std::move(t));
 		}
@@ -243,6 +294,7 @@ public:
 			case Ctl::Kind::FilterType: return "OK switches the gallery between Skins and Minimal themes.";
 			case Ctl::Kind::FilterPeriod: return "OK switches the gallery between the Light and Dark collections.";
 			case Ctl::Kind::Resume: return ctx_.held ? "OK ends the manual choice now and applies the scheduled theme." : "Nothing to resume: the schedule is already in control.";
+			case Ctl::Kind::Shuffle: return "OK cycles Off / 15 min / 30 min / 1 h / 2 h / 4 h. When on, the active rotation picks its next member every interval inside a period. Off by default.";
 			case Ctl::Kind::LightStart: return "OK edits when the Light period starts (installation-local time). Left/Right adjust.";
 			case Ctl::Kind::DarkStart: return "OK edits when the Dark period starts (may fall after midnight). Left/Right adjust.";
 			case Ctl::Kind::Save: { const std::string r = saveBlockedReason(); return r.empty() ? "OK saves both times together." : r; }
@@ -250,13 +302,18 @@ public:
 			case Ctl::Kind::Next: return page_ + 1 < pageCount() ? "OK shows the next page." : "This is the last page.";
 			case Ctl::Kind::Tile: return "OK opens a larger preview with Use now.";
 			case Ctl::Kind::UseNow: return "OK applies this theme now. It holds until the next changeover.";
+			case Ctl::Kind::Rotation: {
+				const std::string r = rotationBlockedReason();
+				if (!r.empty()) return r;
+				return std::string("OK saves at once. The ") + collectionName(currentCollection()) + " rotation picks a member at each changeover; the look on screen is unchanged.";
+			}
 			case Ctl::Kind::Back: return "Back to the gallery.";
 		}
 		return std::string();
 	}
 	std::string hint() const {
 		if (editing_) return "Left/Right: change     Up/Down: hour / minute / CANCEL     OK: confirm     Esc: cancel";
-		if (detail_) return "Left/Right: Use now / Back     OK: select     Esc: back to gallery";
+		if (detail_) return "Left/Right: Use now / rotation / Back     OK: select     Esc: back to gallery";
 		return "Arrows: move     OK: open / toggle / edit     Esc: back to Experience Settings";
 	}
 	std::string editSlotName() const { return editing_ ? (slot_ == 0 ? "HOUR" : slot_ == 1 ? "MINUTE" : "CANCEL") : std::string(); }
@@ -319,10 +376,10 @@ private:
 		using K = Ctl::Kind;
 		std::vector<std::vector<Ctl>> rows;
 		if (detail_) {
-			rows.push_back({{K::UseNow, 0}, {K::Back, 0}});
+			rows.push_back({{K::UseNow, 0}, {K::Rotation, 0}, {K::Back, 0}});
 			return rows;
 		}
-		rows.push_back({{K::Return, 0}, {K::FilterType, 0}, {K::FilterPeriod, 0}, {K::Resume, 0}});
+		rows.push_back({{K::Return, 0}, {K::FilterType, 0}, {K::FilterPeriod, 0}, {K::Resume, 0}, {K::Shuffle, 0}});
 		rows.push_back({{K::LightStart, 0}, {K::DarkStart, 0}, {K::Save, 0}});
 		const int total = int(filtered().size());
 		const int first = page_ * kPageSize;
@@ -375,6 +432,7 @@ private:
 			case K::Resume:
 				if (ctx_.held) { Action a; a.kind = Action::Kind::ResumeSchedule; out.push_back(a); }
 				break;
+			case K::Shuffle: { Action a; a.kind = Action::Kind::SetShuffle; a.minutes = nextShuffleStep(ctx_.shuffleMinutes); out.push_back(a); break; }
 			case K::LightStart: beginEdit(K::LightStart, lightMin_); break;
 			case K::DarkStart: beginEdit(K::DarkStart, darkMin_); break;
 			case K::Save:
@@ -400,6 +458,14 @@ private:
 				break;
 			case K::UseNow:
 				if (const auto t = detailTheme()) { Action a; a.kind = Action::Kind::UseNow; a.themeId = t->id; out.push_back(a); }
+				break;
+			case K::Rotation:
+				if (const auto t = detailTheme()) {
+					const std::string why = rotationBlockedReason();
+					if (!why.empty()) { message_ = why; break; }
+					Action a; a.kind = Action::Kind::ToggleRotation; a.themeId = t->id; a.collection = currentCollection(); a.include = !isMember(t->id);
+					out.push_back(a);
+				}
 				break;
 			case K::Back:
 				detail_ = false;
@@ -448,12 +514,14 @@ private:
 			case K::FilterType: v.label = "Type"; v.value = presentationName(presentation_); break;
 			case K::FilterPeriod: v.label = "Mode"; v.value = periodName(period_); break;
 			case K::Resume: v.label = "Resume schedule"; v.disabled = !ctx_.held; v.value = ctx_.held ? "READY" : "(not held)"; break;
+			case K::Shuffle: v.label = "Shuffle"; v.value = shuffleText(ctx_.shuffleMinutes); break;
 			case K::LightStart: v.label = "Light starts"; v.value = clockText(lightMin_) + (dirty_ && lightMin_ != ctx_.lightStartMinute ? " *" : ""); break;
 			case K::DarkStart: v.label = "Dark starts"; v.value = clockText(darkMin_) + (dirty_ && darkMin_ != ctx_.darkStartMinute ? " *" : ""); break;
 			case K::Save: v.label = "Save schedule"; v.disabled = !saveBlockedReason().empty(); v.value = v.disabled ? "(disabled)" : "READY"; break;
 			case K::Prev: v.label = "< Prev page"; v.disabled = page_ <= 0; break;
 			case K::Next: v.label = "Next page >"; v.disabled = page_ + 1 >= pageCount(); break;
 			case K::UseNow: v.label = "Use now"; break;
+			case K::Rotation: v.label = rotationLabel(); v.disabled = !rotationBlockedReason().empty(); break;
 			case K::Back: v.label = "Back"; break;
 			case K::Tile: break;
 		}

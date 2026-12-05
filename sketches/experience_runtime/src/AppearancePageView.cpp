@@ -71,10 +71,11 @@ void button(const appearance::ControlView& c, float x, float y, float w) {
 bool slot(appearance::Ctl::Kind k, float& x, float& y, float& w) {
 	using K = appearance::Ctl::Kind;
 	switch (k) {
-		case K::Return: x = 40; y = 122; w = 190; return true;
-		case K::FilterType: x = 246; y = 122; w = 250; return true;
-		case K::FilterPeriod: x = 512; y = 122; w = 250; return true;
-		case K::Resume: x = 778; y = 122; w = 462; return true;
+		case K::Return: x = 40; y = 122; w = 150; return true;
+		case K::FilterType: x = 206; y = 122; w = 230; return true;
+		case K::FilterPeriod: x = 452; y = 122; w = 200; return true;
+		case K::Resume: x = 668; y = 122; w = 336; return true;
+		case K::Shuffle: x = 1020; y = 122; w = 220; return true;
 		case K::LightStart: x = 40; y = 154; w = 300; return true;
 		case K::DarkStart: x = 356; y = 154; w = 300; return true;
 		case K::Save: x = 672; y = 154; w = 568; return true;
@@ -119,7 +120,8 @@ void drawGallery(const appearance::Page& page) {
 	text(page.nextChangeLine(), 40, 74, 1.5f);
 	ofSetColor(190, 184, 160);
 	text(page.holdLine(), 40, 98, 1.2f);
-	text("Installation-local time " + appearance::clockText(ctx.nowMinute), 940, 98, 1.2f);
+	text("Installation-local time " + appearance::clockText(ctx.nowMinute), 940, 52, 1.2f);
+	text(page.shuffleLine(), 720, 99, 1.0f);
 
 	for (const auto& c : page.controls()) {
 		float x, y, w;
@@ -152,6 +154,16 @@ void drawGallery(const appearance::Page& page) {
 			ofSetColor(10, 12, 10);
 			text("ON SCREEN", px + 6, py + 4, 1.2f);
 		}
+		if (t.member) { // collection membership: bottom-right badge, independent of ON SCREEN (top-left) and the focus outline
+			ofFill();
+			ofSetColor(10, 12, 10, 235);
+			ofDrawRectangle(px + pw - 118, py + ph - 20, 118, 20);
+			ofNoFill();
+			ofSetLineWidth(2.0f);
+			ofSetColor(190, 235, 190);
+			ofDrawRectangle(px + pw - 118, py + ph - 20, 118, 20);
+			text("+ IN ROTATION", px + pw - 112, py + ph - 15, 1.1f);
+		}
 		ofNoFill();
 		ofSetLineWidth(t.focused ? 4.0f : (t.onScreen ? 2.0f : 1.0f));
 		ofSetColor(t.focused ? 255 : (t.onScreen ? 170 : 90), t.focused ? 245 : (t.onScreen ? 220 : 88), t.focused ? 200 : (t.onScreen ? 150 : 78));
@@ -166,7 +178,9 @@ void drawGallery(const appearance::Page& page) {
 	// Pager text between the two pager buttons.
 	ofSetColor(235, 230, 205);
 	text("Page " + std::to_string(page.pageIndex() + 1) + " of " + std::to_string(page.pageCount()) + "   ("
-		+ std::to_string(page.themeCount()) + " themes)", 540, 646, 1.4f);
+		+ std::to_string(page.themeCount()) + " themes)", 540, 640, 1.4f);
+	ofSetColor(190, 235, 190);
+	text(std::string(appearance::collectionName(page.currentCollection())) + " rotation: " + std::to_string(page.rotationCount()) + " in", 540, 656, 1.1f);
 	ofSetColor(190, 184, 160);
 	text(fit(page.note(), 110), 40, 670, 1.2f);
 	drawStatus(page, 684);
@@ -195,19 +209,20 @@ void drawDetail(const appearance::Page& page) {
 	text(std::string("Type: ") + appearance::presentationName(t->presentation), 710, 134);
 	text(std::string("Eligible: ") + (t->light ? "LIGHT " : "") + (t->dark ? "DARK" : ""), 710, 158);
 	text(page.detailOnScreen() ? "Status: ON SCREEN now" : "Status: not on screen", 710, 182);
+	text(std::string(appearance::collectionName(page.currentCollection())) + " rotation: " + (page.isMember(t->id) ? "IN ROTATION" : "not in rotation"), 710, 200);
 	ofSetColor(190, 184, 160);
-	text("Use now applies it immediately and holds it until", 710, 220, 1.2f);
-	text("the next changeover. Resume schedule ends it earlier.", 710, 238, 1.2f);
-	text(fit(page.holdLine(), 62), 710, 262, 1.2f);
-	text(page.nextChangeLine(), 710, 286, 1.2f);
+	text("Use now applies it immediately and holds it until", 710, 232, 1.2f);
+	text("the next changeover. Resume schedule ends it earlier.", 710, 250, 1.2f);
+	text(fit(page.holdLine(), 62), 710, 274, 1.2f);
+	text(page.nextChangeLine(), 710, 298, 1.2f);
 
-	float y = 330;
+	float y = 340;
 	for (const auto& c : page.controls()) {
-		button(c, 710, y, 300);
+		button(c, 710, y, 380);
 		y += 36;
 	}
 	ofSetColor(190, 184, 160);
-	text(fit(page.note(), 110), 40, 670, 1.2f);
+	text(fit(page.note(), 130), 40, 670, 1.2f);
 	drawStatus(page, 684);
 }
 

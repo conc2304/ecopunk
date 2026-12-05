@@ -29,10 +29,14 @@ cp -R "bin/$APP.app/Contents/Resources/." "$BUNDLE/Resources/"
 CMD=$(echo "$LINK" | sed -E "s#obj/osx/Release/src/main\.o#$OBJ#; s#obj/osx/Release/src/ofApp\.o##; s#-o bin/$APP #-o $BUNDLE/MacOS/$APP #")
 eval "$CMD" > "$WORK/link.log" 2>&1 || { cat "$WORK/link.log" >&2; exit 2; }
 
-[ -f "$OUT/settings.json" ] && [ "${2:-verify}" != previews ] && [ "${2:-verify}" != verify ] || printf '{ "sceneAutoCycle": { "enabled": false, "durationSeconds": 120 }, "modeAutoCycle": { "enabled": false, "durationSeconds": 60 }, "mediaAutoCycle": { "enabled": false, "durationSeconds": 30 } }\n' > "$OUT/settings.json"
+FRESH='{ "sceneAutoCycle": { "enabled": false, "durationSeconds": 120 }, "modeAutoCycle": { "enabled": false, "durationSeconds": 60 }, "mediaAutoCycle": { "enabled": false, "durationSeconds": 30 } }'
+case "${2:-verify}" in
+	restart|rotation2|shuffle2) [ -f "$OUT/settings.json" ] || printf '%s\n' "$FRESH" > "$OUT/settings.json" ;; # these continue a previous run
+	*) printf '%s\n' "$FRESH" > "$OUT/settings.json" ;;
+esac
 r=0
 MODE=${2:-verify}
 "$SKETCH/$BUNDLE/MacOS/$APP" "$OUT" "$MODE" > "$OUT/harness.log" 2>&1 || r=$?
 echo "exit=$r"
-grep -E "\[harness\]" "$OUT/harness.log" | grep -E "FAIL|RESULT|ok  |inventory|restart|opening|preview" || true
+grep -E "\[harness\]" "$OUT/harness.log" | grep -E "FAIL|RESULT|ok  |inventory|restart|opening|preview|P1" || true
 exit $r

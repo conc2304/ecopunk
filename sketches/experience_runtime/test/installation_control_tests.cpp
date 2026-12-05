@@ -346,6 +346,52 @@ void test_appearance_schedule_and_hold() {
 	check(!c2.load(bad).empty() && c2.settings().lightStartMinute == -1, "identical saved pair rejected at load");
 	Settings good; good.lightStartMinute = 360; good.darkStartMinute = 1200; good.manualHoldUntil = 1700000000;
 	check(c2.load(good).empty() && c2.settings().darkStartMinute == 1200 && c2.settings().manualHoldUntil == 1700000000, "saved pair + hold survive load");
+	// Collections: stored by stable id; a request needs >= 1 member; bad ids / duplicates rejected; unchanged -> no write.
+	{
+		Controller c3;
+		check(c3.load(Settings()).empty() && c3.settings().collections[1].members.empty(), "collections start unseeded");
+		Request r3 = req(Request::Kind::SetCollection);
+		r3.collection = 1;
+		r3.collectionState.members = {"neon-noir", "slime-containment"};
+		r3.collectionState.pick = "neon-noir";
+		r3.collectionState.stamp = 1700000000;
+		r3.collectionState.bag = {"slime-containment"};
+		check(c3.submit(r3).accepted && c3.takeSettingsChanged() && c3.settings().collections[1].members.size() == 2, "collection saved");
+		check(c3.submit(r3).accepted && !c3.takeSettingsChanged(), "identical collection writes nothing");
+		Request bad3 = r3; bad3.collectionState.members.clear();
+		check(!c3.submit(bad3).accepted, "empty collection rejected (last member cannot be removed)");
+		bad3 = r3; bad3.collectionState.members = {"a", "a"};
+		check(!c3.submit(bad3).accepted, "duplicate member rejected");
+		bad3 = r3; bad3.collectionState.members = {"Bad Id!"};
+		check(!c3.submit(bad3).accepted, "malformed id rejected");
+		bad3 = r3; bad3.collection = 4;
+		check(!c3.submit(bad3).accepted && c3.settings().collections[1].members.size() == 2, "out-of-range collection rejected; stored one kept");
+		Settings withBad;
+		withBad.collections[0].members = {"ok-skin"};
+		withBad.collections[2].members = {"x", "x"};
+		Controller c4;
+		const auto rej = c4.load(withBad);
+		check(rej.size() == 1 && c4.settings().collections[0].members.size() == 1 && c4.settings().collections[2].members.empty(), "invalid collection at load falls back to unseeded, others kept");
+	}
+	// Interval shuffle: off by default; only the offered steps are accepted; unchanged -> no write.
+	{
+		Controller c5;
+		check(c5.load(Settings()).empty() && c5.settings().shuffleIntervalMinutes == 0, "interval shuffle is off by default");
+		Request r5 = req(Request::Kind::SetShuffleInterval);
+		r5.steps = 30;
+		check(c5.submit(r5).accepted && c5.takeSettingsChanged() && c5.settings().shuffleIntervalMinutes == 30, "interval 30 min accepted and persisted");
+		check(c5.submit(r5).accepted && !c5.takeSettingsChanged(), "same interval writes nothing");
+		r5.steps = 7;
+		check(!c5.submit(r5).accepted && c5.settings().shuffleIntervalMinutes == 30, "unsupported interval rejected, old one kept");
+		r5.steps = 0;
+		check(c5.submit(r5).accepted && c5.settings().shuffleIntervalMinutes == 0, "interval can be switched back off");
+		Settings badInterval; badInterval.shuffleIntervalMinutes = 45;
+		Controller c6;
+		check(!c6.load(badInterval).empty() && c6.settings().shuffleIntervalMinutes == 0, "invalid saved interval falls back to off");
+		Request neg = req(Request::Kind::SetCollection);
+		neg.collection = 0; neg.collectionState.members = {"a"}; neg.collectionState.slot = -1;
+		check(!c6.submit(neg).accepted, "negative slot rejected");
+	}
 	// Hold set / clear.
 	Request h = req(Request::Kind::SetManualHold);
 	h.holdUntil = 1800000000;
