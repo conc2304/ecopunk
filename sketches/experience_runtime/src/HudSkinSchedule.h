@@ -12,6 +12,8 @@
 // Plain C++17 (no OF), unit-tested in test/hud_skin_schedule_tests.cpp.
 
 #include <algorithm>
+#include <cstdio>
+#include <ctime>
 #include <optional>
 #include <string>
 #include <vector>
@@ -24,8 +26,12 @@ struct HudSkinSchedule {
 		std::string palette;
 	};
 
-	int dayStartMinute = 7 * 60;    // local minutes since midnight
-	int nightStartMinute = 19 * 60;
+	// Day == "Light", Night == "Dark" in the Appearance page. Local minutes since midnight.
+	// These are the installed defaults; installation settings override them (see ExperienceRuntime).
+	static constexpr int kDefaultDayStartMinute = 7 * 60;
+	static constexpr int kDefaultNightStartMinute = 19 * 60;
+	int dayStartMinute = kDefaultDayStartMinute;
+	int nightStartMinute = kDefaultNightStartMinute;
 	Group day;
 	Group night;
 
@@ -51,6 +57,47 @@ struct HudSkinSchedule {
 		const bool day = dayStartMinute <= nightStartMinute ? (t >= dayStartMinute && t < nightStartMinute)
 		                                                    : (t >= dayStartMinute || t < nightStartMinute);
 		return day ? Period::Day : Period::Night;
+	}
+
+	// A schedule pair is editable when both are minutes of a day and differ (equal times would leave
+	// one period empty). The dark period may span midnight (e.g. dark 19:00, light 07:00).
+	static bool validTimes(int lightStartMinute, int darkStartMinute) {
+		return lightStartMinute >= 0 && lightStartMinute < 1440 && darkStartMinute >= 0 && darkStartMinute < 1440
+			&& lightStartMinute != darkStartMinute;
+	}
+
+	// Minute of day of the next changeover strictly after localMinute (a boundary AT localMinute has
+	// already happened: periodAt() reports the new period from that minute on).
+	int nextChangeMinute(int localMinute) const {
+		const int t = ((localMinute % 1440) + 1440) % 1440;
+		auto until = [&](int boundary) { const int d = (boundary - t + 1440) % 1440; return d == 0 ? 1440 : d; };
+		return (t + std::min(until(dayStartMinute), until(nightStartMinute))) % 1440;
+	}
+	// The period that starts at the next changeover.
+	Period nextPeriod(int localMinute) const { return periodAt(localMinute) == Period::Day ? Period::Night : Period::Day; }
+	int minutesUntilNextChange(int localMinute) const {
+		const int t = ((localMinute % 1440) + 1440) % 1440;
+		const int d = (nextChangeMinute(t) - t + 1440) % 1440;
+		return d == 0 ? 1440 : d;
+	}
+	// Wall-clock instant of the next changeover after `now` (installation-local time; DST-safe via mktime).
+	std::time_t nextChangeEpoch(std::time_t now) const {
+		std::tm lt{};
+		localtime_r(&now, &lt);
+		const int cur = lt.tm_hour * 60 + lt.tm_min;
+		const int next = nextChangeMinute(cur);
+		std::tm target = lt;
+		target.tm_hour = next / 60;
+		target.tm_min = next % 60;
+		target.tm_sec = 0;
+		if (next <= cur) target.tm_mday += 1; // wraps past midnight
+		target.tm_isdst = -1;
+		return std::mktime(&target);
+	}
+	static std::string formatClock(int minute) {
+		char b[8];
+		std::snprintf(b, sizeof(b), "%02d:%02d", ((minute % 1440) + 1440) % 1440 / 60, ((minute % 1440) + 1440) % 1440 % 60);
+		return b;
 	}
 
 	const Group& group(Period p) const { return p == Period::Day ? day : night; }

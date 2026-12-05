@@ -323,6 +323,37 @@ void test_brightness_controller() {
 	check(!d.takeSettingsChanged(), "brightness does not use the immediate-save flag (persistence is debounced by the runtime)");
 }
 
+void test_appearance_schedule_and_hold() {
+	Controller c;
+	// Existing installations: unset (-1) until saved; the runtime seeds from the installed schedule.
+	check(c.settings().lightStartMinute == -1 && c.settings().darkStartMinute == -1 && c.settings().manualHoldUntil == 0, "schedule unset by default");
+	Settings s;
+	check(c.load(s).empty(), "unset schedule is valid at load");
+	// Saved together; identical or out-of-range pairs are rejected and change nothing.
+	Request r = req(Request::Kind::SetSchedule);
+	r.lightMinute = 6 * 60 + 30; r.darkMinute = 21 * 60;
+	check(c.submit(r).accepted && c.takeSettingsChanged(), "valid schedule accepted + persisted flag");
+	check(c.settings().lightStartMinute == 390 && c.settings().darkStartMinute == 1260, "both minutes stored");
+	r.lightMinute = 600; r.darkMinute = 600;
+	check(!c.submit(r).accepted && c.submit(r).code == "invalid_schedule" && c.settings().lightStartMinute == 390, "identical times rejected, old pair kept");
+	r.lightMinute = 1440; r.darkMinute = 5;
+	check(!c.submit(r).accepted, "out-of-range minute rejected");
+	r.lightMinute = 7 * 60; r.darkMinute = 0; // Dark starts exactly at midnight (spans nothing, but legal)
+	check(c.submit(r).accepted, "midnight dark start accepted");
+	// Load validation: a half-set or identical saved pair is rejected as a pair.
+	Settings bad; bad.lightStartMinute = 420; bad.darkStartMinute = 420;
+	Controller c2;
+	check(!c2.load(bad).empty() && c2.settings().lightStartMinute == -1, "identical saved pair rejected at load");
+	Settings good; good.lightStartMinute = 360; good.darkStartMinute = 1200; good.manualHoldUntil = 1700000000;
+	check(c2.load(good).empty() && c2.settings().darkStartMinute == 1200 && c2.settings().manualHoldUntil == 1700000000, "saved pair + hold survive load");
+	// Hold set / clear.
+	Request h = req(Request::Kind::SetManualHold);
+	h.holdUntil = 1800000000;
+	check(c2.submit(h).accepted && c2.settings().manualHoldUntil == 1800000000, "hold set");
+	h.holdUntil = 0;
+	check(c2.submit(h).accepted && c2.settings().manualHoldUntil == 0, "hold cleared");
+}
+
 int main() {
 	test_brightness_controller();
 	test_mode_cycle_and_interaction();
@@ -333,6 +364,7 @@ int main() {
 	test_scene_cycle_schedule();
 	test_energy_smoothing_and_encoder();
 	test_queue_from_other_thread();
+	test_appearance_schedule_and_hold();
 	std::cout << (g_total - g_failures) << "/" << g_total << " checks passed.\n";
 	return g_failures == 0 ? 0 : 1;
 }

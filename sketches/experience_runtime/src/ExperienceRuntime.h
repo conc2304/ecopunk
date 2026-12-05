@@ -32,6 +32,7 @@
 #include "PresentationTransform.h"
 #include "TypographyPlayground.h"
 #include <map>
+#include "AppearancePage.h"
 #include "HudSkinSchedule.h"
 #include "MinimalTheme.h"
 #include "ShellTheme.h"
@@ -327,6 +328,12 @@ public:
 	const FocusActivationRecord& lastFocusActivationForTesting() const { return lastFocusActivation_; }
 	const HudCompositorBridge& hudForTesting() const { return hudCompositorBridge_; }
 	bool settingsOpenForTesting() const { return settingsPage_.isOpen(); }
+	bool appearanceOpenForTesting() const { return appearancePage_.isOpen(); }
+	const appearance::Page& appearanceForTesting() const { return appearancePage_; }
+	// Preview capture / harness: apply a theme by stable id through the same path as Use now, without a hold.
+	bool applyThemeForTesting(const std::string& id) { return applySystemMode(id, "harness"); }
+	std::vector<appearance::Theme> appearanceInventoryForTesting() const { return appearanceInventory(); }
+	std::string systemModeForTesting() const { return installation_.settings().systemMode; }
 	// HUD-007 catalog (tests / thumbnail capture): read-only state, and the owners' direct selection.
 	const hudpresent::HudCatalogModel& catalogForTesting() const { return catalog_; }
 	const hudpresent::HudThumbnailCache& thumbnailsForTesting() const { return thumbnails_; }
@@ -369,6 +376,22 @@ private:
 	void commitOrbitObservation(hudpresent::OrbitObs which); // OC-005 Stage 2: Done -> installation settings
 	// -- Experience Settings page v0.1 -----------------------------------
 	void openSettingsPage();
+	// Admin > Appearance (theme gallery + Light/Dark schedule). Opens above the Settings page and returns to it.
+	void openAppearancePage();
+	void closeAppearancePage();
+	bool handleAppearanceKey(int key);
+	void performAppearanceAction(const appearance::Action& action);
+	void refreshAppearanceContext();
+	std::vector<appearance::Theme> appearanceInventory() const;
+	void useThemeNow(const std::string& themeId);
+	void resumeSchedule();
+	// The scheduled look for a period WITHIN the current presentation: skins -> the period's scheduled skin
+	// (systemMode "auto"); minimal -> the same hue in that period's group.
+	void applyScheduledLook(HudSkinSchedule::Period period, const std::string& reason);
+	void applyInstalledSchedule();   // installation-saved Light/Dark times override the skin-schedule.json defaults
+	void resolveStartupLook();
+	void endManualHold();
+	void setStatusAppearance(const std::string& s, bool failed) { appearanceStatus_ = s; appearanceStatusFailed_ = failed; }
 	void closeSettingsPage();
 	bool handleSettingsKey(int key); // true = consumed (every key is, while open)
 	void performSettingsAction(const settingspage::Action& action);
@@ -521,6 +544,12 @@ private:
 	// Experience Settings page: runtime-owned overlay (not a scene). The page
 	// model holds no settings; it reads installation_ and SystemClockService.
 	settingspage::Page settingsPage_;
+	appearance::Page appearancePage_;
+	std::vector<appearance::Theme> appearanceThemes_;  // inventory snapshot taken when the page opens
+	std::string appearanceStatus_;
+	bool appearanceStatusFailed_ = false;
+	double lastAppearanceOkAt_ = -1.0;
+	bool envSkinPinned_ = false;                        // EXPERIENCE_RUNTIME_HUD_SKIN fixes the skin: no schedule, no hold
 	mediaportal::Session portal_;
 	mediaportal::Session importSvc_;          // tools/media-import/import_service.py (browse mode next to the experience)
 	mediaimport::Model importScreen_;

@@ -52,6 +52,12 @@ struct Settings {
 	std::string systemMode = "auto";
 	int minimalBackgroundLight = 0;
 	int minimalBackgroundDark = 0;
+	// Light/Dark changeover times, local minutes since midnight. -1 = never saved: the runtime then seeds
+	// both from the installed skin-schedule.json (07:00 / 19:00), so existing installations keep their times.
+	int lightStartMinute = -1;
+	int darkStartMinute = -1;
+	// Manual look (Appearance > Use now) holds until this epoch second (the next changeover); 0 = no hold.
+	long long manualHoldUntil = 0;
 	// Navigation-button labels: "text" (default), "icon" (icon only) or "both" (icon above text).
 	std::string buttonLabels = "text";
 	// Render quality (Experience Settings page): "dynamic" (default: adapts to frame time and temperature) or a
@@ -92,6 +98,8 @@ inline bool validSystemModeId(const std::string& id) {
 	for (char c : id) if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_')) return false;
 	return true;
 }
+// A saved changeover pair: both minutes of a day and different from each other.
+inline bool validScheduleMinutes(int light, int dark) { return light >= 0 && light < 1440 && dark >= 0 && dark < 1440 && light != dark; }
 inline bool validBackgroundIndex(int i) { return i >= 0 && i < kMaxMinimalBackgrounds; }
 
 constexpr float kMinSceneCycleSeconds = 10.0f;
@@ -120,6 +128,8 @@ struct Request {
 		SetClock24Hour,    // flag
 		SetSystemMode,     // text = mode id
 		SetMinimalBackground, // flag = dark group (else light), steps = preset index
+		SetSchedule,       // lightMinute + darkMinute, saved together (must differ)
+		SetManualHold,     // holdUntil epoch seconds (0 clears)
 		SetButtonLabels,   // text = "text" | "icon" | "both"
 		SetPerformanceProfile, // text = "dynamic" | "original" | "balanced" | "performance"
 		SetOrbitObservation, // flag = observation B (else A), text = "<source>.<metric>" (OC-005 Stage 2)
@@ -135,6 +145,9 @@ struct Request {
 	bool flag = false;
 	float value = 0.0f;
 	int steps = 0;
+	int lightMinute = 0;
+	int darkMinute = 0;
+	long long holdUntil = 0;
 	std::string text;
 	std::optional<float> durationSeconds;
 };
@@ -172,6 +185,13 @@ public:
 		else rejected.push_back("minimalBackground.light");
 		if (validBackgroundIndex(candidate.minimalBackgroundDark)) s.minimalBackgroundDark = candidate.minimalBackgroundDark;
 		else rejected.push_back("minimalBackground.dark");
+		// Schedule: both unset (-1) is valid (seed from the installed schedule); a set pair must be valid together.
+		if (candidate.lightStartMinute == -1 && candidate.darkStartMinute == -1) {}
+		else if (validScheduleMinutes(candidate.lightStartMinute, candidate.darkStartMinute)) {
+			s.lightStartMinute = candidate.lightStartMinute;
+			s.darkStartMinute = candidate.darkStartMinute;
+		} else rejected.push_back("schedule");
+		s.manualHoldUntil = candidate.manualHoldUntil > 0 ? candidate.manualHoldUntil : 0;
 		// Each invalid orbit field falls back to its documented default on its own.
 		if (validOrbitSource(candidate.orbitA.source)) s.orbitA.source = candidate.orbitA.source;
 		else rejected.push_back("orbitObservations.a.source");
@@ -254,6 +274,16 @@ public:
 				if (!validBackgroundIndex(r.steps)) return {false, "invalid_background"};
 				(r.flag ? settings_.minimalBackgroundDark : settings_.minimalBackgroundLight) = r.steps;
 				settingsChanged_ = true;
+				return {true, "ok"};
+			case K::SetSchedule:
+				if (!validScheduleMinutes(r.lightMinute, r.darkMinute)) return {false, "invalid_schedule"};
+				settings_.lightStartMinute = r.lightMinute;
+				settings_.darkStartMinute = r.darkMinute;
+				settingsChanged_ = true;
+				return {true, "ok"};
+			case K::SetManualHold:
+				if (r.holdUntil < 0) return {false, "invalid_hold"};
+				if (settings_.manualHoldUntil != r.holdUntil) { settings_.manualHoldUntil = r.holdUntil; settingsChanged_ = true; }
 				return {true, "ok"};
 			case K::ToggleFullscreen:
 				fullscreenToggleRequested_ = true;
