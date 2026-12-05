@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <random>
 
 #include "AllocationCounter.h"
 #include "BlobProductionScene.h"
@@ -32,6 +33,7 @@
 #include "PresentationTransform.h"
 #include "TypographyPlayground.h"
 #include <map>
+#include "AppearancePage.h"
 #include "HudSkinSchedule.h"
 #include "MinimalTheme.h"
 #include "ShellTheme.h"
@@ -327,6 +329,15 @@ public:
 	const FocusActivationRecord& lastFocusActivationForTesting() const { return lastFocusActivation_; }
 	const HudCompositorBridge& hudForTesting() const { return hudCompositorBridge_; }
 	bool settingsOpenForTesting() const { return settingsPage_.isOpen(); }
+	bool appearanceOpenForTesting() const { return appearancePage_.isOpen(); }
+	const appearance::Page& appearanceForTesting() const { return appearancePage_; }
+	// Preview capture / harness: apply a theme by stable id through the same path as Use now, without a hold.
+	bool applyThemeForTesting(const std::string& id) { return applySystemMode(id, "harness"); }
+	std::vector<appearance::Theme> appearanceInventoryForTesting() const { return appearanceInventory(); }
+	void setClockForTesting(std::function<std::time_t()> f) { clockOverride_ = std::move(f); }
+	const rotation::CollectionState& collectionForTesting(int ci) const { return installation_.settings().collections[ci]; }
+	std::string currentSkinForTesting() const { return currentSkin_; }
+	std::string systemModeForTesting() const { return installation_.settings().systemMode; }
 	// HUD-007 catalog (tests / thumbnail capture): read-only state, and the owners' direct selection.
 	const hudpresent::HudCatalogModel& catalogForTesting() const { return catalog_; }
 	const hudpresent::HudThumbnailCache& thumbnailsForTesting() const { return thumbnails_; }
@@ -369,6 +380,22 @@ private:
 	void commitOrbitObservation(hudpresent::OrbitObs which); // OC-005 Stage 2: Done -> installation settings
 	// -- Experience Settings page v0.1 -----------------------------------
 	void openSettingsPage();
+	// Admin > Appearance (theme gallery + Light/Dark schedule). Opens above the Settings page and returns to it.
+	void openAppearancePage();
+	void closeAppearancePage();
+	bool handleAppearanceKey(int key);
+	void performAppearanceAction(const appearance::Action& action);
+	void refreshAppearanceContext();
+	std::vector<appearance::Theme> appearanceInventory() const;
+	void useThemeNow(const std::string& themeId);
+	void resumeSchedule();
+	// The scheduled look for a period WITHIN the current presentation: skins -> the period's scheduled skin
+	// (systemMode "auto"); minimal -> the same hue in that period's group.
+	void applyScheduledLook(HudSkinSchedule::Period period, const std::string& reason);
+	void applyInstalledSchedule();   // installation-saved Light/Dark times override the skin-schedule.json defaults
+	void resolveStartupLook();
+	void endManualHold();
+	void setStatusAppearance(const std::string& s, bool failed) { appearanceStatus_ = s; appearanceStatusFailed_ = failed; }
 	void closeSettingsPage();
 	bool handleSettingsKey(int key); // true = consumed (every key is, while open)
 	void performSettingsAction(const settingspage::Action& action);
@@ -521,6 +548,12 @@ private:
 	// Experience Settings page: runtime-owned overlay (not a scene). The page
 	// model holds no settings; it reads installation_ and SystemClockService.
 	settingspage::Page settingsPage_;
+	appearance::Page appearancePage_;
+	std::vector<appearance::Theme> appearanceThemes_;  // inventory snapshot taken when the page opens
+	std::string appearanceStatus_;
+	bool appearanceStatusFailed_ = false;
+	double lastAppearanceOkAt_ = -1.0;
+	bool envSkinPinned_ = false;                        // EXPERIENCE_RUNTIME_HUD_SKIN fixes the skin: no schedule, no hold
 	mediaportal::Session portal_;
 	mediaportal::Session importSvc_;          // tools/media-import/import_service.py (browse mode next to the experience)
 	mediaimport::Model importScreen_;
@@ -581,7 +614,19 @@ private:
 	void tickThemeFile(float dt);
 	ofColor canvasBackground_ = ofColor(12, 12, 12);
 	void tickSkinSchedule(bool force);
-	static int localMinuteNow();
+	int localMinuteNow() const;
+	std::time_t nowEpoch() const;   // the one clock the schedule, hold and rotation stamps read (overridable for tests)
+	std::function<std::time_t()> clockOverride_;
+	std::mt19937 rotationRng_{std::random_device{}()};
+	std::vector<std::string> availableThemeIds(appearance::Presentation pres, appearance::Period per) const;
+	std::string scheduledThemeFor(HudSkinSchedule::Period p);
+	void seedCollections();
+	// Interval shuffle: whole intervals elapsed since the current period began (0 while shuffle is off).
+	long long rotationSlot() const;
+	int nextShuffleMinutes() const;                 // -1 when none is pending in this period (off, held, or the changeover comes first)
+	void rebaseRotation(long long oldStamp);        // an edit alone (schedule times, interval) must never count as a draw
+	std::optional<long long> skinSlot_;
+	void saveCollection(int collection, const rotation::CollectionState& state);
 	bool installationLoaded_ = false;
 	// Set by every input entry point (key, pointer, encoder/D-pad, accepted remote request); consumed
 	// once per frame in tickInstallation() to restart the scene/mode/media autoplay periods.

@@ -7,6 +7,7 @@
 #include "AdaptiveTelemetryAdapter.h"
 #include "MediaPortalLaunch.h"
 #include "SharedMediaRoot.h"
+#include "AppearancePageView.h"
 #include "ExperienceSettingsPageView.h"
 #include "MediaUploadScreenView.h"
 #include "MediaImportScreenView.h"
@@ -199,6 +200,7 @@ void ExperienceRuntime::openSettingsPage() {
 
 void ExperienceRuntime::closeSettingsPage() {
 	if (!settingsPage_.isOpen()) return;
+	closeAppearancePage();
 	settingsPage_.close();
 	settingsClosedAt_ = steadySeconds();
 	installation_.setAutomationSuspended(false); // fresh period; no catch-up burst
@@ -231,8 +233,7 @@ void ExperienceRuntime::performSettingsAction(const settingspage::Action& a) {
 			r.kind = installation::Request::Kind::SetBrightness; r.value = a.value; break;
 		case K::SetClock24:
 			r.kind = installation::Request::Kind::SetClock24Hour; r.flag = a.flag; break;
-		case K::SetSystemMode:
-			r.kind = installation::Request::Kind::SetSystemMode; r.text = a.text; break;
+		case K::OpenAppearance: openAppearancePage(); return;
 		case K::SetMinimalBackground:
 			r.kind = installation::Request::Kind::SetMinimalBackground; r.flag = a.dark; r.steps = a.index; break;
 		case K::SetButtonLabels:
@@ -256,8 +257,7 @@ void ExperienceRuntime::performSettingsAction(const settingspage::Action& a) {
 	}
 	// Confirmed edit: persist now (not on every D-pad step) and report the outcome.
 	if (a.kind == K::SetButtonLabels) applyButtonLabelMode();
-	if (a.kind == K::SetSystemMode) applySystemMode(a.text, "Settings page");
-	else if (a.kind == K::SetMinimalBackground && minimaltheme::isMinimalId(installation_.settings().systemMode)) {
+	if (a.kind == K::SetMinimalBackground && minimaltheme::isMinimalId(installation_.settings().systemMode)) {
 		applySystemMode(installation_.settings().systemMode, "Settings page (background)");
 	}
 	if (installation_.takeSettingsChanged()) saveInstallationSettings();
@@ -492,6 +492,34 @@ void ExperienceRuntime::loadInstallationSettings() {
 			s.minimalBackgroundLight = idx(j["minimalBackground"], "light", s.minimalBackgroundLight);
 			s.minimalBackgroundDark = idx(j["minimalBackground"], "dark", s.minimalBackgroundDark);
 		}
+		// Light/Dark changeover times ("HH:MM", installation-local). Absent -> unset (seeded from the installed
+		// schedule). Present but malformed -> -2/-2 so load() rejects the pair and logs it.
+		if (j.contains("schedule") && j["schedule"].is_object()) {
+			const auto l = HudSkinSchedule::parseClock(j["schedule"].value("lightStart", std::string()));
+			const auto d = HudSkinSchedule::parseClock(j["schedule"].value("darkStart", std::string()));
+			s.lightStartMinute = l && d ? *l : -2;
+			s.darkStartMinute = l && d ? *d : -2;
+		}
+		if (j.contains("manualHoldUntil") && j["manualHoldUntil"].is_number_integer()) s.manualHoldUntil = j["manualHoldUntil"].get<long long>();
+		if (j.contains("shuffleIntervalMinutes") && j["shuffleIntervalMinutes"].is_number_integer()) s.shuffleIntervalMinutes = j["shuffleIntervalMinutes"].get<int>();
+		// Rotation collections by stable theme id. A malformed entry is left unseeded (the controller also validates).
+		if (j.contains("collections") && j["collections"].is_object()) {
+			static const char* keys[rotation::kCollectionCount] = {"skins.light", "skins.dark", "minimal.light", "minimal.dark"};
+			auto strings = [](const ofJson& o, const char* k) {
+				std::vector<std::string> v;
+				if (o.contains(k) && o[k].is_array()) for (const auto& e : o[k]) if (e.is_string()) v.push_back(e.get<std::string>());
+				return v;
+			};
+			for (int i = 0; i < rotation::kCollectionCount; ++i) {
+				if (!j["collections"].contains(keys[i]) || !j["collections"][keys[i]].is_object()) continue;
+				const ofJson& c = j["collections"][keys[i]];
+				s.collections[i].members = strings(c, "members");
+				s.collections[i].bag = strings(c, "bag");
+				if (c.contains("pick") && c["pick"].is_string()) s.collections[i].pick = c["pick"].get<std::string>();
+				if (c.contains("stamp") && c["stamp"].is_number_integer()) s.collections[i].stamp = c["stamp"].get<long long>();
+				if (c.contains("slot") && c["slot"].is_number_integer()) s.collections[i].slot = c["slot"].get<long long>();
+			}
+		}
 		if (j.contains("energy") && j["energy"].is_object()) s.energyTarget = num(j["energy"], "target", s.energyTarget);
 		// Brightness: a missing key keeps the 100 % default; a mistyped/NaN/out-of-range value is rejected by installation_.load() below.
 		if (j.contains("brightness")) s.brightness = j["brightness"].is_number() ? j["brightness"].get<float>() : std::numeric_limits<float>::quiet_NaN();
@@ -559,6 +587,21 @@ void ExperienceRuntime::saveInstallationSettings() {
 	j["renderQuality"] = s.performanceProfile;
 	j["systemMode"] = s.systemMode;
 	j["minimalBackground"] = {{"light", s.minimalBackgroundLight}, {"dark", s.minimalBackgroundDark}};
+	if (s.lightStartMinute >= 0 && s.darkStartMinute >= 0) {
+		j["schedule"] = {{"lightStart", HudSkinSchedule::formatClock(s.lightStartMinute)}, {"darkStart", HudSkinSchedule::formatClock(s.darkStartMinute)}};
+	}
+	if (s.manualHoldUntil > 0) j["manualHoldUntil"] = s.manualHoldUntil;
+	if (s.shuffleIntervalMinutes > 0) j["shuffleIntervalMinutes"] = s.shuffleIntervalMinutes; // absent == off (the default)
+	{
+		static const char* keys[rotation::kCollectionCount] = {"skins.light", "skins.dark", "minimal.light", "minimal.dark"};
+		ofJson cj = ofJson::object();
+		for (int i = 0; i < rotation::kCollectionCount; ++i) {
+			const auto& c = s.collections[i];
+			if (c.members.empty()) continue; // unseeded: nothing to write
+			cj[keys[i]] = {{"members", c.members}, {"pick", c.pick}, {"stamp", c.stamp}, {"slot", c.slot}, {"bag", c.bag}};
+		}
+		if (!cj.empty()) j["collections"] = cj;
+	}
 	j["orbitObservations"] = {{"a", {{"source", s.orbitA.source}, {"metric", s.orbitA.metric}}},
 		{"b", {{"source", s.orbitB.source}, {"metric", s.orbitB.metric}}}};
 	// Write a sibling temp file, then rename over the target: a crash or full
@@ -816,6 +859,7 @@ void ExperienceRuntime::setup() {
 		if (skinScheduleEnabled_) loadSkinSchedule(ofToDataPath("../../../../assets/hud/skins/skin-schedule.json", true));
 		const char* skin = std::getenv("EXPERIENCE_RUNTIME_HUD_SKIN");
 		if (skin != nullptr && skin[0] != '\0') {
+			envSkinPinned_ = true;
 			applySkin(skin, "EXPERIENCE_RUNTIME_HUD_SKIN");
 		} else if (skinScheduleEnabled_ && skinSchedule_.valid()) {
 			skinAuto_ = true;
@@ -854,11 +898,9 @@ void ExperienceRuntime::setup() {
 	// EXPERIENCE_RUNTIME_HUD_SKIN still wins and fixes the skin for that launch.
 	applyButtonLabelMode();
 	loadMinimalThemes(ofToDataPath("../../../../assets/hud/themes/minimal-theme.json", true));
-	{
-		const char* envSkin = std::getenv("EXPERIENCE_RUNTIME_HUD_SKIN");
-		const std::string& mode = installation_.settings().systemMode;
-		if ((envSkin == nullptr || envSkin[0] == '\0') && mode != "auto") applySystemMode(mode, "saved setting");
-	}
+	applyInstalledSchedule();                 // saved Light/Dark times (else the installed 07:00 / 19:00) drive everything below
+	seedCollections();                        // first run after upgrade: each collection starts as its existing scheduled choice
+	if (!envSkinPinned_) resolveStartupLook(); // same schedule calculation as the runtime changeover
 	// HUD Layout Profiles Stage 1: optional placement profile, explicit selection only. The canonical
 	// layout is the default; an invalid profile is rejected whole and the canonical layout stays.
 	// Applied after the skin / system mode so the shell policy sees the final look.
@@ -1205,19 +1247,388 @@ void ExperienceRuntime::loadClipActivity(const std::string& path, bool append) {
 	ofLogNotice("ClipActivity") << "loaded " << clipActivityIndex_.size() << " clip curve(s) from " << path << (skipped ? " (" + ofToString(skipped) + " invalid skipped)" : std::string());
 }
 
-int ExperienceRuntime::localMinuteNow() {
-	const std::time_t now = std::time(nullptr);
+std::time_t ExperienceRuntime::nowEpoch() const { return clockOverride_ ? clockOverride_() : std::time(nullptr); }
+
+int ExperienceRuntime::localMinuteNow() const {
+	const std::time_t now = nowEpoch();
 	std::tm local{};
 	localtime_r(&now, &local);
 	return local.tm_hour * 60 + local.tm_min;
 }
 
 void ExperienceRuntime::tickSkinSchedule(bool force) {
-	if (!skinAuto_) return;
+	if (envSkinPinned_) return;
+	// A manual choice (Appearance > Use now) holds until the next changeover; reaching it hands control back.
+	const long long holdUntil = installation_.settings().manualHoldUntil;
+	if (holdUntil > 0) {
+		if (static_cast<long long>(nowEpoch()) < holdUntil) return;
+		endManualHold();
+		skinAuto_ = !minimalActive_;
+		force = true;
+	}
+	if (!skinAuto_ && !minimalActive_) return; // dev 'v' pin
 	const HudSkinSchedule::Period p = skinSchedule_.periodAt(localMinuteNow());
-	if (!force && skinPeriod_ && *skinPeriod_ == p) return;
+	const long long slot = rotationSlot(); // moves only when interval shuffle is on
+	if (!force && skinPeriod_ && *skinPeriod_ == p && skinSlot_ && *skinSlot_ == slot) return;
 	skinPeriod_ = p;
-	applySkin(skinSchedule_.autoSkin(p), std::string("schedule: ") + (p == HudSkinSchedule::Period::Day ? "day" : "night"));
+	skinSlot_ = slot;
+	applyScheduledLook(p, std::string("schedule: ") + (p == HudSkinSchedule::Period::Day ? "light" : "dark"));
+}
+
+// -- Admin > Appearance ------------------------------------------------------------------------
+// Installed theme ids of one collection (presentation x period): the eligible universe for its rotation.
+std::vector<std::string> ExperienceRuntime::availableThemeIds(appearance::Presentation pres, appearance::Period per) const {
+	std::vector<std::string> ids;
+	for (const auto& t : appearanceInventory()) {
+		if (t.presentation == pres && (per == appearance::Period::Light ? t.light : t.dark)) ids.push_back(t.id);
+	}
+	return ids;
+}
+
+void ExperienceRuntime::saveCollection(int collection, const rotation::CollectionState& state) {
+	installation::Request r;
+	r.kind = installation::Request::Kind::SetCollection;
+	r.collection = collection;
+	r.collectionState = state;
+	installation_.submit(r);
+	if (installationLoaded_ && installation_.takeSettingsChanged()) saveInstallationSettings();
+}
+
+// The scheduled theme of the period in progress, for the active presentation. Idempotent within a period
+// (see ThemeRotation.h): it draws only at an actual changeover, or the first time after a missed one, so
+// startup, Resume and Use now only ever restore the stored pick. "" -> use the existing scheduled fallback.
+std::string ExperienceRuntime::scheduledThemeFor(HudSkinSchedule::Period p) {
+	if (!installationLoaded_) return std::string(); // settings not read yet: nothing to draw from, nothing to persist
+	const appearance::Presentation pres = minimalActive_ ? appearance::Presentation::Minimal : appearance::Presentation::Skins;
+	const appearance::Period per = appearance::toPeriod(p);
+	const int ci = appearance::collectionIndex(pres, per);
+	rotation::CollectionState st = installation_.settings().collections[ci];
+	const rotation::IndexSource pick = [this](size_t n) { return std::uniform_int_distribution<size_t>(0, n - 1)(rotationRng_); };
+	bool drew = false;
+	const std::string id = rotation::scheduledPick(st, availableThemeIds(pres, per), static_cast<long long>(skinSchedule_.periodStartEpoch(nowEpoch())), rotationSlot(), pick, &drew);
+	if (drew) {
+		saveCollection(ci, st);
+		ofLogNotice("Appearance") << appearance::collectionName(ci) << " rotation: pick '" << id << "' (slot " << st.slot << ", " << st.bag.size() << " left in this cycle)";
+	}
+	return id;
+}
+
+long long ExperienceRuntime::rotationSlot() const {
+	const int interval = installation_.settings().shuffleIntervalMinutes;
+	if (interval <= 0) return 0; // shuffle off: only a changeover draws
+	const std::time_t now = nowEpoch();
+	return std::max<long long>(0, (static_cast<long long>(now) - static_cast<long long>(skinSchedule_.periodStartEpoch(now))) / (static_cast<long long>(interval) * 60));
+}
+
+int ExperienceRuntime::nextShuffleMinutes() const {
+	const int interval = installation_.settings().shuffleIntervalMinutes;
+	const std::time_t now = nowEpoch();
+	if (interval <= 0 || installation_.settings().manualHoldUntil > static_cast<long long>(now)) return -1;
+	const long long step = static_cast<long long>(interval) * 60;
+	const long long elapsed = static_cast<long long>(now) - static_cast<long long>(skinSchedule_.periodStartEpoch(now));
+	const long long remaining = step - elapsed % step;
+	if (remaining >= static_cast<long long>(skinSchedule_.nextChangeEpoch(now)) - static_cast<long long>(now)) return -1; // the changeover comes first
+	return static_cast<int>((remaining + 59) / 60);
+}
+
+// After an edit that moves the period start or the slot size (schedule times, interval), carry every pick of the
+// period in progress to the new stamp/slot so the edit alone never triggers a draw or changes the look.
+void ExperienceRuntime::rebaseRotation(long long oldStamp) {
+	const long long newStamp = static_cast<long long>(skinSchedule_.periodStartEpoch(nowEpoch()));
+	const long long newSlot = rotationSlot();
+	for (int ci = 0; ci < rotation::kCollectionCount; ++ci) {
+		rotation::CollectionState st = installation_.settings().collections[ci];
+		if (st.members.empty() || st.stamp != oldStamp || (st.stamp == newStamp && st.slot == newSlot)) continue;
+		st.stamp = newStamp;
+		st.slot = newSlot;
+		saveCollection(ci, st);
+	}
+	skinSlot_ = newSlot;
+}
+
+// First run after upgrade: every unseeded collection gets its EXISTING effective scheduled choice, so an
+// operator who never edits collections keeps the previous behaviour exactly.
+void ExperienceRuntime::seedCollections() {
+	bool any = false;
+	for (int ci = 0; ci < rotation::kCollectionCount; ++ci) {
+		if (!installation_.settings().collections[ci].members.empty()) continue;
+		const bool skins = ci < 2;
+		const bool light = ci % 2 == 0;
+		std::string id;
+		if (skins) {
+			id = skinSchedule_.autoSkin(light ? HudSkinSchedule::Period::Day : HudSkinSchedule::Period::Night);
+		} else {
+			const minimaltheme::Group g = light ? minimaltheme::Group::Light : minimaltheme::Group::Dark;
+			const auto cur = minimaltheme::parseMinimalId(installation_.settings().systemMode); // the hue that followed the schedule before
+			const auto& hues = themes_.group(g).hues;
+			const std::string hue = cur ? cur->hue : (hues.empty() ? std::string() : hues.front().id);
+			if (!hue.empty()) id = minimaltheme::minimalModeId(g, hue);
+		}
+		if (id.empty()) continue; // nothing installed for it: stays unseeded, the scheduled fallback applies
+		rotation::CollectionState st;
+		st.members = {id};
+		installation::Request r;
+		r.kind = installation::Request::Kind::SetCollection;
+		r.collection = ci;
+		r.collectionState = st;
+		installation_.submit(r);
+		any = true;
+		ofLogNotice("Appearance") << "seeded " << appearance::collectionName(ci) << " rotation with '" << id << "'";
+	}
+	if (any && installation_.takeSettingsChanged()) saveInstallationSettings();
+}
+
+void ExperienceRuntime::applyScheduledLook(HudSkinSchedule::Period p, const std::string& reason) {
+	if (minimalActive_) {
+		const auto cur = minimaltheme::parseMinimalId(installation_.settings().systemMode);
+		const std::string hue = cur ? cur->hue : std::string("mono");
+		std::string id = scheduledThemeFor(p);
+		if (id.empty()) id = minimaltheme::minimalModeId(p == HudSkinSchedule::Period::Day ? minimaltheme::Group::Light : minimaltheme::Group::Dark, hue);
+		if (id != installation_.settings().systemMode) {
+			if (applySystemMode(id, reason)) {
+				installation::Request r; r.kind = installation::Request::Kind::SetSystemMode; r.text = id;
+				installation_.submit(r);
+			}
+		}
+	} else {
+		if (installationLoaded_) { // never persist before the saved settings have been read (the first tick runs earlier)
+			installation::Request r; r.kind = installation::Request::Kind::SetSystemMode; r.text = "auto";
+			installation_.submit(r);
+		}
+		skinAuto_ = true;
+		std::string skin = scheduledThemeFor(p);
+		if (skin.empty()) skin = skinSchedule_.autoSkin(p);
+		if (!skin.empty() && skin != currentSkin_) applySkin(skin, reason);
+	}
+	if (installationLoaded_ && installation_.takeSettingsChanged()) saveInstallationSettings();
+}
+
+void ExperienceRuntime::endManualHold() {
+	if (installation_.settings().manualHoldUntil == 0) return;
+	installation::Request r; r.kind = installation::Request::Kind::SetManualHold; r.holdUntil = 0;
+	installation_.submit(r);
+	if (installation_.takeSettingsChanged()) saveInstallationSettings();
+}
+
+void ExperienceRuntime::applyInstalledSchedule() {
+	const installation::Settings& s = installation_.settings();
+	if (s.lightStartMinute >= 0 && s.darkStartMinute >= 0) {
+		skinSchedule_.dayStartMinute = s.lightStartMinute;
+		skinSchedule_.nightStartMinute = s.darkStartMinute;
+	} // else: never saved -> keep the installed skin-schedule.json (or built-in 07:00 / 19:00) values
+	ofLogNotice("Appearance") << "light starts " << HudSkinSchedule::formatClock(skinSchedule_.dayStartMinute)
+		<< ", dark starts " << HudSkinSchedule::formatClock(skinSchedule_.nightStartMinute)
+		<< (s.lightStartMinute >= 0 ? " (saved)" : " (installed defaults)");
+}
+
+void ExperienceRuntime::resolveStartupLook() {
+	const std::string mode = installation_.settings().systemMode;
+	if (installation_.settings().manualHoldUntil > 0 && static_cast<long long>(nowEpoch()) >= installation_.settings().manualHoldUntil) {
+		endManualHold(); // the changeover passed while the runtime was off
+	}
+	const bool held = installation_.settings().manualHoldUntil > 0;
+	const HudSkinSchedule::Period p = skinSchedule_.periodAt(localMinuteNow());
+	skinPeriod_ = p;
+	if (held && mode != "auto") { // a manual choice still holding: restore it exactly
+		applySystemMode(mode, "saved setting (manual choice still holding)");
+		return;
+	}
+	if (minimaltheme::isMinimalId(mode) && applySystemMode(mode, "saved setting")) {
+		applyScheduledLook(p, "startup schedule"); // Minimal presentation: the scheduled group for this period
+		return;
+	}
+	skinAuto_ = true; // Skins presentation (auto, or a saved skin id from before manual choices held)
+	if (skinSchedule_.valid()) applyScheduledLook(p, "startup schedule");
+}
+
+void ExperienceRuntime::openAppearancePage() {
+	if (appearancePage_.isOpen() || !settingsPage_.isOpen()) return;
+	appearanceThemes_ = appearanceInventory();
+	appearanceStatus_.clear();
+	appearanceStatusFailed_ = false;
+	lastAppearanceOkAt_ = steadySeconds(); // swallow the OK (and its key-repeat) that opened the page
+	appearance::Context c;
+	c.themes = appearanceThemes_;
+	c.onScreenId = minimalActive_ ? installation_.settings().systemMode : currentSkin_;
+	c.presentation = minimalActive_ ? appearance::Presentation::Minimal : appearance::Presentation::Skins;
+	c.nowMinute = localMinuteNow();
+	c.lightStartMinute = skinSchedule_.dayStartMinute;
+	c.darkStartMinute = skinSchedule_.nightStartMinute;
+	c.held = installation_.settings().manualHoldUntil > static_cast<long long>(nowEpoch());
+	for (int i = 0; i < rotation::kCollectionCount; ++i) c.collections[i] = installation_.settings().collections[i].members;
+	c.shuffleMinutes = installation_.settings().shuffleIntervalMinutes;
+	c.nextShuffleMinutes = nextShuffleMinutes();
+	appearancePage_.open(c);
+	ofLogNotice("Appearance") << "page opened (" << appearanceThemes_.size() << " themes)";
+}
+
+void ExperienceRuntime::closeAppearancePage() {
+	if (!appearancePage_.isOpen()) return;
+	appearancePage_.close();
+	releaseAppearancePreviews();
+	lastOkInputAt_ = steadySeconds(); // the closing OK must not re-activate the Settings row underneath
+	ofLogNotice("Appearance") << "page closed";
+}
+
+std::vector<appearance::Theme> ExperienceRuntime::appearanceInventory() const {
+	const std::string root = ofToDataPath("../../../../assets/hud/previews", true);
+	std::vector<appearance::Theme> v;
+	auto addPreviews = [&](appearance::Theme& t) {
+		t.previewPath = root + "/" + t.id + ".png";
+		t.largePath = root + "/" + t.id + ".large.png";
+	};
+	auto listed = [](const std::vector<std::string>& skins, const std::string& id) { return std::find(skins.begin(), skins.end(), id) != skins.end(); };
+	for (const auto& id : skinSchedule_.allSkins()) {
+		appearance::Theme t;
+		t.id = id;
+		t.label = minimaltheme::skinLabel(id);
+		t.presentation = appearance::Presentation::Skins;
+		t.light = listed(skinSchedule_.day.skins, id);
+		t.dark = listed(skinSchedule_.night.skins, id);
+		addPreviews(t);
+		v.push_back(std::move(t));
+	}
+	for (const auto g : {minimaltheme::Group::Light, minimaltheme::Group::Dark}) {
+		for (const auto& h : themes_.group(g).hues) {
+			appearance::Theme t;
+			t.id = minimaltheme::minimalModeId(g, h.id);
+			t.label = h.label;
+			t.presentation = appearance::Presentation::Minimal;
+			t.light = g == minimaltheme::Group::Light;
+			t.dark = g == minimaltheme::Group::Dark;
+			addPreviews(t);
+			v.push_back(std::move(t));
+		}
+	}
+	return v;
+}
+
+void ExperienceRuntime::refreshAppearanceContext() {
+	appearance::Context c;
+	c.themes = appearanceThemes_;
+	c.onScreenId = minimalActive_ ? installation_.settings().systemMode : currentSkin_;
+	c.presentation = minimalActive_ ? appearance::Presentation::Minimal : appearance::Presentation::Skins;
+	c.nowMinute = localMinuteNow();
+	c.lightStartMinute = skinSchedule_.dayStartMinute;
+	c.darkStartMinute = skinSchedule_.nightStartMinute;
+	c.held = installation_.settings().manualHoldUntil > static_cast<long long>(nowEpoch());
+	for (int i = 0; i < rotation::kCollectionCount; ++i) c.collections[i] = installation_.settings().collections[i].members;
+	c.shuffleMinutes = installation_.settings().shuffleIntervalMinutes;
+	c.nextShuffleMinutes = nextShuffleMinutes();
+	c.status = appearanceStatus_;
+	c.statusFailed = appearanceStatusFailed_;
+	appearancePage_.setContext(c);
+}
+
+bool ExperienceRuntime::handleAppearanceKey(int key) {
+	if (!appearancePage_.isOpen()) return false;
+	if (inputRouter_.isSettingsToggle(key)) { closeSettingsPage(); return true; } // F1 leaves the whole admin area
+	if (auto d = inputRouter_.translateToDpad(key)) {
+		if (*d == DpadInput::Ok) { // OK is debounced; Left/Right keep auto-repeat for stepping
+			const double now = steadySeconds();
+			if (lastAppearanceOkAt_ >= 0.0 && now - lastAppearanceOkAt_ < 0.25) return true;
+			lastAppearanceOkAt_ = now;
+		}
+		interactionPending_ = true;
+		for (const auto& action : appearancePage_.handle(*d)) performAppearanceAction(action);
+		if (appearancePage_.isOpen()) refreshAppearanceContext();
+	}
+	return true;
+}
+
+void ExperienceRuntime::performAppearanceAction(const appearance::Action& a) {
+	using K = appearance::Action::Kind;
+	switch (a.kind) {
+		case K::Close: closeAppearancePage(); return;
+		case K::UseNow: useThemeNow(a.themeId); return;
+		case K::ResumeSchedule: resumeSchedule(); return;
+		case K::SetShuffle: {
+			installation::Request r;
+			r.kind = installation::Request::Kind::SetShuffleInterval;
+			r.steps = a.minutes;
+			const installation::Result res = installation_.submit(r);
+			if (!res.accepted) { setStatusAppearance("REJECTED (" + res.code + ")", true); return; }
+			// The slot size changed: keep the current pick as this period's pick for the new slot (no draw, look unchanged).
+			rebaseRotation(static_cast<long long>(skinSchedule_.periodStartEpoch(nowEpoch())));
+			if (installation_.takeSettingsChanged()) saveInstallationSettings();
+			setStatusAppearance(a.minutes > 0 ? "Interval shuffle: every " + appearance::shuffleText(a.minutes) + ". Look on screen unchanged."
+				: std::string("Interval shuffle off. Only the Light/Dark changeover picks."), saveFailed_);
+			return;
+		}
+		case K::ToggleRotation: {
+			if (a.collection < 0 || a.collection >= rotation::kCollectionCount) return;
+			const appearance::Presentation pres = a.collection < 2 ? appearance::Presentation::Skins : appearance::Presentation::Minimal;
+			const appearance::Period per = a.collection % 2 == 0 ? appearance::Period::Light : appearance::Period::Dark;
+			rotation::CollectionState st = installation_.settings().collections[a.collection];
+			std::string label = a.themeId;
+			for (const auto& t : appearanceThemes_) if (t.id == a.themeId) label = t.label;
+			if (a.include) {
+				rotation::addMember(st, a.themeId);
+			} else if (!rotation::removeMember(st, a.themeId, availableThemeIds(pres, per))) {
+				setStatusAppearance("At least one theme must stay in the " + std::string(appearance::collectionName(a.collection)) + " rotation.", true);
+				return;
+			}
+			saveCollection(a.collection, st); // saved at once; the pick (and the look on screen) are untouched
+			setStatusAppearance((a.include ? "Included " : "Removed ") + label + (a.include ? " in " : " from ") + appearance::collectionName(a.collection)
+				+ " rotation (" + std::to_string(rotation::eligible(st, availableThemeIds(pres, per)).size()) + " themes). Look on screen unchanged.", saveFailed_);
+			return;
+		}
+		case K::SaveSchedule: {
+			installation::Request r;
+			r.kind = installation::Request::Kind::SetSchedule;
+			r.lightMinute = a.lightMinute;
+			r.darkMinute = a.darkMinute;
+			const installation::Result res = installation_.submit(r); // both minutes together; identical times rejected here too
+			if (!res.accepted) { setStatusAppearance("REJECTED (" + res.code + ")", true); return; }
+			// Editing the times may move the start of the period in progress: carry the picks over so the edit alone
+			// never counts as a changeover (no draw, no look change); a real period flip still does.
+			const long long oldStamp = static_cast<long long>(skinSchedule_.periodStartEpoch(nowEpoch()));
+			const HudSkinSchedule::Period oldPeriod = skinSchedule_.periodAt(localMinuteNow());
+			skinSchedule_.dayStartMinute = a.lightMinute;
+			skinSchedule_.nightStartMinute = a.darkMinute;
+			if (skinSchedule_.periodAt(localMinuteNow()) == oldPeriod) rebaseRotation(oldStamp);
+			if (installation_.settings().manualHoldUntil > 0) { // a manual choice now holds until the NEXT changeover under the new times
+				installation::Request h; h.kind = installation::Request::Kind::SetManualHold;
+				h.holdUntil = static_cast<long long>(skinSchedule_.nextChangeEpoch(nowEpoch()));
+				installation_.submit(h);
+			} else {
+				skinPeriod_.reset(); // the edit may change the current period: re-evaluate now
+				tickSkinSchedule(false);
+			}
+			if (installation_.takeSettingsChanged()) saveInstallationSettings();
+			setStatusAppearance(saveFailed_ ? saveStatus_ : "Schedule saved: Light starts " + HudSkinSchedule::formatClock(a.lightMinute)
+				+ ", Dark starts " + HudSkinSchedule::formatClock(a.darkMinute), saveFailed_);
+			return;
+		}
+	}
+}
+
+void ExperienceRuntime::useThemeNow(const std::string& themeId) {
+	std::string label = themeId;
+	for (const auto& t : appearanceThemes_) if (t.id == themeId) label = t.label;
+	if (!applySystemMode(themeId, "Appearance: Use now")) {
+		setStatusAppearance("Could not apply " + label + "; the current look is unchanged.", true);
+		return;
+	}
+	installation::Request m; m.kind = installation::Request::Kind::SetSystemMode; m.text = themeId;
+	installation_.submit(m);
+	// Hold until the next changeover: the tick resumes the schedule (within this presentation) at that instant.
+	installation::Request h; h.kind = installation::Request::Kind::SetManualHold;
+	const std::time_t now = nowEpoch();
+	h.holdUntil = static_cast<long long>(skinSchedule_.nextChangeEpoch(now));
+	installation_.submit(h);
+	skinPeriod_ = skinSchedule_.periodAt(localMinuteNow());
+	interactionPending_ = true;
+	if (installation_.takeSettingsChanged()) saveInstallationSettings();
+	setStatusAppearance("Applied " + label + ". Holds until " + HudSkinSchedule::formatClock(skinSchedule_.nextChangeMinute(localMinuteNow())) + ".", saveFailed_);
+}
+
+void ExperienceRuntime::resumeSchedule() {
+	endManualHold();
+	skinPeriod_ = skinSchedule_.periodAt(localMinuteNow());
+	if (!minimalActive_) skinAuto_ = true;
+	applyScheduledLook(*skinPeriod_, "Appearance: resume schedule");
+	setStatusAppearance("Schedule resumed.", false);
 }
 
 void ExperienceRuntime::update(float dt) {
@@ -1225,6 +1636,7 @@ void ExperienceRuntime::update(float dt) {
 	hudCompositorBridge_.setInteractiveOptionAxes(regionOptionSink_ ? sceneManager_.activeOptionAxisCount() : 0);
 	tickUploadScreen();
 	tickImportScreen();
+	if (appearancePage_.isOpen()) refreshAppearanceContext();
 	if (settingsPage_.isOpen()) refreshSettingsContext(false);
 	else if (escapeQuitSuppressed_ && !catalog_.isOpen() && !hudCompositorBridge_.orbitEditorOpen()) { // restored one frame after closing: the closing ESC must not quit
 		ofSetEscapeQuitsApp(true);
@@ -1673,6 +2085,7 @@ void ExperienceRuntime::drawComposition() {
 	}
 	if (typography_) typography_->drawOverlay(); // dev-only info panel, above the HUD
 	if (settingsPage_.isOpen()) drawExperienceSettingsPage(settingsPage_); // topmost: Experience Settings
+	if (appearancePage_.isOpen()) drawAppearancePage(appearancePage_);      // above Settings: Admin > Appearance
 	if (importScreen_.isOpen()) drawMediaImportScreen(importScreen_, importStatus_, importSvc_.running(), importEverStarted_, false);
 	if (uploadScreen_.isOpen()) drawMediaUploadScreen(uploadScreen_, portal_.status().valid ? portal_.status() : portalStartFailure_, portal_.running(), portalEverStarted_);
 	presentationCounters_.hudDraws++;
@@ -2053,7 +2466,7 @@ bool ExperienceRuntime::exitImmersiveOnInput() {
 
 void ExperienceRuntime::pointerPressed(float x, float y) {
 	interactionPending_ = true;
-	if (settingsPage_.isOpen() || uploadScreen_.isOpen() || importScreen_.isOpen()) return; // the page is keyboard/D-pad only; a press must not leak underneath
+	if (settingsPage_.isOpen() || appearancePage_.isOpen() || uploadScreen_.isOpen() || importScreen_.isOpen()) return; // the page is keyboard/D-pad only; a press must not leak underneath
 	// RT-007: framebuffer -> canonical canvas through the inverse of the
 	// final presentation transform (no pointer-driven HUD control exists
 	// yet; the press itself only exits IMMERSIVE).
@@ -2084,6 +2497,7 @@ void ExperienceRuntime::keyPressed(int key) {
 	if (exitImmersiveOnInput()) return;
 
 	// Upload Media screen sits above the Settings page and consumes every key while open.
+	if (handleAppearanceKey(key)) return;
 	if (handleImportKey(key)) return;
 	if (handleUploadKey(key)) return;
 
@@ -2107,6 +2521,7 @@ void ExperienceRuntime::keyPressed(int key) {
 			skinAuto_ = false;
 			applySkin(skinSchedule_.nextSkin(currentSkin_), "manual ('v')");
 		} else {
+			endManualHold();
 			skinAuto_ = true;
 			skinPeriod_.reset();
 			tickSkinSchedule(true);

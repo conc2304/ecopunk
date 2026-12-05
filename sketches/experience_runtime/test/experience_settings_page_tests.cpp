@@ -345,7 +345,7 @@ void test_system_mode_and_minimal_theme() {
 	check(!resolve(themes, "minimal.dark.teal", 0) && !resolve(themes, "auto", 0), "unknown hue / non-minimal id do not resolve");
 	check(resolve(themes, "minimal.dark.red", 99)->background == themes.dark.backgrounds.back().color, "background index clamps");
 
-	// Page: System mode row cycles the grouped list and emits the chosen id.
+	// Page: the former System mode row is the Appearance entry: OK opens the gallery page (no inline cycling).
 	Context c = makeContext(false);
 	c.modeOptions = options;
 	c.lightBackgrounds = {"Mist", "Paper"};
@@ -353,22 +353,18 @@ void test_system_mode_and_minimal_theme() {
 	Page p;
 	p.open(c);
 	gotoRow(p, RowId::SystemMode);
-	check(p.focusedRow() == RowId::SystemMode, "System mode row is reachable");
-	press(p, Dpad::Ok);
-	check(p.editing(), "OK edits System mode");
-	press(p, Dpad::Right); // auto -> first skin
-	press(p, Dpad::Right); // -> second skin
-	press(p, Dpad::Right); // -> minimal light red
+	check(p.focusedRow() == RowId::SystemMode, "Appearance row is reachable");
+	{
+		bool labelled = false;
+		for (const auto& rv : p.rows()) if (rv.id == RowId::SystemMode) labelled = rv.label == "Appearance";
+		check(labelled, "row is labelled Appearance");
+	}
 	auto a = press(p, Dpad::Ok);
-	check(a.size() == 1 && a[0].kind == Action::Kind::SetSystemMode && a[0].text == "minimal.light.red", "confirming emits the selected mode id");
-	press(p, Dpad::Left);
-	Page q;
-	q.open(c);
-	gotoRow(q, RowId::SystemMode);
-	press(q, Dpad::Ok);
-	press(q, Dpad::Left); // wraps to the last option
-	auto b = press(q, Dpad::Ok);
-	check(b.size() == 1 && b[0].text == "minimal.dark.mono", "Left from the first option wraps to the last");
+	check(!p.editing() && a.size() == 1 && a[0].kind == Action::Kind::OpenAppearance, "OK emits OpenAppearance and does not start an inline edit");
+	press(p, Dpad::Left); // Left/Right still switch tabs, never cycle a theme
+	check(p.tab() != Tab::Display, "Left switches tab (no inline theme cycling)");
+	Page q; // keep the later minimal-background checks' naming
+	(void)q;
 
 	// Minimal background row: disabled outside minimal modes, edits the active group inside.
 	Page r;
