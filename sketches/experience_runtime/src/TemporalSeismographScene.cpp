@@ -90,6 +90,15 @@ void TemporalSeismographScene::update(float dt) {
 	engine_.update(dt, mediaIn());
 }
 
+// Labels/baselines take the theme primary, the two trace lanes primary + secondary, the gate/events the accent.
+// Alpha is dropped: the engine applies its own per-element alpha.
+void TemporalSeismographScene::setThemeColors(const ofColor& primary, const ofColor& secondary, const ofColor& accent) {
+	auto opaque = [](ofColor k) { k.a = 255; return k; };
+	tseis::Engine::Palette p;
+	p.text = opaque(primary); p.laneA = opaque(primary); p.laneB = opaque(secondary); p.gate = opaque(accent);
+	engine_.setPalette(p);
+}
+
 void TemporalSeismographScene::drawToCurrentTarget() {
 	if (!active_ || !engine_.ready()) return;
 	engine_.draw(video_.currentTexture(), kNativeWidth, kNativeHeight);

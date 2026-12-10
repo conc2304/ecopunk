@@ -93,6 +93,12 @@ public:
 		}
 		ready_ = true;
 	}
+	// UI line/label colours: text+baselines, the two trace lanes, and the gate/event highlight. Defaults are the
+	// original ivory / moss / amber; the runtime scene overrides them with the active HUD theme.
+	struct Palette {
+		ofColor text{236, 230, 208}, laneA{236, 230, 208}, laneB{120, 146, 88}, gate{255, 176, 48};
+	};
+	void setPalette(const Palette& p) { pal_ = p; }
 	// Optional label font (TrueType path, point size); falls back to the bitmap font when unset/unloadable.
 	void setFont(const std::string& path, int size) { fontOk_ = font_.load(path, size, true, true); }
 	void release() { fbo_.clear(); ready_ = false; }
@@ -450,7 +456,7 @@ private:
 		const float laneH = (bottom - top) / kRegions;
 		const int N = core_.columns();
 		const float cw = (W - x0) / float(N);
-		const ofColor ivory(236, 230, 208), moss(120, 146, 88), amber(255, 176, 48);
+		const ofColor ivory = pal_.text, laneA = pal_.laneA, laneB = pal_.laneB, amber = pal_.gate;
 		ofSetLineWidth(1.f);
 		for (int r = 0; r < kRegions; r++) {
 			const float base = top + (r + 1) * laneH - 2.f;
@@ -469,7 +475,7 @@ private:
 		if (!analysisAvailable_ && core_.traceCount() == 0) return;
 		for (int r = 0; r < kRegions; r++) {
 			const float base = top + (r + 1) * laneH - 2.f, amp = laneH - 5.f;
-			const ofColor line = (r % 2 == 0) ? ivory : moss;
+			const ofColor line = (r % 2 == 0) ? laneA : laneB;
 			bool havePrev = false; float px = 0, py = 0, pv = 0;
 			for (int i = core_.traceCount() - 1; i >= 0; i--) { // newest -> oldest
 				const TraceSample& s = core_.trace(i);
@@ -489,7 +495,7 @@ private:
 	// Amber gate = the sampling path itself, mapped through the same (u,v) -> view rectangle the sampler uses.
 	void drawGate() {
 		ofEnableAlphaBlending();
-		const ofColor amber(255, 176, 48);
+		const ofColor amber = pal_.gate;
 		for (int strip = 0; strip < (mode_ == Mode::Dual ? 2 : 1); strip++) {
 			Pt path[kMaxPath];
 			const int n = samplePath(mode_, strip, path);
@@ -529,7 +535,7 @@ private:
 	}
 	void drawLabels(float W, bool haveTex) {
 		ofEnableAlphaBlending();
-		const ofColor ivory(236, 230, 208);
+		const ofColor ivory = pal_.text;
 		char buf[64];
 		const float lx = (mode_ == Mode::Line || mode_ == Mode::Zigzag) ? gateX_ + 14.f : (mode_ == Mode::Dual ? view_.w + 14.f : 88.f); // 88: clear of the runtime viewport's rounded/clipped left edge
 		ofSetColor(ivory, 225);
@@ -547,6 +553,7 @@ private:
 		}
 	}
 
+	Palette pal_;
 	int w_ = 1280, h_ = 720, histH_ = 720, sampleIdx_ = 0, timeIdx_ = 0, bValid_ = 0;
 	Mode mode_ = Mode::Line;
 	bool ready_ = false, needClear_ = false, flowing_ = false, analysisAvailable_ = true, haveTex_ = false, polarOk_ = false, fontOk_ = false;

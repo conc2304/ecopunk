@@ -1764,6 +1764,10 @@ void ExperienceRuntime::draw() {
 		// drawToCurrentTarget(), never hudStatus().
 		{
 			SceneRenderGuard guard(sceneFbo_);
+			{
+				const auto& wc = hudCompositorBridge_.widgetColors();
+				temporalSeismographScene_.setThemeColors(wc.primary, wc.secondary, wc.accent); // cheap; used only when it is the live scene
+			}
 			sceneManager_.drawActiveScene();
 		}
 

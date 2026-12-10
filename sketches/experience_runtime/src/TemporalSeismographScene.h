@@ -43,6 +43,8 @@ public:
 	bool selectMode(const std::string& modeId) override;
 	// Axis 0 = SAMPLE (gate position in the source), axis 1 = TIME (history window); wraps. Never resets history.
 	bool stepOption(int axisIndex, int delta) override;
+	// Not part of IEcopunkScene (frozen): ExperienceRuntime calls this on its own instance each frame.
+	void setThemeColors(const ofColor& primary, const ofColor& secondary, const ofColor& accent);
 	void reset() override;
 	void shutdown() override;
 
