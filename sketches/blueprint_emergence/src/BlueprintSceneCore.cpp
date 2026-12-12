@@ -1,4 +1,5 @@
 #include "BlueprintSceneCore.h"
+#include "ThemeTint.h"
 
 #include "BELFOLanes.h"
 #include "BESettings.h"
@@ -390,6 +391,17 @@ void BlueprintSceneCore::draw() {
 	ofPopStyle();
 }
 
+void BlueprintSceneCore::setThemeColors(const ofColor& primary, const ofColor& secondary, const ofColor& accent) {
+	AnnotationRenderer::Palette p;
+	p.rule = themetint::rehue(RULE_WHITE, primary);
+	p.textDim = themetint::rehue(TEXT_DIM, primary);
+	p.textCode = themetint::rehue(TEXT_CODE, primary);
+	p.divider = themetint::rehue(RULE_ORANGE, accent);
+	annotations_.setPalette(p);
+	ruleColor_ = p.rule;
+	groundLight_ = themetint::rehue(GROUND_LIGHT, secondary);
+}
+
 void BlueprintSceneCore::drawScene() {
 	const float cw = static_cast<float>(config_.canvasW);
 	const float ch = static_cast<float>(config_.canvasH);
@@ -417,13 +429,13 @@ void BlueprintSceneCore::drawScene() {
 
 	if (composition_.isDividerHorizontal()) {
 		float dividerY = composition_.getDividerY();
-		ofSetColor(composition_.isZoneALight() ? GROUND_LIGHT : GROUND_DARK);
+		ofSetColor(composition_.isZoneALight() ? groundLight_ : GROUND_DARK);
 		ofDrawRectangle(0, 0, cw, dividerY);
 		ofSetColor(GROUND_DARK);
 		ofDrawRectangle(0, dividerY, cw, ch - dividerY);
 	} else {
 		float dividerX = grid_.getDividerX();
-		ofSetColor(composition_.isZoneALight() ? GROUND_LIGHT : GROUND_DARK);
+		ofSetColor(composition_.isZoneALight() ? groundLight_ : GROUND_DARK);
 		ofDrawRectangle(0, 0, dividerX, ch);
 		ofSetColor(GROUND_DARK);
 		ofDrawRectangle(dividerX, 0, cw - dividerX, ch);
@@ -442,7 +454,7 @@ void BlueprintSceneCore::drawScene() {
 		motionEx_.getMotionTexture().draw(0, 0, cw, ch);
 	}
 
-	ghostPlates_.draw(1.0f, RULE_WHITE);
+	ghostPlates_.draw(1.0f, ruleColor_);
 
 	for (const auto& fragment : composition_.getFragments()) {
 		fragment->draw();

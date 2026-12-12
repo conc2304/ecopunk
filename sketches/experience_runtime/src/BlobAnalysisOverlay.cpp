@@ -17,7 +17,6 @@ namespace {
 
 // One phosphor accent for the whole instrument; the warm tone is reserved
 // for "something is wrong / lost" so it stays meaningful.
-const ofFloatColor kAccent(0.62f, 1.00f, 0.86f, 1.0f);
 const ofFloatColor kAlert(1.00f, 0.67f, 0.25f, 1.0f);
 
 constexpr float kTwoPi = 6.28318530717959f;
@@ -173,7 +172,7 @@ void BlobAnalysisOverlay::line(glm::vec2 a, glm::vec2 b, float alphaA, float alp
 	if (alphaA <= 0.004f && alphaB <= 0.004f) {
 		return;
 	}
-	const ofFloatColor & c = alert ? kAlert : kAccent;
+	const ofFloatColor & c = alert ? kAlert : accent_;
 	lines_.addVertex(glm::vec3(a, 0.0f));
 	lines_.addColor(ofFloatColor(c.r, c.g, c.b, alphaA));
 	lines_.addVertex(glm::vec3(b, 0.0f));
@@ -684,7 +683,7 @@ void BlobAnalysisOverlay::draw(const blobanalysis::State & state, const Readout 
 		texts_.clear(); // face missing: lines still draw, text is skipped
 	}
 	for (const PendingText & t : texts_) {
-		const ofFloatColor & c = t.alert ? kAlert : kAccent;
+		const ofFloatColor & c = t.alert ? kAlert : accent_;
 		ofSetColor(static_cast<int>(c.r * 255.0f), static_cast<int>(c.g * 255.0f), static_cast<int>(c.b * 255.0f), static_cast<int>(t.alpha * 255.0f));
 		ofPushMatrix();
 		ofTranslate(t.x, t.y);

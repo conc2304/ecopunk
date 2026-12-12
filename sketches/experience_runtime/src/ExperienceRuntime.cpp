@@ -38,6 +38,7 @@ ExperienceRuntime::ExperienceRuntime()
 	, rawVideoScene_(runtimeServices_.video())
 	, shredReconstructionScene_(runtimeServices_.video())
 	, mosaicAssemblyScene_(runtimeServices_.video())
+	, morphogenicAtlasScene_(runtimeServices_.video())
 	, opticalLensScene_(runtimeServices_.video())
 	, symbioticOpticsScene_(runtimeServices_.video())
 	, temporalSeismographScene_(runtimeServices_.video())
@@ -93,6 +94,8 @@ void ExperienceRuntime::installProductionScenes(const std::string& startupSceneI
 			sceneManager_.registerProductionScene(&temporalSeismographScene_);
 			// Novelty Atlas (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
 			sceneManager_.registerProductionScene(&noveltyAtlasScene_);
+			// Morphogenic Atlas (registered unconditionally, no flag). Canonical effect activity = the (<=2) mutation slots of Chromatic Mutation (empty in every other mode); timer-driven Shared Video cadence.
+sceneManager_.registerProductionScene(&morphogenicAtlasScene_, [this] { return morphogenicAtlasScene_.currentEffectActivitySnapshot(); });
 			// ---- ROSTER RULE: Shared Effects Gallery then Raw Video are ALWAYS the LAST TWO scenes ---------------
 			// They are the most basic scenes, so they close the ring (product direction). Add any NEW scene ABOVE
 			// this line, never after it. Enforced by the "last two scenes" check in PhosphorContoursHarness.
@@ -977,6 +980,17 @@ void ExperienceRuntime::setupAdaptiveQuality() {
 					{SymbioticOpticsScene::kProfileAggressive, 45, false, true, true}});
 		}
 	}
+	// Morphogenic Atlas: leaf-budget tiers (32/20/12 cells, overlay work). On by default; "0" is the rollback.
+	// Experimental: no hardware qualification stands behind these caps. No GPU resource is reallocated by a change.
+	const char* morphoFlag = std::getenv("EXPERIENCE_RUNTIME_MORPHO_TIERS");
+	if (productionScenesInstalled_ && (morphoFlag == nullptr || std::string(morphoFlag) != "0")) {
+		adaptive_->registerScene(MorphogenicAtlasScene::kSceneId,
+			{{MorphogenicAtlasScene::kProfileNormal, 100, false, true, true}, {MorphogenicAtlasScene::kProfileBalanced, 60, false, true, true},
+				{MorphogenicAtlasScene::kProfileAggressive, 35, false, true, true}},
+			{{"original", MorphogenicAtlasScene::kProfileNormal}, {"balanced", MorphogenicAtlasScene::kProfileBalanced},
+				{"performance", MorphogenicAtlasScene::kProfileAggressive}},
+			&morphogenicAtlasScene_);
+	}
 	// Render-scale candidates without hardware qualification: OFF unless "1", per scene. While off the scene is not
 	// registered at all, so no setting (dynamic included) can change it.
 	const auto optedIn = [](const char* name) { const char* v = std::getenv(name); return v != nullptr && std::string(v) == "1"; };
@@ -1766,7 +1780,12 @@ void ExperienceRuntime::draw() {
 			SceneRenderGuard guard(sceneFbo_);
 			{
 				const auto& wc = hudCompositorBridge_.widgetColors();
+				blobScene_.setThemeColors(wc.primary);
+				crtPhosphorScene_.setThemeColors(wc.primary, wc.secondary);
+				noveltyAtlasScene_.setThemeColors(wc.primary, wc.secondary, wc.accent);
+				blueprintScene_.setThemeColors(wc.primary, wc.secondary, wc.accent);
 				temporalSeismographScene_.setThemeColors(wc.primary, wc.secondary, wc.accent); // cheap; used only when it is the live scene
+				morphogenicAtlasScene_.setThemeColors(wc.primary, wc.secondary, wc.accent, wc.surface); // Archive widgets / panels follow the current theme
 			}
 			sceneManager_.drawActiveScene();
 		}

@@ -58,6 +58,8 @@ public:
 	std::vector<SceneModeDescriptor> modeCatalog() const override;
 	bool selectMode(const std::string& modeId) override;
 
+	// Not part of IEcopunkScene (frozen): ExperienceRuntime calls this on its own instance each frame.
+	void setThemeColors(const ofColor& primary, const ofColor& secondary, const ofColor& accent) { core_.setThemeColors(primary, secondary, accent); }
 	void reset() override;
 	void shutdown() override;
 

@@ -26,6 +26,8 @@
 // does not conflict with the runtime HudCompositor.
 class BlobAnalysisOverlay {
 public:
+	// Instrument accent (lines + text). Default is the original mint; the alert tone is deliberately fixed.
+	void setAccent(const ofFloatColor & c) { accent_ = c; }
 	// What the overlay prints; filled by BlobProductionScene from real,
 	// already-computed scene state (nothing here is invented).
 	struct Readout {
@@ -54,6 +56,7 @@ public:
 	int nodeCount() const { return static_cast<int>(nodes_.size()); }
 
 private:
+	ofFloatColor accent_{0.62f, 1.00f, 0.86f, 1.0f};
 	struct Node {
 		int id = -1;
 		ofRectangle rect; // screen space

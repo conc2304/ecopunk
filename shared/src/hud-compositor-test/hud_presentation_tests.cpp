@@ -1437,6 +1437,26 @@ void test_scene_primary_telemetry_supersedes_badge() {
 		}
 	}
 
+	// Morphogenic Atlas: territory schematic in region #4, two dial rows in #5, valid.
+	{
+		auto mg = compiler.compile("morphogenic-atlas", registry);
+		HUD_CHECK(!mg.hasErrors());
+		HUD_CHECK(countIn(mg, "universal.primary_state.badge") == 0);
+		const HudCompiledBinding* tb = nullptr;
+		int dialRows = 0;
+		for (const auto& cb : mg.bindings) {
+			if (cb.binding.bindingId == "morpho.primary.territory") tb = &cb;
+			if (cb.binding.regionId == "universal.effect_summary" && cb.binding.variantId == "selector") ++dialRows;
+		}
+		HUD_CHECK(tb && tb->valid);
+		HUD_CHECK(dialRows == 2);
+		if (tb) {
+			HUD_CHECK_EQ_STR(tb->binding.regionId, "universal.activity");
+			HUD_CHECK_EQ_STR(tb->binding.variantId, "schematic.v1");
+			HUD_CHECK(tb->binding.sourceCount == 1);
+		}
+	}
+
 	// Shred: coherence variant in region #4 (dials stay in #5).
 	{
 		auto sh = compiler.compile("shred-reconstruction", registry);

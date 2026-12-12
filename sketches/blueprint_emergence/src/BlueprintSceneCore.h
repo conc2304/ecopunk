@@ -47,6 +47,10 @@ class VideoPlaybackService;
 
 class BlueprintSceneCore {
 public:
+	// Re-hues the canvas furniture (grid/measurement rules, labels, code text, divider, light-zone ground) toward
+	// the active HUD theme, keeping each original's saturation and brightness. Hosts may call this every frame.
+	void setThemeColors(const ofColor& primary, const ofColor& secondary, const ofColor& accent);
+
 	struct Config {
 		int canvasW = 1280;
 		int canvasH = 720;
@@ -147,6 +151,7 @@ private:
 
 	GridSystem grid_;
 	AnnotationRenderer annotations_;
+	ofColor groundLight_ = GROUND_LIGHT, ruleColor_ = RULE_WHITE; // themed; default = Settings.h tokens
 	BEComposition composition_;
 	BECollage collage_;
 	bool editorialCollage_ = false;

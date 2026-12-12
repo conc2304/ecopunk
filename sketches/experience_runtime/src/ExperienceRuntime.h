@@ -12,6 +12,7 @@
 #include "PhosphorContoursScene.h"
 #include "RawVideoScene.h"
 #include "ShredReconstructionScene.h"
+#include "MorphogenicAtlasScene.h"
 #include "MosaicAssemblyScene.h"
 #include "OpticalLensScene.h"
 #include "SymbioticOpticsScene.h"
@@ -185,6 +186,9 @@ public:
 	// Mosaic Assembly: registered unconditionally in the Production roster (after Shred). EXPERIENCE_RUNTIME_MOSAIC_SCENE
 	// only chooses it as the STARTUP scene, exactly like the other scenes' opt-in startup selectors; it gates nothing.
 	void installMosaicAssemblyProductionScene() { installProductionScenes(MosaicAssemblyScene::kSceneId, ProductionRoster::Production); }
+	// Morphogenic Atlas: registered unconditionally in the Production roster (above the Gallery/Raw tail). Dev-only startup
+	// selection (EXPERIENCE_RUNTIME_MORPHO_SCENE); gates nothing.
+	void installMorphogenicAtlasProductionScene() { installProductionScenes(MorphogenicAtlasScene::kSceneId, ProductionRoster::Production); }
 	// Dev-only startup selection (EXPERIENCE_RUNTIME_OPTICAL_SCENE); gates nothing.
 	void installOpticalLensProductionScene() { installProductionScenes(OpticalLensScene::kSceneId, ProductionRoster::Production); }
 	void installSymbioticOpticsProductionScene() { installProductionScenes(SymbioticOpticsScene::kSceneId, ProductionRoster::Production); }
@@ -250,6 +254,7 @@ public:
 	OpticalLensScene& opticalLensForTesting() { return opticalLensScene_; }
 	SymbioticOpticsScene& symbioticOpticsForTesting() { return symbioticOpticsScene_; }
 	MosaicAssemblyScene& mosaicForTesting() { return mosaicAssemblyScene_; }
+	MorphogenicAtlasScene& morphogenicForTesting() { return morphogenicAtlasScene_; }
 	ShredReconstructionScene& shredForTesting() { return shredReconstructionScene_; }
 	const VideoPlaybackService& videoForTesting() const { return runtimeServices_.video(); }
 
@@ -514,6 +519,7 @@ private:
 	RawVideoScene rawVideoScene_;
 	ShredReconstructionScene shredReconstructionScene_;
 	MosaicAssemblyScene mosaicAssemblyScene_;
+	MorphogenicAtlasScene morphogenicAtlasScene_;
 	OpticalLensScene opticalLensScene_;
 	SymbioticOpticsScene symbioticOpticsScene_;
 	TemporalSeismographScene temporalSeismographScene_;

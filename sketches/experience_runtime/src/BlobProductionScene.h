@@ -2,6 +2,7 @@
 
 #include "BlobAnalysisDirector.h"
 #include "BlobAnalysisOverlay.h"
+#include "ThemeTint.h"
 #include "BlobCalibrator.h"
 #include "BlobDetectionProfileStore.h"
 #include "BlobEffectBudget.h"
@@ -75,6 +76,12 @@ public:
 	std::vector<SceneModeDescriptor> modeCatalog() const override;
 	bool selectMode(const std::string& modeId) override;
 
+	// Not part of IEcopunkScene (frozen): ExperienceRuntime calls this on its own instance each frame.
+	// Re-hues the overlay's mint accent toward the theme primary (same saturation/brightness); the alert tone stays fixed.
+	void setThemeColors(const ofColor& primary) {
+		const ofColor t = themetint::rehue(ofColor(158, 255, 219), primary);
+		overlay_.setAccent(ofFloatColor(t.r / 255.f, t.g / 255.f, t.b / 255.f, 1.f));
+	}
 	void reset() override;
 	void shutdown() override;
 

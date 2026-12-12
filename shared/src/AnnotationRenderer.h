@@ -7,6 +7,7 @@
 #include "ofTrueTypeFont.h"
 #include "GridSystem.h"
 #include "Fragment.h"
+#include "Settings.h"
 
 // Draws the canvas's institutional furniture: grid lines, the zone divider,
 // small text labels, measurement lines between fragments, and the
@@ -18,6 +19,13 @@
 // by sketches with different BESettings.h-style constants.
 class AnnotationRenderer {
 	public:
+		// Furniture colours. Defaults are the shared Settings.h tokens; a host may re-hue them to match a theme.
+		struct Palette {
+			ofColor rule = RULE_WHITE, divider = RULE_ORANGE, textDim = TEXT_DIM, textCode = TEXT_CODE;
+		};
+		void setPalette(const Palette& p) { pal_ = p; }
+		const Palette& palette() const { return pal_; }
+
 		void setup(const GridSystem* grid, int canvasW, int canvasH);
 		void loadCodeFont(const std::string& path, int size);
 		void setMeasurementLineTiming(float drawSpeed, float fadeDelay, float fadeOpacity);
@@ -64,6 +72,7 @@ class AnnotationRenderer {
 		int getMaxConnectionCount() const { return maxConnectionCount; }
 
 	private:
+		Palette pal_;
 		struct MeasurementLine {
 			Fragment* a = nullptr;
 			Fragment* b = nullptr;

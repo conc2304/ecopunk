@@ -15,6 +15,7 @@ void ofApp::setup() {
 	else if (wants("EXPERIENCE_RUNTIME_FX_SCENE")) runtime.installSharedEffectsGalleryProductionScene();
 	else if (wants("EXPERIENCE_RUNTIME_PHOSPHOR_CONTOURS_SCENE")) runtime.installPhosphorContoursProductionScene();
 	else if (wants("EXPERIENCE_RUNTIME_MOSAIC_SCENE")) runtime.installMosaicAssemblyProductionScene();
+	else if (wants("EXPERIENCE_RUNTIME_MORPHO_SCENE")) runtime.installMorphogenicAtlasProductionScene();
 	else if (wants("EXPERIENCE_RUNTIME_SHRED_SCENE")) runtime.installShredReconstructionProductionScene();
 	else if (wants("EXPERIENCE_RUNTIME_RAW_VIDEO_SCENE")) runtime.installRawVideoProductionScene();
 	else if (wants("EXPERIENCE_RUNTIME_CRT_SCENE")) runtime.installCrtPhosphorProductionScene();

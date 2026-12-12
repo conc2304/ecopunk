@@ -20,6 +20,7 @@
 // viewport/blend/matrix state afterwards.
 #include "AtlasCore.h"
 #include "AtlasColor.h"
+#include "ThemeTint.h"
 #include "ofMain.h"
 
 #include <cstdio>
@@ -171,12 +172,26 @@ public:
 		drawUs_ = ofGetElapsedTimeMicros() - t0;
 	}
 
+	// Re-hue the three UI line/label colours toward the HUD theme, keeping each one's saturation and brightness.
+	void setThemeColors(const ofColor& primary, const ofColor& secondary, const ofColor& accent) {
+		auto rh = [](const ofFloatColor& orig, const ofColor& src) {
+			const ofColor o(orig.r * 255.f, orig.g * 255.f, orig.b * 255.f);
+			const ofColor t = themetint::rehue(o, src);
+			return ofFloatColor(t.r / 255.f, t.g / 255.f, t.b / 255.f);
+		};
+		ivory_ = rh(ofFloatColor(0.93f, 0.90f, 0.80f), primary);
+		sage_ = rh(ofFloatColor(0.56f, 0.66f, 0.50f), secondary);
+		amber_ = rh(ofFloatColor(0.93f, 0.63f, 0.19f), accent);
+	}
+
 private:
 	static constexpr float kFreshSeconds = 0.5f;
 	static constexpr int kLensW = 512, kLensH = 288;
-	static ofFloatColor ivory(float a) { return ofFloatColor(0.93f, 0.90f, 0.80f, a); }
-	static ofFloatColor sage(float a) { return ofFloatColor(0.56f, 0.66f, 0.50f, a); }
-	static ofFloatColor amber(float a) { return ofFloatColor(0.93f, 0.63f, 0.19f, a); }
+	ofFloatColor ivory(float a) const { return ofFloatColor(ivory_.r, ivory_.g, ivory_.b, a); }
+	ofFloatColor sage(float a) const { return ofFloatColor(sage_.r, sage_.g, sage_.b, a); }
+	ofFloatColor amber(float a) const { return ofFloatColor(amber_.r, amber_.g, amber_.b, a); }
+	// Defaults are the original ivory / sage / amber.
+	ofFloatColor ivory_{0.93f, 0.90f, 0.80f}, sage_{0.56f, 0.66f, 0.50f}, amber_{0.93f, 0.63f, 0.19f};
 
 	struct GlGuard {
 		GLboolean blend, scissor, depth; GLint vp[4], src, dst, srcA, dstA, eq, eqA;

@@ -500,6 +500,34 @@ ScenePresentationProfile buildMosaicProfile() {
 	return p;
 }
 
+// Morphogenic Atlas: territory map as the scene-primary telemetry plus two selector rows (Metabolism, Complexity). Same
+// data-only bindings and interactive selector group as Mosaic Assembly: no new geometry, slot ID or scene branch.
+ScenePresentationProfile buildMorphogenicProfile() {
+	ScenePresentationProfile p;
+	p.profileId = "morphogenic-atlas";
+	{
+		auto t = makeBinding("morpho.primary.territory", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+		t.variantId = "schematic.v1";
+		t.addSource({"value", "scene.morpho.metric.schematic", true});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
+	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
+		auto b = makeBinding(bindingId, "universal.effect_summary",
+			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);
+		b.variantId = "selector";
+		b.addSource({"text", value, true});
+		b.addSource({"suffix", pos, false});
+		b.addSource({"caption", label, false});
+		p.bindings.push_back(b);
+	};
+	row("morpho.control.0", "scene.morpho.metric.c0_label", "scene.morpho.metric.c0_value", "scene.morpho.metric.c0_pos");
+	row("morpho.control.1", "scene.morpho.metric.c1_label", "scene.morpho.metric.c1_value", "scene.morpho.metric.c1_pos");
+	p.interactiveRegions.push_back({"universal.effect_summary", HudInteractionKind::SelectorGroup, 2});
+	return p;
+}
+
 // Optical Lens: two selector rows = the ACTIVE mode's two dials, same interactive selector group and data-driven
 // metric binding as Mosaic Assembly / Shred Reconstruction. No new geometry or scene-specific shared-HUD branch.
 ScenePresentationProfile buildOpticalLensProfile() {
@@ -641,6 +669,7 @@ HudPresentationProfileRegistry::HudPresentationProfileRegistry() {
 	flexibleProfiles_.push_back(buildRawVideoProfile());
 	flexibleProfiles_.push_back(buildShredProfile());
 	flexibleProfiles_.push_back(buildMosaicProfile());
+	flexibleProfiles_.push_back(buildMorphogenicProfile());
 	flexibleProfiles_.push_back(buildOpticalLensProfile());
 	flexibleProfiles_.push_back(buildSymbioticOpticsProfile());
 	flexibleProfiles_.push_back(buildSeismographProfile());

@@ -239,7 +239,7 @@ void AnnotationRenderer::drawGrid(float alpha) const{
 		for(const auto& line : lines){
 			if(line.opacity <= 0.0f) continue;
 
-			ofColor c = RULE_WHITE;
+			ofColor c = pal_.rule;
 			c.a = static_cast<int>(c.a * line.opacity * alpha / 0.30f); // RULE_WHITE already carries ~30% baseline
 			ofSetColor(c);
 
@@ -260,7 +260,7 @@ void AnnotationRenderer::drawGrid(float alpha) const{
 }
 
 void AnnotationRenderer::drawDivider(glm::vec2 p1, glm::vec2 p2, float brightness) const{
-	ofSetColor(RULE_ORANGE * ofClamp(brightness * grid->getDividerOpacity(), 0.0f, 1.0f));
+	ofSetColor(pal_.divider * ofClamp(brightness * grid->getDividerOpacity(), 0.0f, 1.0f));
 	ofSetLineWidth(4);
 	ofDrawLine(p1.x, p1.y, p2.x, p2.y);
 	ofSetLineWidth(1);
@@ -272,7 +272,7 @@ void AnnotationRenderer::drawCornerLabel(const std::string& label) const{
 	float x = canvasW - textWidth - margin;
 	float y = canvasH - margin;
 
-	ofSetColor(TEXT_DIM);
+	ofSetColor(pal_.textDim);
 	ofDrawBitmapString(label, x, y);
 }
 
@@ -291,7 +291,7 @@ void AnnotationRenderer::drawMeasurementLines() const{
 
 		float opacityFactor = (line.age < mlineFadeDelay) ? 1.0f : mlineFadeOpacity;
 		opacityFactor = std::max(opacityFactor, mlinePulseOpacity);
-		ofColor c = RULE_WHITE;
+		ofColor c = pal_.rule;
 		c.a *= opacityFactor;
 		ofSetColor(c);
 		ofSetLineWidth(1);
@@ -305,7 +305,7 @@ void AnnotationRenderer::drawMeasurementLines() const{
 
 		if(growthProgress >= 0.5f){
 			glm::vec2 mid = (line.p1 + line.p2) * 0.5f;
-			ofSetColor(TEXT_DIM, 255 * opacityFactor);
+			ofSetColor(pal_.textDim, 255 * opacityFactor);
 			ofDrawBitmapString(line.label, mid.x, mid.y);
 		}
 	}
@@ -316,7 +316,7 @@ void AnnotationRenderer::drawCodeText() const{
 		return;
 	}
 	for(const auto& entry : codeTexts){
-		ofColor c = TEXT_CODE;
+		ofColor c = pal_.textCode;
 		c.a = 255 * entry.opacity;
 		ofSetColor(c);
 		codeFont.drawString(entry.text, entry.pos.x, entry.pos.y);
@@ -329,7 +329,7 @@ void AnnotationRenderer::drawHubHighlight() const{
 	}
 
 	const ofRectangle& b = hubFragment->getBounds();
-	ofColor c = RULE_WHITE;
+	ofColor c = pal_.rule;
 	c.a = ofLerp(255 * 0.25f, 255 * 0.60f, hubHighlightT);
 	ofSetColor(c);
 	ofNoFill();

@@ -64,6 +64,14 @@ public:
 	// Axis 0 = PIXELS (structure), axis 1 = PALETTE; wraps. Dispatched by SceneManager::dispatchSceneOption.
 	bool stepOption(int axisIndex, int delta) override;
 
+	// Not part of IEcopunkScene (frozen): ExperienceRuntime calls this on its own instance each frame.
+	// The pipeline's emission palette (Classic Mono and the other palette-driven looks) follows the theme: primary
+	// is the dominant phosphor hue, secondary the restrained accent. Until called, the green fallback stands.
+	void setThemeColors(const ofColor& primary, const ofColor& secondary) {
+		auto hex = [](const ofColor& c) { return (unsigned(c.r) << 16) | (unsigned(c.g) << 8) | unsigned(c.b); };
+		themePalette_ = crt::makePalette(hex(primary), hex(secondary), "theme");
+		haveThemePalette_ = true;
+	}
 	void reset() override;
 	void shutdown() override;
 
@@ -80,6 +88,8 @@ private:
 	std::array<crt::Params, 3> presets_;
 	int presetIdx_ = 0; // look preset: fixed REFERENCE (no selector in this slice)
 	crt::Selection selection_;
+	crt::Palette themePalette_;
+	bool haveThemePalette_ = false;
 
 	float time_ = 0.f;
 	float dt_ = 1.f / 60.f;

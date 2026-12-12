@@ -108,6 +108,7 @@ void CrtPhosphorScene::drawToCurrentTarget() {
 	opt.mode = selection_.mode();                    // the three axes drive the real pipeline
 	opt.display.structure = selection_.structure();
 	opt.display.cmap = selection_.colorMap();
+	if (haveThemePalette_) opt.palette = themePalette_;
 	pipe_.process(presets_[presetIdx_], time_, dt_, opt);
 
 	// Present into the runtime-owned scene target (already bound + cleared).
@@ -124,6 +125,7 @@ void CrtPhosphorScene::drawLean(const ofTexture* tex) {
 		opt.mode = selection_.mode();
 		opt.display.structure = selection_.structure();
 		opt.display.cmap = selection_.colorMap();
+	if (haveThemePalette_) opt.palette = themePalette_;
 		opt.leanSource = have ? tex : nullptr;
 		lean_.process(presets_[presetIdx_], time_, dt_, opt);
 		if (lean_.usable() && lean_.presentable()) {
