@@ -15,6 +15,7 @@
 #include "MorphogenicAtlasScene.h"
 #include "MosaicAssemblyScene.h"
 #include "OpticalLensScene.h"
+#include "SpatialFragmentationScene.h"
 #include "SymbioticOpticsScene.h"
 #include "TemporalSeismographScene.h"
 #include "NoveltyAtlasScene.h"
@@ -190,6 +191,7 @@ public:
 	// selection (EXPERIENCE_RUNTIME_MORPHO_SCENE); gates nothing.
 	void installMorphogenicAtlasProductionScene() { installProductionScenes(MorphogenicAtlasScene::kSceneId, ProductionRoster::Production); }
 	// Dev-only startup selection (EXPERIENCE_RUNTIME_OPTICAL_SCENE); gates nothing.
+	void installSpatialFragmentationProductionScene() { installProductionScenes(SpatialFragmentationScene::kSceneId, ProductionRoster::Production); }
 	void installOpticalLensProductionScene() { installProductionScenes(OpticalLensScene::kSceneId, ProductionRoster::Production); }
 	void installSymbioticOpticsProductionScene() { installProductionScenes(SymbioticOpticsScene::kSceneId, ProductionRoster::Production); }
 
@@ -521,6 +523,7 @@ private:
 	MosaicAssemblyScene mosaicAssemblyScene_;
 	MorphogenicAtlasScene morphogenicAtlasScene_;
 	OpticalLensScene opticalLensScene_;
+	SpatialFragmentationScene spatialFragmentationScene_;
 	SymbioticOpticsScene symbioticOpticsScene_;
 	TemporalSeismographScene temporalSeismographScene_;
 	NoveltyAtlasScene noveltyAtlasScene_;

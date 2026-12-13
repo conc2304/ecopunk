@@ -558,6 +558,39 @@ ScenePresentationProfile buildOpticalLensProfile() {
 	return p;
 }
 
+// Spatial Fragmentation: scene-primary telemetry is a live schematic of what the active mode is doing (the displacement field of a
+// Grid mode, or the fragments - source -> destination, inverted regions - of an Echo / FX mode); the active mode's dials are up to
+// five selector rows (a dial the mode does not have publishes nothing, so its row is hidden). Same interactive selector group and
+// data-driven binding as Optical Lens; no scene-specific shared-HUD branch.
+ScenePresentationProfile buildSpatialFragmentationProfile() {
+	ScenePresentationProfile p;
+	p.profileId = "spatial-fragmentation";
+	{
+		auto t = makeBinding("spatfrag.primary.schematic", "universal.activity",
+			HudWidgetType::SceneTelemetry, HudMissingPolicy::Placeholder, HudFormatKind::Automatic);
+		t.variantId = "schematic.v1";
+		t.addSource({"value", "scene.spatfrag.metric.schematic", true});
+		p.bindings.push_back(t);
+		p.supersedes.push_back("universal.primary_state.badge");
+	}
+	auto row = [&p](const char* bindingId, const char* label, const char* value, const char* pos) {
+		auto b = makeBinding(bindingId, "universal.effect_summary",
+			HudWidgetType::Label, HudMissingPolicy::Hide, HudFormatKind::Automatic);
+		b.variantId = "selector";
+		b.addSource({"text", value, true});
+		b.addSource({"suffix", pos, false});
+		b.addSource({"caption", label, false});
+		p.bindings.push_back(b);
+	};
+	row("spatfrag.control.0", "scene.spatfrag.metric.c0_label", "scene.spatfrag.metric.c0_value", "scene.spatfrag.metric.c0_pos");
+	row("spatfrag.control.1", "scene.spatfrag.metric.c1_label", "scene.spatfrag.metric.c1_value", "scene.spatfrag.metric.c1_pos");
+	row("spatfrag.control.2", "scene.spatfrag.metric.c2_label", "scene.spatfrag.metric.c2_value", "scene.spatfrag.metric.c2_pos");
+	row("spatfrag.control.3", "scene.spatfrag.metric.c3_label", "scene.spatfrag.metric.c3_value", "scene.spatfrag.metric.c3_pos");
+	row("spatfrag.control.4", "scene.spatfrag.metric.c4_label", "scene.spatfrag.metric.c4_value", "scene.spatfrag.metric.c4_pos");
+	p.interactiveRegions.push_back({"universal.effect_summary", HudInteractionKind::SelectorGroup, 5});
+	return p;
+}
+
 // Symbiotic Optics: scene-primary telemetry is the generic read-only schematic of the composition being rendered;
 // the active mode's two controls are two selector rows (a control that does not apply publishes nothing, so its
 // row is hidden). Same interactive selector group and data-driven binding as Optical Lens.
@@ -671,6 +704,7 @@ HudPresentationProfileRegistry::HudPresentationProfileRegistry() {
 	flexibleProfiles_.push_back(buildMosaicProfile());
 	flexibleProfiles_.push_back(buildMorphogenicProfile());
 	flexibleProfiles_.push_back(buildOpticalLensProfile());
+	flexibleProfiles_.push_back(buildSpatialFragmentationProfile());
 	flexibleProfiles_.push_back(buildSymbioticOpticsProfile());
 	flexibleProfiles_.push_back(buildSeismographProfile());
 	flexibleProfiles_.push_back(buildNoveltyAtlasProfile());

@@ -22,6 +22,7 @@ void ofApp::setup() {
 	else if (wants("EXPERIENCE_RUNTIME_ATLAS_SCENE")) runtime.installNoveltyAtlasProductionScene();
 	else if (wants("EXPERIENCE_RUNTIME_SEISMOGRAPH_SCENE")) runtime.installTemporalSeismographProductionScene();
 	else if (wants("EXPERIENCE_RUNTIME_OPTICAL_SCENE")) runtime.installOpticalLensProductionScene();
+	else if (wants("EXPERIENCE_RUNTIME_SPATFRAG_SCENE")) runtime.installSpatialFragmentationProductionScene();
 	else if (wants("EXPERIENCE_RUNTIME_SYMBIOTIC_SCENE")) runtime.installSymbioticOpticsProductionScene();
 	else runtime.installBlobProductionScene(Roster::Production);
 

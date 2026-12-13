@@ -40,6 +40,7 @@ ExperienceRuntime::ExperienceRuntime()
 	, mosaicAssemblyScene_(runtimeServices_.video())
 	, morphogenicAtlasScene_(runtimeServices_.video())
 	, opticalLensScene_(runtimeServices_.video())
+	, spatialFragmentationScene_(runtimeServices_.video())
 	, symbioticOpticsScene_(runtimeServices_.video())
 	, temporalSeismographScene_(runtimeServices_.video())
 	, noveltyAtlasScene_(runtimeServices_.video())
@@ -55,7 +56,7 @@ ExperienceRuntime::ExperienceRuntime()
 
 void ExperienceRuntime::installProductionScenes(const std::string& startupSceneId, ProductionRoster roster) {
 	if (!productionScenesInstalled_) {
-		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, OpticalLens, SymbioticOptics, TemporalSeismograph, NoveltyAtlas, SharedEffectsGallery (second to last), RawVideo (always last).
+		// Fixed registry order = NextScene ring order: Blob, Temporal, Blueprint, Fragment, Quadrant, (Production roster only) CrtPhosphor, PhosphorContours, ShredReconstruction, MosaicAssembly, OpticalLens, SymbioticOptics, SpatialFragmentation (after Morphogenic Atlas), TemporalSeismograph, NoveltyAtlas, SharedEffectsGallery (second to last), RawVideo (always last).
 		sceneManager_.registerProductionScene(&blobScene_); // no canonical effect producer -> effects = nullopt
 		sceneManager_.registerProductionScene(
 			&temporalScene_, [this] { return temporalScene_.currentEffectActivitySnapshot(); });
@@ -96,6 +97,8 @@ void ExperienceRuntime::installProductionScenes(const std::string& startupSceneI
 			sceneManager_.registerProductionScene(&noveltyAtlasScene_);
 			// Morphogenic Atlas (registered unconditionally, no flag). Canonical effect activity = the (<=2) mutation slots of Chromatic Mutation (empty in every other mode); timer-driven Shared Video cadence.
 sceneManager_.registerProductionScene(&morphogenicAtlasScene_, [this] { return morphogenicAtlasScene_.currentEffectActivitySnapshot(); });
+			// Spatial Fragmentation / Grid Displacement (registered unconditionally, no flag). No canonical effect producer -> effects = nullopt; timer-driven Shared Video cadence.
+			sceneManager_.registerProductionScene(&spatialFragmentationScene_);
 			// ---- ROSTER RULE: Shared Effects Gallery then Raw Video are ALWAYS the LAST TWO scenes ---------------
 			// They are the most basic scenes, so they close the ring (product direction). Add any NEW scene ABOVE
 			// this line, never after it. Enforced by the "last two scenes" check in PhosphorContoursHarness.

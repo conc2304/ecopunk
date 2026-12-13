@@ -443,3 +443,17 @@ test-symbiotic: symbiotic_optics_tests
 	./symbiotic_optics_tests
 symbiotic_optics_tests: symbiotic_optics_tests.cpp $(wildcard ../../../shared/src/symbiotic-optics/*.h) ../../../shared/src/hud-compositor/HudSchematic.h
 	$(CXX) $(CXXFLAGS) -O2 -I../../../shared/src/symbiotic-optics -I../../../shared/src/hud-compositor $< -o $@
+
+# Spatial Fragmentation: grid geometry and dial mapping (OF-free header).
+SPATFRAG_BIN = spatial_fragmentation_tests
+spatfrag: $(SPATFRAG_BIN)
+	./$(SPATFRAG_BIN)
+$(SPATFRAG_BIN): spatial_fragmentation_tests.cpp ../../../shared/src/spatial-fragmentation/SpatialFragmentationParams.h
+	$(CXX) $(CXXFLAGS) -I../../../shared/src/spatial-fragmentation spatial_fragmentation_tests.cpp -o $(SPATFRAG_BIN)
+
+# Fragment Echo engine: subdivision, lifecycle, pool bounds, frame-rate independence, secondary composition (OF-free header).
+FRAGECHO_BIN = fragment_echo_tests
+fragecho: $(FRAGECHO_BIN)
+	./$(FRAGECHO_BIN)
+$(FRAGECHO_BIN): fragment_echo_tests.cpp ../../../shared/src/spatial-fragmentation/FragmentEcho.h
+	$(CXX) $(CXXFLAGS) -O1 -I../../../shared/src/spatial-fragmentation fragment_echo_tests.cpp -o $(FRAGECHO_BIN)
