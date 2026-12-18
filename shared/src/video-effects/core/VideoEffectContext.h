@@ -4,6 +4,7 @@
 #include "ofPixels.h"
 #include "ofRectangle.h"
 #include "ofTexture.h"
+#include <glm/vec3.hpp>
 #include <map>
 #include <string>
 
@@ -25,6 +26,13 @@ namespace videoeffects {
 		float time = 0.0f;
 		float deltaTime = 0.0f;
 		float alpha = 1.0f;
+
+		// Active HUD theme colours (0-1 RGB) for effects that recolour toward the
+		// theme (e.g. threshold's "colorMode"). Callers with a theme should set
+		// these; defaults match hud::WidgetColors so an unset context still works.
+		glm::vec3 themePrimary = glm::vec3(124.f, 232.f, 230.f) / 255.f;
+		glm::vec3 themeSecondary = glm::vec3(103.f, 255.f, 142.f) / 255.f;
+		glm::vec3 themeAccent = glm::vec3(244.f, 255.f, 106.f) / 255.f;
 
 		// Named auxiliary textures an effect may need beyond source/mask (e.g.
 		// "motionTex"/"motionDelayedTex" for motion_composite). Non-owning —

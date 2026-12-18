@@ -48,6 +48,9 @@ namespace videoeffects {
 		// every draw regardless of whether the active shader reads them).
 		shader.setUniform2f("resolution", dest.width, dest.height);
 		shader.setUniform1f("time", context.time);
+		shader.setUniform3f("themePrimary", context.themePrimary.x, context.themePrimary.y, context.themePrimary.z);
+		shader.setUniform3f("themeSecondary", context.themeSecondary.x, context.themeSecondary.y, context.themeSecondary.z);
+		shader.setUniform3f("themeAccent", context.themeAccent.x, context.themeAccent.y, context.themeAccent.z);
 
 		if (def != nullptr) {
 			for (const auto & paramSchema : def->params) {

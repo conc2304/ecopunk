@@ -241,7 +241,7 @@
         }
     ],
     "effectDefaults": [],
-    "exportedAtUtc": "2026-11-29T22:41:52Z",
+    "exportedAtUtc": "2026-12-13T22:10:34Z",
     "schemaVersion": 2,
     "sourceTool": "shader-effect-debugger",
     "whitelist": [
@@ -421,6 +421,56 @@
             "timestampUtc": "2026-11-29T21:44:58Z"
         },
         {
+            "effect": "ascii_solarpunk",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ascii_solarpunk.20261213_220153_1",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "asciiBackgroundMode": 1.0,
+                "asciiColorMode": 0.0,
+                "asciiInvertMono": 0.0,
+                "bias": 0.0,
+                "cellSize": 6.0,
+                "contrast": 1.149999976158142,
+                "opacity": 1.0,
+                "softness": 0.029999999329447746,
+                "thresholdMax": 0.4897959232330322,
+                "thresholdMin": 0.005102040711790323,
+                "thresholdMode": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:01:53Z"
+        },
+        {
+            "effect": "ascii_solarpunk",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ascii_solarpunk.20261213_220315_2",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "asciiBackgroundMode": 1.0,
+                "asciiColorMode": 1.0,
+                "asciiInvertMono": 0.0,
+                "bias": -0.12244898080825806,
+                "cellSize": 6.571428298950195,
+                "contrast": 1.1346938610076904,
+                "opacity": 1.0,
+                "softness": 0.051428571343421936,
+                "thresholdMax": 0.9336734414100647,
+                "thresholdMin": 0.668367326259613,
+                "thresholdMode": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:03:15Z"
+        },
+        {
             "effect": "channelshift",
             "label": "",
             "list": "whitelist",
@@ -464,6 +514,36 @@
             "sourceSketch": "shader-effect-debugger",
             "sourceVideo": "Black_Centipede.mp4",
             "timestampUtc": "2026-11-29T21:47:24Z"
+        },
+        {
+            "effect": "chromatic_aberration",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.chromatic_aberration.20261213_220402_3",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amount": 6.0,
+                "radial": 0.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:04:02Z"
+        },
+        {
+            "effect": "chromatic_aberration",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.chromatic_aberration.20261213_220406_4",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amount": 6.0,
+                "radial": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:04:06Z"
         },
         {
             "compatibleSceneIds": [
@@ -815,6 +895,148 @@
             "timestampUtc": "2026-11-29T21:58:39Z"
         },
         {
+            "effect": "hue_rotate",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.hue_rotate.20261213_220556_5",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "hueOffset": 0.0,
+                "hueSpeed": 60.0,
+                "saturationMult": 1.0,
+                "valueMult": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:05:56Z"
+        },
+        {
+            "effect": "hue_rotate",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.hue_rotate.20261213_220601_6",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "hueOffset": 0.0,
+                "hueSpeed": 60.0,
+                "saturationMult": 1.8265305757522583,
+                "valueMult": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:06:01Z"
+        },
+        {
+            "effect": "hue_rotate",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.hue_rotate.20261213_220606_7",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "hueOffset": 0.0,
+                "hueSpeed": 60.0,
+                "saturationMult": 1.8265305757522583,
+                "valueMult": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:06:06Z"
+        },
+        {
+            "effect": "hue_rotate",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.hue_rotate.20261213_220614_8",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.3571428656578064,
+                "hueOffset": 0.0,
+                "hueSpeed": 60.0,
+                "saturationMult": 1.8265305757522583,
+                "valueMult": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:06:14Z"
+        },
+        {
+            "effect": "hue_rotate",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.hue_rotate.20261213_220616_9",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.3571428656578064,
+                "hueOffset": 0.0,
+                "hueSpeed": 60.0,
+                "saturationMult": 2.0,
+                "valueMult": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:06:16Z"
+        },
+        {
+            "effect": "hue_rotate",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.hue_rotate.20261213_220621_10",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.3571428656578064,
+                "hueOffset": 260.81634521484375,
+                "hueSpeed": 60.0,
+                "saturationMult": 2.0,
+                "valueMult": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:06:21Z"
+        },
+        {
+            "effect": "hue_rotate",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.hue_rotate.20261213_220631_11",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 0.3571428656578064,
+                "hueOffset": 260.81634521484375,
+                "hueSpeed": -66.12245178222656,
+                "saturationMult": 2.0,
+                "valueMult": 2.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:06:31Z"
+        },
+        {
+            "effect": "ink_outlines",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.ink_outlines.20261213_220655_12",
+            "schemaVersion": 1,
+            "snapshot": {
+                "inkStrength": 1.0,
+                "posterizeLevels": 3.7142858505249023,
+                "threshold": 0.5
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:06:55Z"
+        },
+        {
             "effect": "motion_composite",
             "label": "",
             "list": "whitelist",
@@ -964,6 +1186,118 @@
             "sourceSketch": "shader-effect-debugger",
             "sourceVideo": "Forest_Canopy.mp4",
             "timestampUtc": "2026-11-29T22:07:34Z"
+        },
+        {
+            "effect": "threshold",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.threshold.20261213_220809_13",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "colorMode": 1.0,
+                "threshold": 0.6224489808082581
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:08:09Z"
+        },
+        {
+            "effect": "threshold",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.threshold.20261213_220909_14",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "colorMode": 3.0,
+                "threshold": 0.3316326439380646
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:09:09Z"
+        },
+        {
+            "effect": "threshold",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.threshold.20261213_220917_15",
+            "schemaVersion": 1,
+            "snapshot": {
+                "alpha": 1.0,
+                "colorMode": 3.0,
+                "threshold": 0.3622449040412903
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:09:17Z"
+        },
+        {
+            "effect": "water_refraction",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.water_refraction.20261213_220922_16",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amplitude": 6.0,
+                "frequency": 0.019999999552965164,
+                "speed": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:09:22Z"
+        },
+        {
+            "effect": "water_refraction",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.water_refraction.20261213_220932_17",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amplitude": 17.244897842407227,
+                "frequency": 0.007852040231227875,
+                "speed": 1.0
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:09:32Z"
+        },
+        {
+            "effect": "water_refraction",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.water_refraction.20261213_221003_18",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amplitude": 3.469388008117676,
+                "frequency": 0.05541326478123665,
+                "speed": 1.8571428060531616
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:10:03Z"
+        },
+        {
+            "effect": "water_refraction",
+            "label": "",
+            "list": "whitelist",
+            "notes": "",
+            "presetId": "preset.water_refraction.20261213_221034_19",
+            "schemaVersion": 1,
+            "snapshot": {
+                "amplitude": 13.571428298950195,
+                "frequency": 0.010673468932509422,
+                "speed": 2.1224489212036133
+            },
+            "sourceSketch": "shader-effect-debugger",
+            "sourceVideo": "Melting_Flower.mp4",
+            "timestampUtc": "2026-12-13T22:10:34Z"
         }
     ]
 }

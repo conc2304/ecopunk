@@ -19,6 +19,7 @@
     "ink_outlines": { "assets": ["common/vert.glsl", "single-pass/ink_outlines.glsl"] },
     "pixel_drift": { "assets": ["common/vert.glsl", "single-pass/pixel_drift.glsl"] },
     "pixel_sorting": { "assets": ["common/vert.glsl", "single-pass/pixel_sorting.glsl"] },
+    "spectral_dispersion": { "assets": ["common/vert.glsl", "single-pass/spectral_dispersion.glsl"] },
     "water_refraction": { "assets": ["common/vert.glsl", "single-pass/water_refraction.glsl"] },
     "motion_extraction": { "assets": [] },
     "motion_composite": { "assets": ["common/vert.glsl", "motion-extraction/motion_effect.glsl"] },

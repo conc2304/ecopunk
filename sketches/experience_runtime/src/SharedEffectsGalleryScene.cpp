@@ -97,6 +97,7 @@ void SharedEffectsGalleryScene::buildRoster() {
 	add("pixel_drift", {N("pixel_drift", "amount", "AMOUNT", 0.0, 16.0, 1.0, true, "PX"), N("pixel_drift", "speed", "SPEED", 0.0, 3.0, 0.25)});
 	add("pixel_sorting", {N("pixel_sorting", "threshold", "LEVEL", 0.1, 0.9, 0.05), E("pixel_sorting", "direction", "DIR", {C1("HORIZ", 0), C1("VERT", 1)})});
 	add("water_refraction", {N("water_refraction", "amplitude", "AMPL", 0.0, 12.0, 1.0, true, "PX"), N("water_refraction", "speed", "SPEED", 0.25, 3.0, 0.25)});
+	add("spectral_dispersion", {N("spectral_dispersion", "samples", "SAMPLES", 8.0, 128.0, 8.0, true), N("spectral_dispersion", "spread", "SPREAD", 0.0, 3.0, 0.25)});
 	add("caustics", {N("caustics", "scale", "SCALE", 0.01, 0.2, 0.01), N("caustics", "intensity", "GLOW", 0.2, 2.0, 0.2)}); // excluded below by canonical eligibility
 
 	controller_ = std::make_unique<scenefx::ModeController>(std::move(modes));

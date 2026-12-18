@@ -19,6 +19,7 @@
     "pixel_drift": { "enabled": true },
     "pixel_sorting": { "enabled": true },
     "water_refraction": { "enabled": true },
+    "spectral_dispersion": { "enabled": true },
     "motion_composite": { "enabled": true },
     "erosion_accumulation": { "enabled": true }
   }

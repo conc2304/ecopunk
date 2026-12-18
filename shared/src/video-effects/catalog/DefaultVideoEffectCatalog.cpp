@@ -130,8 +130,9 @@ namespace videoeffects {
 			def.displayName = "Threshold";
 			def.contract = ShaderContract::A;
 			def.assetPaths = effectsPoolAssets("threshold.glsl");
-			def.requiredUniforms = { "tex", "threshold", "alpha" };
-			def.params = { floatParam("threshold", "Threshold", 0.5f, 0.0f, 1.0f, 0.35f, 0.65f), alphaParam() };
+			def.requiredUniforms = { "tex", "threshold", "alpha", "colorMode" };
+			// colorMode: 0 white, 1 theme primary, 2 theme secondary, 3 theme accent (not randomized: keeps existing looks)
+			def.params = { floatParam("threshold", "Threshold", 0.5f, 0.0f, 1.0f, 0.35f, 0.65f), intParam("colorMode", "White color (0 white, 1-3 theme)", 0, 0, 3, false), alphaParam() };
 			registry.registerEffect(std::move(def), [] { return std::make_unique<SinglePassShaderEffect>(); });
 		}
 
@@ -257,6 +258,21 @@ namespace videoeffects {
 			def.params = {
 				floatParam("amount", "Amount", 2.0f, 0.0f, 6.0f, 2.0f, 2.0f, 0.1f, false),
 				floatParam("radial", "Radial", 0.5f, 0.0f, 1.0f, 0.5f, 0.5f, 0.05f, false),
+			};
+			registry.registerEffect(std::move(def), [] { return std::make_unique<SinglePassShaderEffect>(); });
+		}
+		// --- spectral_dispersion --- (up to 128-tap wavelength sweep; default 32 taps, cost is linear in "samples")
+		{
+			VideoEffectDefinition def;
+			def.id = "spectral_dispersion";
+			def.displayName = "Spectral Dispersion";
+			def.contract = ShaderContract::A;
+			def.assetPaths = effectsPoolAssets("spectral_dispersion.glsl");
+			def.requiredUniforms = { "tex0", "resolution", "time", "samples", "spread", "speed" };
+			def.params = {
+				intParam("samples", "Spectrum samples", 32, 4, 128, false),
+				floatParam("spread", "Spread", 1.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.1f, false),
+				floatParam("speed", "Speed", 1.0f, 0.0f, 4.0f, 1.0f, 1.0f, 0.1f, false),
 			};
 			registry.registerEffect(std::move(def), [] { return std::make_unique<SinglePassShaderEffect>(); });
 		}
